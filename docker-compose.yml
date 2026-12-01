@@ -1,0 +1,64 @@
+# Milestone 1: postgres + api + web. The worker and langflow services join in the next milestone.
+#
+# The project name is fixed so this stack never collides with other compose projects on the
+# machine (containers, network and volume are all prefixed "arb-scanner").
+name: arb-scanner
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-arbscan}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-arbscan_local_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-arbscan}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # Over TCP on purpose: during first-time initialisation the server only listens on its
+      # socket, and reporting healthy then would let dependants connect too early.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Read API. The same image runs migrations, sample import, evaluation and tests
+  # (`docker compose run --rm api ...`, see the Makefile).
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-arbscan}:${POSTGRES_PASSWORD:-arbscan_local_dev}@postgres:5432/${POSTGRES_DB:-arbscan}
+      API_URL: http://api:8000
+      WEB_URL: http://web:3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  # Next.js. Pages are rendered on the server and read the API over the compose network.
+  web:
+    build: ./web
+    environment:
+      API_INTERNAL_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/healthz"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  pgdata:

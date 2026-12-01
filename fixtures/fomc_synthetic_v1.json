@@ -1,0 +1,361 @@
+{
+  "fixture_id": "fomc_synthetic_v1",
+  "data_origin": "SYNTHETIC",
+  "description": "Synthetic FOMC December 2026 scenario: one rule-equivalent Kalshi / Polymarket binary pair and the four order books of a single round. Everything is hand-built; none of it is real venue data. The books reproduce the 100-contract example in section 03 of the design document.",
+  "run": {
+    "run_id": "9f93baeb-38e8-5d94-8d15-90a3286f3eba",
+    "mode": "REPLAY",
+    "as_of": "2026-12-01T14:00:05Z"
+  },
+  "evaluation_config": {
+    "method": "FULL_PIPELINE",
+    "target_qty": "100",
+    "payout_per_pair": "1",
+    "fee_schedules": {
+      "KALSHI": {
+        "model": "PER_CONTRACT",
+        "rate": "0.013",
+        "version": "demo-assumption-v1",
+        "note": "Demo assumption; not Kalshi's published fee schedule."
+      },
+      "POLYMARKET": {
+        "model": "PER_CONTRACT",
+        "rate": "0.013",
+        "version": "demo-assumption-v1",
+        "note": "Demo assumption; not Polymarket's published fee rules."
+      }
+    },
+    "assumptions": [
+      "Fees: a flat taker fee of 0.013 per contract on each leg, 2.60 in total for 100 contracts - the total the design document assumes for this example. This is not either venue's published fee schedule.",
+      "Currency: 1 USDC is treated as 1 USD.",
+      "Execution: both legs fill in full, at the same time, at the prices and depth in the snapshots; no slippage and no partial fills."
+    ]
+  },
+  "markets": [
+    {
+      "venue": "KALSHI",
+      "external_id": "SYN-FED-26DEC-CUT",
+      "title": "Will the Fed lower the federal funds target range at its December 2026 meeting?",
+      "status": "OPEN",
+      "close_at": "2026-12-09T18:55:00Z",
+      "observation_at": "2026-12-09T19:00:00Z",
+      "expected_payout_at": "2026-12-09T21:00:00Z",
+      "outcome_tokens": {
+        "YES": "yes",
+        "NO": "no"
+      },
+      "event_ref": "SYN-FED-26DEC",
+      "quote_currency": "USD",
+      "payout_per_contract": "1",
+      "data_origin": "SYNTHETIC",
+      "rules": {
+        "rule_hash": "920d41abf48a859e1894c36d1f03dcc731ad7f3af1c5d2e49bbba052312f8475",
+        "captured_at": "2026-12-01T13:00:00Z",
+        "raw_rules": "If the Federal Open Market Committee (FOMC) lowers the upper bound of the target range for the federal funds rate at its scheduled meeting of December 8-9, 2026, this market resolves to Yes. Otherwise it resolves to No.\n\nThe outcome is determined by the FOMC statement released by the Board of Governors of the Federal Reserve System at the conclusion of that meeting, as published on federalreserve.gov. The new upper bound is compared with the upper bound in effect immediately before the meeting.\n\nA change announced at an unscheduled or emergency meeting does not count. If the meeting is postponed, the statement of the rescheduled meeting is used, provided it is released by 11:59 PM ET on December 31, 2026. If no statement is released by then, this market resolves to No.\n\nEach Yes contract pays $1.00 if the market resolves to Yes and nothing otherwise. Each No contract pays $1.00 if the market resolves to No and nothing otherwise.",
+        "resolution_source": "FOMC statement, Board of Governors of the Federal Reserve System (https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm)",
+        "source_links": [
+          "fixtures/fomc_synthetic_v1.json"
+        ],
+        "data_origin": "SYNTHETIC",
+        "raw_payload": {
+          "synthetic": true,
+          "note": "Hand-built for the demo; not a venue API response."
+        }
+      },
+      "raw_payload": {
+        "synthetic": true,
+        "note": "Hand-built for the demo; not a venue API response."
+      }
+    },
+    {
+      "venue": "POLYMARKET",
+      "external_id": "SYN-CONDITION-FED-26DEC-CUT",
+      "title": "Fed decreases interest rates after December 2026 meeting?",
+      "status": "OPEN",
+      "close_at": "2026-12-09T19:00:00Z",
+      "observation_at": "2026-12-09T19:00:00Z",
+      "expected_payout_at": "2026-12-10T01:00:00Z",
+      "outcome_tokens": {
+        "YES": "SYN-TOKEN-FED-26DEC-CUT-YES",
+        "NO": "SYN-TOKEN-FED-26DEC-CUT-NO"
+      },
+      "event_ref": "syn-fed-decision-december-2026",
+      "quote_currency": "USDC",
+      "payout_per_contract": "1",
+      "data_origin": "SYNTHETIC",
+      "rules": {
+        "rule_hash": "c1e614bdba19b8a3c6eb0e8e03e94981d0fdd18e93af2c5dd74b8e37aa58707e",
+        "captured_at": "2026-12-01T13:00:00Z",
+        "raw_rules": "This market will resolve to \"Yes\" if the upper bound of the target federal funds rate range is decreased by the Federal Open Market Committee at its meeting scheduled for December 8-9, 2026. Otherwise, this market will resolve to \"No\".\n\nThe resolution source is the statement issued by the FOMC after that meeting, as published on the Federal Reserve's official website (federalreserve.gov). The new upper bound is compared with the upper bound that applied immediately prior to the meeting.\n\nRate changes made at emergency or otherwise unscheduled meetings will not be considered. If the meeting is postponed, the statement from the rescheduled meeting will be used as long as it is issued by December 31, 2026, 11:59 PM ET. If no statement has been issued by that time, this market will resolve to \"No\".\n\nEach winning share redeems for 1 USDC. Losing shares redeem for nothing.",
+        "resolution_source": "FOMC statement, Board of Governors of the Federal Reserve System (https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm)",
+        "source_links": [
+          "fixtures/fomc_synthetic_v1.json"
+        ],
+        "data_origin": "SYNTHETIC",
+        "raw_payload": {
+          "synthetic": true,
+          "note": "Hand-built for the demo; not a venue API response."
+        }
+      },
+      "raw_payload": {
+        "synthetic": true,
+        "note": "Hand-built for the demo; not a venue API response."
+      }
+    }
+  ],
+  "pair": {
+    "kalshi_external_id": "SYN-FED-26DEC-CUT",
+    "polymarket_external_id": "SYN-CONDITION-FED-26DEC-CUT",
+    "source": "MANUAL",
+    "note": "Pair chosen by hand for the demo; automatic pair finding comes in the next milestone."
+  },
+  "verdict": {
+    "kalshi_external_id": "SYN-FED-26DEC-CUT",
+    "polymarket_external_id": "SYN-CONDITION-FED-26DEC-CUT",
+    "kalshi_rule_hash": "920d41abf48a859e1894c36d1f03dcc731ad7f3af1c5d2e49bbba052312f8475",
+    "polymarket_rule_hash": "c1e614bdba19b8a3c6eb0e8e03e94981d0fdd18e93af2c5dd74b8e37aa58707e",
+    "verdict": "EQUIVALENT",
+    "reason_codes": [
+      "SAME_MEETING_AND_THRESHOLD",
+      "SAME_RESOLUTION_SOURCE",
+      "SAME_EXCLUSIONS",
+      "SAME_POSTPONEMENT_DEADLINE",
+      "STANDARD_BINARY_PAYOUT"
+    ],
+    "evidence": [
+      {
+        "venue": "KALSHI",
+        "rule_hash": "920d41abf48a859e1894c36d1f03dcc731ad7f3af1c5d2e49bbba052312f8475",
+        "locator": "paragraph 1",
+        "quote": "lowers the upper bound of the target range for the federal funds rate at its scheduled meeting of December 8-9, 2026"
+      },
+      {
+        "venue": "POLYMARKET",
+        "rule_hash": "c1e614bdba19b8a3c6eb0e8e03e94981d0fdd18e93af2c5dd74b8e37aa58707e",
+        "locator": "paragraph 1",
+        "quote": "the upper bound of the target federal funds rate range is decreased by the Federal Open Market Committee at its meeting scheduled for December 8-9, 2026"
+      },
+      {
+        "venue": "KALSHI",
+        "rule_hash": "920d41abf48a859e1894c36d1f03dcc731ad7f3af1c5d2e49bbba052312f8475",
+        "locator": "paragraph 2",
+        "quote": "the FOMC statement released by the Board of Governors of the Federal Reserve System at the conclusion of that meeting, as published on federalreserve.gov"
+      },
+      {
+        "venue": "POLYMARKET",
+        "rule_hash": "c1e614bdba19b8a3c6eb0e8e03e94981d0fdd18e93af2c5dd74b8e37aa58707e",
+        "locator": "paragraph 2",
+        "quote": "the statement issued by the FOMC after that meeting, as published on the Federal Reserve's official website (federalreserve.gov)"
+      },
+      {
+        "venue": "KALSHI",
+        "rule_hash": "920d41abf48a859e1894c36d1f03dcc731ad7f3af1c5d2e49bbba052312f8475",
+        "locator": "paragraph 3",
+        "quote": "A change announced at an unscheduled or emergency meeting does not count."
+      },
+      {
+        "venue": "POLYMARKET",
+        "rule_hash": "c1e614bdba19b8a3c6eb0e8e03e94981d0fdd18e93af2c5dd74b8e37aa58707e",
+        "locator": "paragraph 3",
+        "quote": "Rate changes made at emergency or otherwise unscheduled meetings will not be considered."
+      },
+      {
+        "venue": "KALSHI",
+        "rule_hash": "920d41abf48a859e1894c36d1f03dcc731ad7f3af1c5d2e49bbba052312f8475",
+        "locator": "paragraph 3",
+        "quote": "provided it is released by 11:59 PM ET on December 31, 2026. If no statement is released by then, this market resolves to No."
+      },
+      {
+        "venue": "POLYMARKET",
+        "rule_hash": "c1e614bdba19b8a3c6eb0e8e03e94981d0fdd18e93af2c5dd74b8e37aa58707e",
+        "locator": "paragraph 3",
+        "quote": "as long as it is issued by December 31, 2026, 11:59 PM ET. If no statement has been issued by that time, this market will resolve to \"No\"."
+      }
+    ],
+    "counterexample": null,
+    "unresolved_fields": [],
+    "source": "MANUAL",
+    "decided_by": "demo sample author (pending team review)",
+    "model": null,
+    "policy_version": "manual-review-v1",
+    "decided_at": "2026-12-01T13:30:00Z",
+    "notes": "Hand-written verdict for the synthetic demo sample. It compares the two synthetic rule texts in this sample clause by clause; it is not output of the Langflow agent and says nothing about any real listing. Cases checked: a cut announced at the scheduled meeting (both Yes); a hold or a hike (both No); a cut made only at an emergency meeting (both No); the meeting postponed with no statement by 11:59 PM ET on December 31, 2026 (both No). The two sides pay out in different currencies (USD and USDC); the 1:1 assumption is recorded in the evaluation config. A real rule sample needs a fresh review signed by a team member."
+  },
+  "book_snapshots": [
+    {
+      "snapshot_id": "4ee4324b-5285-5eaf-8aac-12dfcfdd0cef",
+      "venue": "KALSHI",
+      "market_external_id": "SYN-FED-26DEC-CUT",
+      "outcome": "YES",
+      "source_ts": null,
+      "captured_at": "2026-12-01T14:00:01Z",
+      "bids": [
+        {
+          "price": "0.42",
+          "size": "120"
+        },
+        {
+          "price": "0.41",
+          "size": "200"
+        },
+        {
+          "price": "0.39",
+          "size": "300"
+        }
+      ],
+      "asks": [
+        {
+          "price": "0.44",
+          "size": "60"
+        },
+        {
+          "price": "0.47",
+          "size": "80"
+        },
+        {
+          "price": "0.49",
+          "size": "150"
+        }
+      ],
+      "tick_size": "0.01",
+      "min_size": "1",
+      "quote_currency": "USD",
+      "data_origin": "SYNTHETIC",
+      "raw_payload": {
+        "synthetic": true,
+        "note": "Hand-built for the demo; not a venue API response."
+      }
+    },
+    {
+      "snapshot_id": "3aa493c7-16a5-5cbd-a3f8-9fcd8d09c17e",
+      "venue": "KALSHI",
+      "market_external_id": "SYN-FED-26DEC-CUT",
+      "outcome": "NO",
+      "source_ts": null,
+      "captured_at": "2026-12-01T14:00:01Z",
+      "bids": [
+        {
+          "price": "0.56",
+          "size": "60"
+        },
+        {
+          "price": "0.53",
+          "size": "80"
+        },
+        {
+          "price": "0.51",
+          "size": "150"
+        }
+      ],
+      "asks": [
+        {
+          "price": "0.58",
+          "size": "120"
+        },
+        {
+          "price": "0.59",
+          "size": "200"
+        },
+        {
+          "price": "0.61",
+          "size": "300"
+        }
+      ],
+      "tick_size": "0.01",
+      "min_size": "1",
+      "quote_currency": "USD",
+      "data_origin": "SYNTHETIC",
+      "raw_payload": {
+        "synthetic": true,
+        "note": "Hand-built for the demo; not a venue API response."
+      }
+    },
+    {
+      "snapshot_id": "553126a9-11a1-5301-9c57-a7eb25b86704",
+      "venue": "POLYMARKET",
+      "market_external_id": "SYN-CONDITION-FED-26DEC-CUT",
+      "outcome": "YES",
+      "source_ts": "2026-12-01T14:00:01.650Z",
+      "captured_at": "2026-12-01T14:00:02Z",
+      "bids": [
+        {
+          "price": "0.50",
+          "size": "250"
+        },
+        {
+          "price": "0.48",
+          "size": "400"
+        }
+      ],
+      "asks": [
+        {
+          "price": "0.52",
+          "size": "300"
+        },
+        {
+          "price": "0.53",
+          "size": "500"
+        }
+      ],
+      "tick_size": "0.01",
+      "min_size": "5",
+      "quote_currency": "USDC",
+      "data_origin": "SYNTHETIC",
+      "raw_payload": {
+        "synthetic": true,
+        "note": "Hand-built for the demo; not a venue API response."
+      }
+    },
+    {
+      "snapshot_id": "4d23967c-44e1-54a7-8847-7f9c11792988",
+      "venue": "POLYMARKET",
+      "market_external_id": "SYN-CONDITION-FED-26DEC-CUT",
+      "outcome": "NO",
+      "source_ts": "2026-12-01T14:00:01.650Z",
+      "captured_at": "2026-12-01T14:00:02Z",
+      "bids": [
+        {
+          "price": "0.48",
+          "size": "300"
+        },
+        {
+          "price": "0.47",
+          "size": "500"
+        }
+      ],
+      "asks": [
+        {
+          "price": "0.50",
+          "size": "250"
+        },
+        {
+          "price": "0.52",
+          "size": "400"
+        }
+      ],
+      "tick_size": "0.01",
+      "min_size": "5",
+      "quote_currency": "USDC",
+      "data_origin": "SYNTHETIC",
+      "raw_payload": {
+        "synthetic": true,
+        "note": "Hand-built for the demo; not a venue API response."
+      }
+    }
+  ],
+  "expected": {
+    "KALSHI_YES_POLYMARKET_NO": {
+      "status": "PASS",
+      "gross_spread": "0.06",
+      "position_qty": "100",
+      "kalshi_cost": "45.20",
+      "polymarket_cost": "50.00",
+      "total_fees": "2.60",
+      "net_profit": "2.20"
+    },
+    "KALSHI_NO_POLYMARKET_YES": {
+      "status": "NO_POSITIVE_GROSS_SPREAD",
+      "gross_spread": "-0.10"
+    }
+  }
+}

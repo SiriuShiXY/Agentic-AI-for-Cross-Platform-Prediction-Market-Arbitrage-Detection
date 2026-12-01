@@ -1,0 +1,9 @@
+# Applies to the backend image, whose build context is this directory.
+web/
+.env
+.git/
+**/.venv/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/.DS_Store
