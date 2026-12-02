@@ -128,6 +128,29 @@ Every run writes these to the report. Figures from the same run:
 | Settlement source is an unfilled template | 2 markets (e.g. a name ending in "official government sources of ") |
 | HTTP | 230 requests, 5 rate-limited and retried, 0 failures |
 
+## Live order-book recorder (REST polling → SQL)
+
+Records the Fed-topic markets (series `KXFEDDECISION`, `KXFED`, same volume / days-to-close filters as above) into a SQL database, **once per second on the wall clock** (rounds start at :00.000, :01.000, …, so a Polymarket recorder on the same grid lines up). Only books that changed are written. No API key is needed.
+
+```bash
+python scripts/run_live.py                         # until Ctrl-C; SQLite at data/kalshi_live.sqlite
+python scripts/run_live.py --duration 15m          # or 900, 2h
+python scripts/run_live.py --tickers KXFEDDECISION-26DEC-H25,KXFEDDECISION-26DEC-H0 --interval 0.5
+python scripts/live_report.py                      # coverage, gaps, change rates, an example book
+```
+
+Set `DATABASE_URL` (in `.env` or the environment, or pass `--db-url`) to write to Postgres instead, e.g. `postgresql+psycopg://user:pw@host:5432/db`. The series list is re-read every 30 minutes (`--refresh-min`), so new contracts are picked up and settled ones dropped; each change is logged.
+
+Tables (full description and open questions for the Polymarket side in [`docs/live_schema.md`](docs/live_schema.md)):
+
+| Table | One row per |
+|---|---|
+| `orderbook_ticks` | market × outcome (YES / NO) each time its book changes: L1 columns plus full ladders as JSON strings, `recv_ts_ms`, `round_ts_ms` |
+| `poll_rounds` | polling round, including rounds where nothing changed, with timing, request count, errors and skipped ticks |
+| `feed_events` | start, stop, error, watchlist update |
+
+**This is a 1-second snapshot feed, not a tick feed.** Each row is a complete L2 book as of one poll, but a change that appears and disappears between two polls is not seen, and the time of a change is known only to the second. Kalshi's tick feed (websocket `orderbook_delta`) needs a Kalshi API key, which needs a US SSN; the pmxt hosted websocket answered 403 for our key. The table has a `source` column so a tick source can be added later without changing readers.
+
 ## Order-book snapshot recorder (optional, currently off)
 
 The API keeps no past depth, so measuring how long an opportunity lasts needs our own snapshots. `scripts/record_snapshots.py` polls the tickers in `data/watchlist.txt` every few minutes and appends only the books that changed.
@@ -150,6 +173,7 @@ Output: `data/snapshots/books_<date>.jsonl.gz` (one line per changed book) and `
 | Missing quotes | Kalshi shows no bid as `0` and no ask as `1` on the market object | Converted to `null` |
 | Rule text defects | e.g. `KXFEDDECISION-26DEC-H25` reads "Hike   25 bps", where the context suggests "Hike >25 bps" | Kept verbatim; matching should not trust single characters |
 | Snapshot gaps | Sleep or network loss skips rounds | Flagged in `rounds.jsonl` |
+| Live recorder on a laptop | 2026-12-02 trial: closing the lid slept the Mac for 195 s (224 missed 1 s rounds), and the first request after waking hung for the then 30 s timeout | Every round is in `poll_rounds`, long stalls also in `feed_events` (`late_round`); live requests now time out after 5 s. Run it on an always-on server |
 
 ## Integration notes
 
@@ -170,9 +194,18 @@ kalshi/
     normalize.py   unified record, bids → asks
     quality.py     integrity report
     agent.py       run(config) -> {"records", "report"}
+  kalshi_live/
+    book.py        Kalshi book -> YES and NO rows, exact Decimal, L1, hash
+    db.py          SQL tables and writes (SQLAlchemy; SQLite or Postgres)
+    rest_source.py wall-clock polling loop, change detection, round logging
+    watchlist.py   Fed-topic markets
+    report.py      coverage, gaps and change-rate summary
   scripts/
     fetch_kalshi.py       one full pull, writes data/ and samples/
-    record_snapshots.py   order-book snapshot recorder
+    run_live.py           live recorder (REST polling -> SQL)
+    live_report.py        summary of a recording
+    record_snapshots.py   older 5-minute snapshot recorder
+  docs/live_schema.md     live table schema (draft)
   tests/                  offline tests; fixtures are real API responses saved on 2026-12-01
   samples/                small committed samples
 ```

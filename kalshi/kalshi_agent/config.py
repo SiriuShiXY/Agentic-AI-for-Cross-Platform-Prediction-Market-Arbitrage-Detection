@@ -14,6 +14,7 @@ class Config:
     snapshot_interval_min: float = 5.0
     request_interval_s: float = 0.06         # client-side throttle, ~16 req/s (Basic tier allows ~20)
     max_retries: int = 6
+    request_timeout_s: float = 30.0          # per HTTP request; the live recorder uses a short one
 
     @classmethod
     def from_dict(cls, d=None):
