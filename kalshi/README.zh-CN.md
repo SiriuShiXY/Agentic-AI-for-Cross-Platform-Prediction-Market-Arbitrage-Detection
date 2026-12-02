@@ -127,6 +127,26 @@ asks_no  = [(1 − p, q) 对每个 YES bid (p, q)]
 | 结算来源是没填完的模板 | 2 个市场 |
 | HTTP | 230 次请求，5 次被限流后重试成功，0 次失败 |
 
+## 实时订单簿录制器（REST 轮询 → SQL 数据库）
+录美联储话题的市场（series `KXFEDDECISION`、`KXFED`，过滤条件和上面一样：成交量和截止天数），写进 SQL 数据库。**按时钟每秒一轮**：每轮都在整秒（:00.000、:01.000……）开始，Polymarket 那边按同样的节奏录，两边就能对齐。只写有变化的订单簿，不需要 API key。
+```bash
+python scripts/run_live.py                         # 一直录到 Ctrl-C；默认存在 data/kalshi_live.sqlite
+python scripts/run_live.py --duration 15m          # 也可以写 900、2h
+python scripts/run_live.py --tickers KXFEDDECISION-26DEC-H25,KXFEDDECISION-26DEC-H0 --interval 0.5
+python scripts/live_report.py                      # 覆盖率、缺口、变化频率、示例订单簿
+```
+要写进 Postgres，就在 `.env` 或环境变量里设置 `DATABASE_URL`（也可以用 `--db-url`），例如 `postgresql+psycopg://user:pw@host:5432/db`。市场列表每 30 分钟重新读一次（`--refresh-min`），新开的合约会加进来，结算的会去掉，每次变动都有记录。
+
+数据表（完整说明和要和 Polymarket 那边商量的问题见 [`docs/live_schema.md`](docs/live_schema.md)）：
+
+| 表 | 一行代表 |
+|---|---|
+| `orderbook_ticks` | 某个市场的某个结果（YES / NO）的订单簿变了一次：L1 列加上 JSON 字符串格式的完整档位，以及 `recv_ts_ms`、`round_ts_ms` |
+| `poll_rounds` | 一轮轮询，没有任何变化的轮次也会记，包括耗时、请求次数、错误、跳过的轮次 |
+| `feed_events` | 启动、停止、出错、市场列表变动 |
+
+**这是每秒一张的快照，不是逐笔数据。** 每一行都是某次轮询时完整的 L2 订单簿，但两次轮询之间出现又消失的变化看不到，变化发生的时间也只能精确到秒。Kalshi 的逐笔推送（WebSocket `orderbook_delta`）需要 Kalshi API key，开户要美国 SSN；pmxt 的托管 WebSocket 对我们的 key 返回 403。表里有 `source` 列，以后接上逐笔数据源，读数据的代码不用改。
+
 ## 订单簿快照记录器（可选，目前已停用）
 API 不保留历史深度，要分析一个套利机会持续了多久，只能自己定时存快照。`scripts/record_snapshots.py` 每隔几分钟拉一次 `data/watchlist.txt` 里那些市场的订单簿，只把有变化的订单簿追加到文件末尾。
 ```bash
@@ -145,6 +165,7 @@ python scripts/record_snapshots.py --interval 5 --depth 10      # 加 --once 只
 | 没有报价 | market 对象把"没有 bid"写成 `0`、"没有 ask"写成 `1` | 转成 `null` |
 | 规则原文有缺字 | 例如 `KXFEDDECISION-26DEC-H25` 写的是 "Hike   25 bps"，按上下文推断应为 "Hike >25 bps" | 原样保留；匹配时不要依赖单个字符 |
 | 快照有缺口 | 电脑休眠或断网会漏掉轮次 | 在 `rounds.jsonl` 里标出来 |
+| 用笔记本跑实时录制 | 2026-12-02 试跑时合上盖子，Mac 休眠了 195 秒（漏掉 224 个每秒轮次）；醒来后第一次请求又卡满了当时 30 秒的超时 | 每一轮都记在 `poll_rounds`，严重延迟另外记进 `feed_events`（`late_round`）；实时请求的超时改成 5 秒。正式录制要放在一直开着的服务器上 |
 
 ## 和其他模块对接
 - Bill 的套利计算 adapter（`find_arb` 分支上的 `backend/src/arbscan/payoff/adapters.py`）直接读取这些字段：`asks_yes` / `asks_no`（没有时退回用 bids）、`fee_type` / `fee_multiplier`、`close_time_utc` / `expected_expiration_utc`、`fetched_at_utc`、`status`。
@@ -156,7 +177,10 @@ python scripts/record_snapshots.py --interval 5 --depth 10      # 加 --once 只
 ```
 kalshi/
   kalshi_agent/   config.py client.py fetch.py filters.py normalize.py quality.py agent.py
-  scripts/        fetch_kalshi.py（完整拉取一次） record_snapshots.py（快照记录器）
+  kalshi_live/    book.py（订单簿 → YES/NO 两行） db.py（数据表） rest_source.py（每秒轮询） watchlist.py（Fed 市场） report.py（录制统计）
+  scripts/        fetch_kalshi.py（完整拉取一次） run_live.py（实时录制） live_report.py（录制统计）
+                  record_snapshots.py（旧的 5 分钟快照记录器）
+  docs/           live_schema.md（实时数据表结构草案）
   tests/          离线测试；fixtures 是 2026-12-01 保存的真实 API 返回
   samples/        提交到仓库的小样本
 ```

@@ -29,7 +29,7 @@ class KalshiClient:
         for attempt in range(self.cfg.max_retries + 1):
             self._throttle()
             try:
-                r = self.session.get(self.cfg.base_url + path, params=params, timeout=30)
+                r = self.session.get(self.cfg.base_url + path, params=params, timeout=self.cfg.request_timeout_s)
             except (requests.ConnectionError, requests.Timeout):
                 self.stats["network_errors"] += 1
                 self.stats["retries"] += 1
