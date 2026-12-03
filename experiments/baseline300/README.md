@@ -180,6 +180,33 @@ If the provider refuses a field (HTTP 400, the reason is printed), `--first-call
 `--first-call auto` changes how the first request is made to call the tool, and
 `--no-parallel-flag` leaves out `parallel_tool_calls`.
 
+## The rules text (`rules.py`)
+
+The benchmark files carry titles only, so everything above reads titles only. `rules.py` fetches
+the resolution rules of the 300 Kalshi markets and of their 1,148 candidate Polymarket markets
+from the venues' public APIs into one local SQLite file. No key is needed and nothing else is
+written.
+
+```bash
+python experiments/baseline300/rules.py --past-repo ../past --out out/rules.sqlite --limit 10   # a try: the first 10 items
+python experiments/baseline300/rules.py --past-repo ../past --out out/rules.sqlite              # all, about 1,450 requests
+```
+
+Kalshi is asked at `GET /historical/markets/{ticker}` (markets settled before the venue's cutoff)
+and, if the market is not there, at `GET /markets/{ticker}`; the text is `rules_primary` and
+`rules_secondary`. Polymarket is asked at `GET /markets/{id}` on the Gamma API; the text is
+`description`. Endpoints as documented on 2026-12-03. A market already stored is not asked again;
+one that failed is.
+
+The report at the end says how many markets were found on each venue, how many have rules text
+and how long it is, whether the title that came back equals the benchmark's title (the check
+that an id still names the same market), and for how many benchmark items the rules of the
+Kalshi market and of every candidate are there. The file also keeps how each market settled, for
+checking labels later; `rules.text` is the only way a model gets at the file and leaves that out.
+
+Whether these markets, most of them settled in 2025, are still served has not been tried yet:
+the cloud session cannot reach either venue.
+
 ## How equivalence is decided
 
 `bench.solve_one` builds the sets with `arbscan.semantic_matching.logic.sets` and returns, in
