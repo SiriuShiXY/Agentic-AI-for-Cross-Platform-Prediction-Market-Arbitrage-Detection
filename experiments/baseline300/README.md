@@ -11,7 +11,7 @@ pip install -r requirements-semantic.txt            # sympy
 
 ## The task and the metric
 
-One item is one Kalshi market plus the Polymarket markets of the matched event (5 to 6 on
+One item is one Kalshi market plus the Polymarket markets of the matched event (6 on
 median, up to 39). Titles only: the files carry no rules text. The answer is the subset of
 Polymarket markets that is logically equivalent to the Kalshi market, or an empty list. An item
 is correct only when the returned set equals the hand-labelled set exactly. "Numeric" means the
