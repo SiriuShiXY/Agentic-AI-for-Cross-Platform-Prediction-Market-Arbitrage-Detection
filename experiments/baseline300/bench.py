@@ -15,7 +15,7 @@ Subcommands
     numeric     rule-based interval extraction for score buckets, no model call
     solve       extraction JSON -> predicted sets, decided by set algebra (sympy)
     score       predictions JSON -> accuracy table
-The model-backed steps (extract, direct) are in llm.py.
+The model-backed steps (extract, direct) are in llm.py; run_all.py runs them end to end.
 """
 from __future__ import annotations
 
@@ -168,6 +168,24 @@ def solve_one(ex: dict) -> tuple[list[int], str]:
         return [], f'abstain: {type(exc).__name__}: {exc}'[:200]
 
 
+def solve_all(extractions: list[dict], ignore_uncertainties: bool = False) -> tuple[dict, Counter]:
+    """solve_one over a list of extractions: ({ticker: {ids, reason}}, how each one was decided)."""
+    preds, reasons = {}, Counter()
+    for e in extractions:
+        if ignore_uncertainties:
+            e = {**e, 'uncertainties': []}
+        ids, why = solve_one(e)
+        preds[e['ticker']] = {'ids': ids, 'reason': why}
+        reasons[why.split(':')[0]] += 1
+    return preds, reasons
+
+
+def stored(past: str | Path, model: str = 'gpt-4.1') -> dict[str, list[int]]:
+    """The answers the 2025 project stored for `model`, as {ticker: ids}."""
+    raw = json.loads((Path(past) / f'data/OpenAIResponses_{model}.json').read_text(encoding='utf-8'))
+    return {r['ticker_kalshi']: [int(m['id']) for m in r['polymarket_markets']] for r in raw}
+
+
 # ---------------------------------------------------------------- rule-based numeric extraction
 SCORE = list(range(0, 101))                   # Tomatometer and Metascore are integers 0..100
 
@@ -259,9 +277,7 @@ def main() -> None:
     if a.cmd == 'reproduce':
         result = {}
         for model in ('gpt-4.1', 'gpt-4o-2024-08-06'):
-            raw = json.loads((Path(a.past_repo) / f'data/OpenAIResponses_{model}.json').read_text(encoding='utf-8'))
-            preds = {r['ticker_kalshi']: [int(m['id']) for m in r['polymarket_markets']] for r in raw}
-            result[model] = score(preds, items); show(f'2025 stored responses, {model}', result[model])
+            result[model] = score(stored(a.past_repo, model), items); show(f'2025 stored responses, {model}', result[model])
         result['always_empty'] = score({}, items); show('Trivial baseline: always return an empty list', result['always_empty'])
         g = result['gpt-4.1']
         assert (g['all']['correct'], g['ordinary']['correct'], g['numeric']['correct']) == (210, 192, 18), 'baseline not reproduced'
@@ -276,13 +292,7 @@ def main() -> None:
               f'{sum(bool(e["uncertainties"]) for e in ex)} carry an uncertainty')
     elif a.cmd == 'solve':
         ex = json.loads(Path(a.extractions).read_text(encoding='utf-8'))
-        preds, reasons = {}, Counter()
-        for e in ex:
-            if a.ignore_uncertainties:
-                e = {**e, 'uncertainties': []}
-            ids, why = solve_one(e)
-            preds[e['ticker']] = {'ids': ids, 'reason': why}
-            reasons[why.split(':')[0]] += 1
+        preds, reasons = solve_all(ex, a.ignore_uncertainties)
         Path(a.out).write_text(json.dumps(preds, indent=1), encoding='utf-8')
         print(f'{len(preds)} predictions written to {a.out}: {dict(reasons)}')
     elif a.cmd == 'score':
