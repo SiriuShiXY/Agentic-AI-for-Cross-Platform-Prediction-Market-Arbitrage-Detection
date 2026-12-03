@@ -109,6 +109,25 @@ class Provider:
             body['temperature'] = self.temperature
         if self.json_mode:
             body['response_format'] = {'type': 'json_object'}
+        return self._post(body)['choices'][0]['message']['content']
+
+    def chat(self, messages: list[dict], tools: list[dict] | None = None, tool_choice=None,
+             parallel_tool_calls: bool | None = None) -> dict:
+        """One request of a tool conversation (agent.py). Returns the assistant message as the
+        provider sent it: its text in 'content', its tool calls in 'tool_calls'."""
+        body: dict = {'model': self.model, 'messages': messages}
+        if self.temperature is not None:
+            body['temperature'] = self.temperature
+        if tools:
+            body['tools'] = tools
+            if tool_choice is not None:
+                body['tool_choice'] = tool_choice
+            if parallel_tool_calls is not None:
+                body['parallel_tool_calls'] = parallel_tool_calls
+        return self._post(body)['choices'][0]['message']
+
+    def _post(self, body: dict) -> dict:
+        """POST /chat/completions with the retries, the request budget and the usage record."""
         payload = json.dumps(body).encode()
         for attempt in range(4):
             if self.calls >= self.budget:
@@ -123,12 +142,12 @@ class Provider:
                 usage = data.get('usage') or {}
                 self.last = {'model': data.get('model'), 'prompt_tokens': usage.get('prompt_tokens'),
                              'completion_tokens': usage.get('completion_tokens')}
-                return data['choices'][0]['message']['content']
+                return data
             except HTTPError as e:
                 if e.code in (401, 403, 404):  # the same for every market: stop instead of failing 300 times
                     raise SystemExit(f'provider HTTP {e.code}: the key or the model name was refused. Stopped; answers so far stay in the cache.')
                 if e.code not in (408, 429, 500, 502, 503, 504) or attempt == 3:
-                    raise RuntimeError(f'provider HTTP {e.code}') from None
+                    raise RuntimeError(f'provider HTTP {e.code}' + self._why(e)) from None
                 after = (e.headers.get('Retry-After') or '') if e.headers else ''
                 if after.replace('.', '', 1).isdigit():
                     wait = min(60.0, max(1.0, float(after)))
@@ -137,6 +156,13 @@ class Provider:
                     raise RuntimeError('provider network failure') from None
             time.sleep(wait)
         raise RuntimeError('unreachable')
+
+    def _why(self, e: HTTPError) -> str:
+        """The provider's own words for a request it refused (a parameter it does not know, say)."""
+        try:
+            return ': ' + str(json.loads(e.read(20_000))['error']['message']).replace(self.key, '[key]')[:300]
+        except Exception:
+            return ''
 
 
 def parse_json(text: str) -> dict:
