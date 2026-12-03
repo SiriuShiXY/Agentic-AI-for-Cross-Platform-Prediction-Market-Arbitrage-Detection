@@ -10,7 +10,7 @@ python experiments/fed_replay/replay.py run \
     --db kalshi_live.sqlite --db polymarket_live.sqlite \
     --pairs pairs.json --fees fees.json --out out/ \
     --prices trades.csv --price-label "last trade"        # optional comparison run
-python -m pytest experiments/fed_replay/test_replay.py    # 25 tests, synthetic books
+python -m pytest experiments/fed_replay/test_replay.py    # 31 tests, synthetic books
 ```
 
 ## Definitions
@@ -32,9 +32,11 @@ python -m pytest experiments/fed_replay/test_replay.py    # 25 tests, synthetic 
   outcome also sets the other outcome to `1 - price` (switch off with `--no-derive-opposite`).
 
 What the numbers do not include: latency, partial fills, capital limits, settlement or
-withdrawal costs. A book is carried forward until its next recorded change. Durations are lower
-bounds for episodes that end at a gap or at the end of the data, and they cannot be finer than
-the recording interval (a 1-second poll sees nothing shorter than a second).
+withdrawal costs. A book is carried forward until its next recorded change. A book that cannot
+be read (bad JSON, a price outside 0 to 1, a negative size) is treated as empty and counted in
+`unreadable_books`. Durations are lower bounds for episodes that end at a gap or at the end of
+the data, and they cannot be finer than the recording interval (a 1-second poll sees nothing
+shorter than a second).
 
 ## Inputs
 
@@ -42,7 +44,10 @@ the recording interval (a 1-second poll sees nothing shorter than a second).
 (`kalshi/docs/live_schema.md`): one row per (venue, market, outcome) each time its book changes,
 `asks` as JSON `[["price","size"], ...]`. Time is `recv_ts_ms` unless `--ts-col` says otherwise.
 If the file has `poll_rounds`, the venue counts as recorded between rounds that finished without
-an error; otherwise from its first to its last row. Data in another layout: build the events in
+an error. A push feed has no rounds: it counts as recorded from one row of any of its markets to
+the next, unless they are more than `--max-gap-ms` apart. A quiet feed and a dead feed look the
+same in the rows, so the number of episodes that end with `feed_gap` is reported, and the count
+should be read again with a looser gap (300 or 900 seconds) before it is quoted. Data in another layout: build the events in
 Python and call `run()` directly, as the tests do:
 
 ```python
@@ -99,7 +104,8 @@ venues' current fee schedules and the markets' own fee fields before quoting a r
 * `cases.json`: the `--top` (5) episodes with the highest net profit, each with the first five ask
   levels of every leg at that moment, the levels taken, and cost and fee per leg.
 * `episodes_naive.csv`: the same as the first file for the naive run.
-* `summary.json`: settings, recording windows per venue, the window both venues share, median
+* `summary.json`: settings, recording windows per venue, hours recorded per venue and on all
+  venues at once, the recorder's own event log counts when the file has `feed_events`, median
   time between changes of the watched books, and for each run: `n` (headline), `n_all`,
   `n_shorter`, counts by relation, pair, UTC day and end reason, duration quantiles, the duration
   histogram (1, 5, 15, 60, 300, 900, 3600 s edges) and medians of net cents per contract, size,
@@ -107,7 +113,13 @@ venues' current fee schedules and the markets' own fee fields before quoting a r
 
 ## Checked so far
 
-* Sizes and fees against hand calculations, and against an exhaustive search on 900 random books.
+* Sizes and fees against hand calculations, against an exhaustive search on 900 random books, and
+  against a second implementation that walks every size from the top of the book (two and three
+  legs, with and without fees).
+* The shortcut that looks at best asks in floats before any exact arithmetic gives the same answer
+  as the exact path on books whose best asks add up to the payoff or miss it by 0.0001.
+* Speed: a synthetic day of 750,000 rows (50 pairs, 40 to 80 levels per book) replays in under a
+  minute in one process, about 14,000 rows per second, with less than 100 MB of memory.
 * On the 5-minute Kalshi recording in `kalshi/samples/live/` (97 Fed markets, 1-second polling):
   no market ever sells YES and NO together for less than a dollar; the nested `KXFED` thresholds
   and the five-way `KXFEDDECISION` partitions show no episode either, with or without fees. That

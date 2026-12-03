@@ -125,6 +125,106 @@ def test_early_stop_never_misses_the_best_breakpoint():
                 assert got is None or got['net_profit'] <= 0
 
 
+def _walk_from_scratch(ladders, fee_fns, payoff=D(1), min_qty=D(0)):
+    """The sizing rule written the slow, obvious way: every breakpoint is walked from the top of the book."""
+    if any(not lad for lad in ladders) or sum(lad[0][0] for lad in ladders) >= payoff:
+        return None
+    cums = [[sum((s for _, s in lad[:n + 1]), D(0)) for n in range(len(lad))] for lad in ladders]
+    q_max = min(c[-1] for c in cums)
+    cuts = {c for cum in cums for c in cum if c <= q_max} | ({min_qty} if 0 < min_qty <= q_max else set())
+    next_price = lambda i, taken: next(price for (price, _), c in zip(ladders[i], cums[i]) if c > taken)
+    best, prev = None, D(0)
+    for q in sorted(cuts):
+        if sum(next_price(i, prev) for i in range(len(ladders))) >= payoff:
+            break
+        prev = q
+        if q < min_qty:
+            continue
+        walks = [R.core.walk_book(lad, q) for lad in ladders]
+        fees = [fn(w.fills) for fn, w in zip(fee_fns, walks)]
+        cost = sum((w.cost for w in walks), D(0))
+        net = payoff * q - cost - sum(fees, D(0))
+        if best is None or net > best['net_profit']:
+            best = {'q': q, 'net_profit': net, 'outlay': cost + sum(fees, D(0)), 'gross_profit': payoff * q - cost,
+                    'avg_prices': [w.cost / q for w in walks], 'fees': fees,
+                    'levels_used': [len(w.fills) for w in walks], 'fills': [w.fills for w in walks]}
+    return best
+
+
+def test_single_walk_gives_exactly_what_walking_from_scratch_gives():
+    import random
+    rng = random.Random(2026)
+    group = [{'pair_id': 'g', 'relation': 'group', 'hedges': [{'legs': [[K, 'k', 'NO'], [P, 'p1', 'YES'], [P, 'p2', 'YES']], 'payoff': 1}]}]
+    poly = {'type': 'polymarket', 'params': {'rate': '0.05', 'exponent': 1}}
+    seen = {'quotes': 0, 'none': 0, 'deep': 0}
+    for pairs, payoffs in ((PAIR, (D(1),)), (group, (D(1), D(2)))):
+        hedge = R.hedges_from_pairs(pairs)[0]
+        for fees in (NO_FEES, KALSHI_FEE, {K: KALSHI_FEE[K], P: poly}):
+            fns = [R.fee_functions(fees, [hedge])[k] for k in hedge.legs]
+            for _ in range(250):
+                lads = []
+                for _leg in hedge.legs:
+                    price, levels = rng.randint(5, 45), []
+                    for _lv in range(rng.randint(1, 12)):
+                        levels.append([str(D(price) / 100), rng.choice(['7', '25.50', '100', '100.00', '333'])])   # repeated sizes: shared breakpoints
+                        price += rng.randint(0, 5)                                                              # and repeated prices
+                    lads.append(R.ladder(levels))
+                for payoff in payoffs:
+                    for min_qty in (D(0), D(60), D('112.5')):
+                        got, want = R.best_size(lads, fns, payoff, min_qty), _walk_from_scratch(lads, fns, payoff, min_qty)
+                        assert got == want
+                        seen['none' if got is None else 'quotes'] += 1
+                        seen['deep'] += bool(got and max(got['levels_used']) >= 4)
+    assert seen['quotes'] > 1000 and seen['none'] > 100 and seen['deep'] > 100
+
+
+def test_the_quick_look_in_floats_never_changes_an_answer():
+    import random
+    rng = random.Random(99)
+    group = [{'pair_id': 'g', 'relation': 'group', 'hedges': [{'legs': [[K, 'k', 'NO'], [P, 'p1', 'YES'], [P, 'p2', 'YES']], 'payoff': 2}]}]
+    opened = 0
+    for pairs in (PAIR, group):
+        hedge = R.hedges_from_pairs(pairs)[0]
+        for fees in (NO_FEES, KALSHI_FEE):
+            fns = R.fee_functions(fees, [hedge])
+            quick, slow = R.executable_quote(fns), R.executable_quote(fns, quick_look=False)
+            for _ in range(1500):
+                # best asks that add up to the payoff, or miss it by a hair on either side
+                first = [rng.randint(1, 9000) for _ in hedge.legs[:-1]]
+                total = int(hedge.payoff) * 10000 + rng.choice([-30, -1, 0, 0, 1, 30])
+                first.append(total - sum(first))
+                if not all(0 < x < 10000 for x in first):
+                    continue
+                books = []
+                for x in first:
+                    levels = [[f'{x / 10000:.4f}', rng.choice(['0', '5', '40.00'])], [f'{min(9999, x + 7) / 10000:.4f}', '12']]
+                    if levels[0][1] == '0':                    # an empty best level: the next one is the real best
+                        levels[1][0] = levels[0][0]
+                    rng.shuffle(levels)                        # the order in the text must not matter
+                    books.append(json.dumps(levels))
+                a, b = quick(hedge, books), slow(hedge, books)
+                assert a == b and slow(hedge, [json.loads(x) for x in books]) == b
+                opened += b is not None
+    assert opened > 300
+
+
+def test_an_unreadable_book_is_counted_and_treated_as_empty():
+    hedge = R.hedges_from_pairs(PAIR)[0]
+    quote = R.executable_quote(R.fee_functions(NO_FEES, [hedge]))
+    good = '[["0.40", "10"]]'
+    assert quote(hedge, [good, '[["0.50", "10"]]'])['q'] == 10
+    bad_books = ('not json', '[["1.40", "10"]]', '[["0.40", "-3"]]', '[["0.40"]]', '[["nan", "1"]]', '{"a": 1}', '7',
+                 '[["0.95", "10"], ["1.40", "1"]]',          # far from any arbitrage, and still noticed
+                 7, [['0.40', '-3']])                        # the same for ladders given as lists
+    for bad in bad_books:
+        assert quote(hedge, [good, bad]) is None
+    assert quote.unreadable == len(bad_books)
+    assert quote(hedge, [good, None]) is None and quote(hedge, [good, '[]']) is None and quote(hedge, [good, '[["0.5", "0"]]']) is None
+    assert quote.unreadable == len(bad_books)                # an empty book is not an error
+    slow = R.executable_quote(R.fee_functions(NO_FEES, [hedge]), quick_look=False)
+    assert all(slow(hedge, [good, bad]) is None for bad in bad_books) and slow.unreadable == len(bad_books)
+
+
 def test_missing_fee_entry_is_an_error():
     with pytest.raises(R.core.DataError):
         R.fee_functions({K: {'type': 'none'}}, R.hedges_from_pairs(PAIR))
@@ -240,6 +340,8 @@ def test_summary_counts_and_bins():
 def test_spans_and_union():
     assert R.spans_from_times([0, 1000, 2000, 70_000, 71_000], 60_000) == [(0, 2000), (70_000, 71_000)]
     assert R.union([(5, 9), (0, 3), (3, 4), (8, 12)]) == [(0, 4), (5, 12)]
+    assert R.overlap([(0, 10), (20, 30), (40, 50)], [(5, 25), (28, 45)]) == [(5, 10), (20, 25), (28, 30), (40, 45)]
+    assert R.overlap([(0, 10)], [(10, 20)]) == [] and R.overlap([], [(0, 1)]) == []
 
 
 # ---------------------------------------------------------------- naive prices
@@ -304,7 +406,8 @@ def test_command_line_end_to_end(tmp_path, capsys):
     make_db(tmp_path / 'p.sqlite', P, 'pmxt_ws',
             [(t0 + 500, 'p', 'YES', [['0.41', '100']]), (t0 + 500, 'p', 'NO', [['0.65', '100']]),
              (t0 + 5000, 'p', 'NO', [['0.55', '100']]), (t0 + 12_000, 'p', 'NO', [['0.66', '100']]),
-             (t0 + 20_000, 'p', 'NO', [['0.55', '100']]), (t0 + 90_000, 'p', 'NO', [['0.70', '100']])])
+             (t0 + 20_000, 'p', 'NO', [['0.55', '100']]), (t0 + 50_000, 'q', 'YES', [['0.30', '10']]),   # q keeps the feed alive
+             (t0 + 90_000, 'p', 'NO', [['0.70', '100']])])
     (tmp_path / 'pairs.json').write_text(json.dumps({'pairs': PAIR}), encoding='utf-8')
     (tmp_path / 'fees.json').write_text(json.dumps(KALSHI_FEE), encoding='utf-8')
     (tmp_path / 'trades.csv').write_text(f'ts_ms,venue,market_id,outcome,price\n{t0},KALSHI,k,YES,0.40\n{t0 + 1000},POLYMARKET,p,YES,0.50\n'
@@ -316,7 +419,9 @@ def test_command_line_end_to_end(tmp_path, capsys):
     rows = list(csv.DictReader(open(out / 'episodes_executable.csv')))
     # Kalshi was polled without error until t0 + 30 s; the failed round at 200 s does not count.
     assert s['recorded_utc']['KALSHI'] == [[R._iso(t0), R._iso(t0 + 30_000)]]
-    assert s['sources'][0]['gaps_from'] == {'KALSHI': 'poll_rounds'} and s['sources'][1]['gaps_from'] == {'POLYMARKET': 'first and last row'}
+    assert s['sources'][0]['gaps_from'] == {'KALSHI': 'poll_rounds'} and s['sources'][1]['gaps_from'] == {'POLYMARKET': 'rows of any market'}
+    assert s['recorded_utc']['POLYMARKET'] == [[R._iso(t0 + 500), R._iso(t0 + 90_000)]]
+    assert s['hours_recorded'] == {'KALSHI': 0.008, 'POLYMARKET': 0.025, 'all venues at once': 0.008}    # 30 s, 89.5 s, 29.5 s
     assert s['sources'][0]['median_round_interval_ms'] == {'KALSHI': 1000.0}
     assert s['markets_in_pairs'] == {'KALSHI': 1, 'POLYMARKET': 1}
     # 5 s to 12 s closes on a book change; 20 s to 30 s is cut when the Kalshi recording stops.
@@ -331,6 +436,64 @@ def test_command_line_end_to_end(tmp_path, capsys):
     assert 'episodes of at least 1 s' in capsys.readouterr().out
     top = json.loads((out / 'cases.json').read_text())
     assert [c['net_profit'] for c in top] == ['3.32', '3.32'] and top[0]['legs'][0]['asks_shown'] == [['0.4', '100']]
+
+
+def test_index_scans_give_the_same_rows_as_one_sorted_query(tmp_path):
+    import random
+    rng = random.Random(7)
+    ticks = [(1000 + rng.randrange(0, 5000, 250), rng.choice(['a', 'b', 'c', 'unwatched']), rng.choice(['YES', 'NO']),
+              [[f'0.{rng.randrange(10, 90)}', str(rng.randrange(1, 50))]]) for _ in range(400)]     # many equal timestamps
+    keys = {(P, m, o) for m in 'abc' for o in ('YES', 'NO')} - {(P, 'c', 'NO')} | {(K, 'a', 'YES')}
+    make_db(tmp_path / 'plain.sqlite', P, 'pmxt_ws', ticks)
+    make_db(tmp_path / 'indexed.sqlite', P, 'pmxt_ws', ticks)
+    con = sqlite3.connect(tmp_path / 'indexed.sqlite')
+    con.execute('create index ix_ticks_market_time on orderbook_ticks (market_id, outcome, recv_ts_ms)')
+    con.commit(); con.close()
+    plain, spans, info = R.read_ticks_db(tmp_path / 'plain.sqlite', keys)
+    fast, spans2, info2 = R.read_ticks_db(tmp_path / 'indexed.sqlite', keys)
+    assert (info['read'], info2['read']) == ('one query sorted by time', 'one index scan per book, merged by time')
+    plain, fast = [e for e in plain if e[2] in keys], list(fast)       # the sorted query also returns the unwatched outcome of c
+    assert len(fast) > 200 and spans == spans2 and all(e[2] in keys for e in fast)
+    assert [e[0] for e in fast] == sorted(e[0] for e in fast)
+    last_book = lambda events: {(ts, key): asks for ts, _, key, asks in events}      # per key and time, the row written last wins
+    assert last_book(plain) == last_book(fast) and sorted(map(str, plain)) == sorted(map(str, fast))
+
+
+def test_change_gap_median_needs_no_list_of_times():
+    from collections import Counter, defaultdict
+    sink = defaultdict(Counter)
+    rows = [book(ts, P, 'p', 'YES', ('0.5', '1')) for ts in (0, 0, 10, 30, 60, 60, 100)] + [book(5, K, 'k', 'YES', ('0.5', '1'))]
+    assert len(list(R.update_stats(sorted(rows, key=lambda e: e[0]), sink))) == 8
+    assert dict(sink[P]) == {10: 1, 20: 1, 30: 1, 40: 1} and sink[K] == Counter()
+    assert R._median_of_counts(sink[P]) == 25 and R._median_of_counts(sink[K]) is None
+    assert R._median_of_counts({5: 3}) == 5 and R._median_of_counts({1: 1, 2: 1, 9: 1}) == 2 and R._median_of_counts({1: 2, 3: 2}) == 2
+
+
+def test_a_silent_push_feed_counts_as_not_recorded(tmp_path):
+    """The feed's last book must not be carried through an outage: silence on every market closes the episode."""
+    t0 = 1_796_000_000_000
+    asks = lambda price: [[price, '100']]
+    make_db(tmp_path / 'k.sqlite', K, 'kalshi_rest', [(t0, 'k', 'YES', asks('0.40')), (t0, 'k', 'NO', asks('0.62'))],
+            rounds=[(t0 + i * 1000, None) for i in range(601)])          # polled every second for ten minutes
+    make_db(tmp_path / 'p.sqlite', P, 'pmxt_ws',
+            [(t0, 'p', 'YES', asks('0.41')), (t0, 'p', 'NO', asks('0.55')),      # 0.40 + 0.55: in arbitrage from the start
+             (t0 + 30_000, 'q', 'YES', asks('0.30')),                           # another market: the feed is alive
+             (t0 + 40_000, 'q', 'YES', asks('0.31')),                           # the last message before five silent minutes
+             (t0 + 340_000, 'q', 'YES', asks('0.32')),                          # the feed is back, p's book unchanged
+             (t0 + 350_000, 'p', 'NO', asks('0.70'))])                          # the gap in price is gone
+    (tmp_path / 'pairs.json').write_text(json.dumps(PAIR), encoding='utf-8')
+    (tmp_path / 'fees.json').write_text(json.dumps(NO_FEES), encoding='utf-8')
+
+    def spells(max_gap_ms):
+        out = tmp_path / f'out{max_gap_ms}'
+        R.main(['run', '--db', str(tmp_path / 'k.sqlite'), '--db', str(tmp_path / 'p.sqlite'), '--pairs', str(tmp_path / 'pairs.json'),
+                '--fees', str(tmp_path / 'fees.json'), '--out', str(out), '--max-gap-ms', str(max_gap_ms)])
+        s = json.loads((out / 'summary.json').read_text())
+        return ([(int(r['start_ms']) - t0, int(r['end_ms']) - t0, r['end_reason']) for r in csv.DictReader(open(out / 'episodes_executable.csv'))],
+                len(s['recorded_utc']['POLYMARKET']), s['hours_recorded']['all venues at once'])
+
+    assert spells(60_000) == ([(0, 40_000, 'feed_gap'), (340_000, 350_000, 'book_change')], 2, round(50_000 / 3.6e6, 3))
+    assert spells(600_000) == ([(0, 350_000, 'book_change')], 1, round(350_000 / 3.6e6, 3))    # a looser rule trusts the old book
 
 
 SAMPLE = REPO / 'kalshi/samples/live/kalshi_live_5min_20261202T182501.sqlite'
