@@ -87,9 +87,12 @@ the candidates whose union is its exact complement (the benchmark counts "the op
 equivalent); otherwise nothing. Candidates nested inside another chosen candidate are dropped,
 so "at least 80" and "at least 82" are not reported together.
 
-One thing to know about `logic.py`: named outcomes become sympy symbols, and sympy cannot tell
-two symbols apart. `verify_pair` therefore answers "uncertain: undecidable set operation" when
-two categorical YES sets differ, instead of rejecting the pair. Numeric sets are not affected.
-The solver here replaces each outcome by its position in the universe before calling `sets`.
+One thing to know about `logic.py`: on the `semantic_matching` branch named outcomes become
+sympy symbols, and sympy cannot tell two symbols apart. `verify_pair` there answers "uncertain:
+undecidable set operation" when two categorical YES sets differ (Cut against Hold, or Cut against
+Hold plus Hike), instead of proving or rejecting the relation. Numeric sets are not affected.
+This branch fixes it in `logic.py` (a named outcome is encoded as the bytes of its name; see
+`backend/tests/test_semantic_categorical.py`). The solver here does not depend on the fix: it
+replaces each outcome by its position in the universe before calling `sets`.
 
 Tests: `python -m pytest experiments/baseline300/test_bench.py` (no data and no model needed).
