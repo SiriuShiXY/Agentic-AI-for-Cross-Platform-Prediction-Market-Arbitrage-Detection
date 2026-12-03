@@ -104,6 +104,17 @@ python experiments/baseline300/bench.py --past-repo ../past score --predictions 
 Each `llm.py` run writes a `.run.json` next to its output: what was asked, which model id
 answered, token counts, times and failures.
 
+Why the strict rule abstained, from the files of a finished run and without a model call:
+
+```bash
+python experiments/baseline300/abstain_breakdown.py --past-repo ../past --out out/gpt-4.1
+```
+
+It splits the abstentions by cause (a doubt the model listed, or an extraction the code cannot
+use), shows what the same extractions give once the doubts are ignored (right, wrong, or still
+nothing), counts how stable the doubts are across repetitions, and prints a sample of the doubts
+verbatim. The keyword topics are a rough first cut; read the sample before quoting them.
+
 ## How equivalence is decided
 
 `bench.solve_one` builds the sets with `arbscan.semantic_matching.logic.sets` and returns, in

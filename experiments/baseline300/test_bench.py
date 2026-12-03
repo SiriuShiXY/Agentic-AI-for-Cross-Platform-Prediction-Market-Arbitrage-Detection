@@ -322,3 +322,43 @@ def test_run_all_marks_a_broken_run_as_incomplete_and_resumes(monkeypatch, tmp_p
     res = json.loads(run_all.main(args).read_text())
     assert res['runs_complete'] == [1] and res['failures'] == 0 and len(asked) == 6
     assert res['summary']['direct']['all']['correct_per_run'] == [3]
+
+
+def test_abstain_breakdown_lines_the_strict_rule_up_with_the_same_extractions_without_it(monkeypatch, tmp_path, capsys):
+    import abstain_breakdown
+    past = _past(tmp_path)
+    asked = _model(monkeypatch, {'KRT-95': [3, 4], 'KDELAY': [7], 'KNONE': []})
+    out = tmp_path / 'out'
+    run_all.main(['--past-repo', str(past), '--model', 'gpt-test', '--base-url', 'https://example.invalid/v1',
+                  '--out', str(out), '--runs', '2'])
+    before = len(asked)
+    res = abstain_breakdown.main(['--past-repo', str(past), '--out', str(out)])
+    assert len(asked) == before                                    # no model call
+    assert res['run'] == 1 and res['runs_found'] == [1, 2] and res['markets'] == 3
+    assert res['decided'] == {'same YES set': 1, 'abstain': 1, 'no subset is equivalent': 1}
+    assert res['abstain_by_cause'] == {abstain_breakdown.LISTED: 1}
+    f = res['flagged']
+    assert f['n'] == 1 and f['by_group'] == {'ordinary': [1, 2], 'numeric': [0, 1]}
+    assert f['by_label'] == {'with match': [1, 2], 'without match': [0, 1]} and f['doubts_per_market'] == {1: 1}
+    # KDELAY: once the doubt is ignored the complement is found, which is the label
+    assert f['if_ignored'] == {'label with match': {'exactly right': 1}, 'label without match': {}, 'decided': {'exact complement': 1}}
+    assert res['stability'] == {'flagged in 2 of 2 repetitions': 1, 'flagged in 1 of 2 repetitions': 0, 'flagged in 0 of 2 repetitions': 2}
+    assert res['topics'] == {'timing or deadline': [1, 1]}
+    assert res['sample'] == [{'ticker': 'KDELAY', 'kalshi': 'Launch delayed?', 'polymarket_markets': 1, 'numeric': False,
+                              'label_has_match': True, 'doubts': ['"delayed" has no stated deadline'], 'if_ignored': 'exactly right'}]
+    assert json.loads((out / 'abstain_doubts_run1.json').read_text()) == res['sample']
+    assert json.loads((out / 'abstain_breakdown.json').read_text())['flagged']['n'] == 1
+    capsys.readouterr()
+
+
+def test_abstain_breakdown_names_the_other_causes_and_outcomes():
+    import abstain_breakdown as ab
+    assert ab.cause({'uncertainties': []}, 'same YES set') is None
+    assert ab.cause({'uncertainties': ['x']}, 'abstain: x') == ab.LISTED
+    assert ab.cause({'uncertainties': ['model call or JSON failed'], 'error': 'RuntimeError: provider'}, 'abstain: model call or JSON failed') \
+        == 'the model call or its JSON failed'
+    assert ab.cause({'uncertainties': []}, 'abstain: no Kalshi set') == 'no Kalshi set in the extraction'
+    assert ab.cause({'uncertainties': []}, 'abstain: candidate 7 outside the outcome space') == 'a set outside the stated outcome space'
+    assert ab.cause({'uncertainties': []}, 'abstain: KeyError: 3') == 'the extraction could not be turned into sets'
+    assert [ab.if_ignored([1, 2], x) for x in ([1, 2], [1], [])] == ['exactly right', 'wrong set', 'still no answer']
+    assert [ab.if_ignored([], x) for x in ([4], [])] == ['false match', 'no answer, which is right']
