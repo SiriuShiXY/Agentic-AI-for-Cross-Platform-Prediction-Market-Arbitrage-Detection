@@ -8,8 +8,11 @@
               equivalent subset itself. This is the baseline method on whatever model you name.
 
 Both use an OpenAI-compatible /chat/completions endpoint over HTTPS, cache every answer in
-SQLite (a stopped run resumes without paying twice) and stop at --max-requests.
-Never places orders and never reads anything but the benchmark titles.
+SQLite (a stopped run resumes without paying twice) and stop at --max-requests. A call that
+failed is not cached, so running the same command again asks only for the missing markets.
+Next to --out, a .run.json file records what was asked and what answered: the model id the
+provider returned, token counts, times, failures. The key is read from the environment and is
+never written anywhere. Never places orders and never reads anything but the benchmark titles.
 """
 from __future__ import annotations
 
@@ -21,8 +24,11 @@ import re
 import sqlite3
 import sys
 import time
+from collections import Counter
+from datetime import datetime, timezone
+from http.client import HTTPException
 from pathlib import Path
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -90,6 +96,7 @@ class Provider:
     def __init__(self, model: str, base: str, timeout: float, budget: int, temperature: float | None, json_mode: bool):
         self.model, self.base, self.timeout, self.budget = model, base.rstrip('/'), timeout, budget
         self.temperature, self.json_mode, self.calls = temperature, json_mode, 0
+        self.last: dict = {}                   # model id and token counts of the latest answer
         self.key = os.getenv('SEMANTIC_API_KEY') or os.getenv('OPENAI_API_KEY')
         if not self.key:
             raise SystemExit('Set SEMANTIC_API_KEY or OPENAI_API_KEY')
@@ -109,16 +116,26 @@ class Provider:
             self.calls += 1
             req = Request(self.base + '/chat/completions', data=payload,
                           headers={'Authorization': 'Bearer ' + self.key, 'Content-Type': 'application/json'})
+            wait = 4 ** attempt
             try:
                 with urlopen(req, timeout=self.timeout) as resp:
-                    return json.loads(resp.read(4_000_000))['choices'][0]['message']['content']
+                    data = json.loads(resp.read(4_000_000))
+                usage = data.get('usage') or {}
+                self.last = {'model': data.get('model'), 'prompt_tokens': usage.get('prompt_tokens'),
+                             'completion_tokens': usage.get('completion_tokens')}
+                return data['choices'][0]['message']['content']
             except HTTPError as e:
+                if e.code in (401, 403, 404):  # the same for every market: stop instead of failing 300 times
+                    raise SystemExit(f'provider HTTP {e.code}: the key or the model name was refused. Stopped; answers so far stay in the cache.')
                 if e.code not in (408, 429, 500, 502, 503, 504) or attempt == 3:
                     raise RuntimeError(f'provider HTTP {e.code}') from None
-            except (URLError, TimeoutError):
+                after = (e.headers.get('Retry-After') or '') if e.headers else ''
+                if after.replace('.', '', 1).isdigit():
+                    wait = min(60.0, max(1.0, float(after)))
+            except (OSError, HTTPException):   # refused, reset, timed out, cut off while reading
                 if attempt == 3:
                     raise RuntimeError('provider network failure') from None
-            time.sleep(2 ** attempt)
+            time.sleep(wait)
         raise RuntimeError('unreachable')
 
 
@@ -131,11 +148,20 @@ def parse_json(text: str) -> dict:
     return obj
 
 
-def run(items: list[dict], call, cache_path: str, mode: str, tag: str) -> tuple[list[dict], int]:
-    """call(system, user) -> text. Returns (rows, failures). Rows keep the benchmark order."""
+MAX_STREAK = 5        # provider failures in a row before the run stops
+
+
+def run(items: list[dict], call, cache_path: str, mode: str, tag: str) -> tuple[list[dict], int, dict]:
+    """call(system, user) -> text. Returns (rows, failures, info). Rows keep the benchmark order.
+
+    info says where the answers came from: model ids as returned by the provider (call.last, when
+    the caller sets it), how many were read from the cache, token counts and answer times."""
     db = sqlite3.connect(cache_path)
     db.execute('CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
-    rows, failures = [], 0
+    db.execute('CREATE TABLE IF NOT EXISTS served (key TEXT PRIMARY KEY, model TEXT, at TEXT, '
+               'prompt_tokens INTEGER, completion_tokens INTEGER)')
+    rows, failures, streak = [], 0, 0
+    by, times, tokens, cached, stopped = Counter(), [], Counter(), 0, None
     for n, item in enumerate(items, 1):
         user = json.dumps(record(item), ensure_ascii=False)
         system = EXTRACT_SYSTEM if mode == 'extract' else DIRECT_SYSTEM + DIRECT_FORMAT
@@ -143,10 +169,21 @@ def run(items: list[dict], call, cache_path: str, mode: str, tag: str) -> tuple[
         hit = db.execute('SELECT value FROM cache WHERE key=?', (key,)).fetchone()
         try:
             if hit:
-                text = hit[0]
+                text, cached = hit[0], cached + 1
             else:
                 text = call(system, user)
-                db.execute('INSERT OR REPLACE INTO cache VALUES (?,?)', (key, text)); db.commit()
+                last = getattr(call, 'last', None) or {}
+                db.execute('INSERT OR REPLACE INTO cache VALUES (?,?)', (key, text))
+                db.execute('INSERT OR REPLACE INTO served VALUES (?,?,?,?,?)',
+                           (key, last.get('model'), datetime.now(timezone.utc).isoformat(timespec='seconds'),
+                            last.get('prompt_tokens'), last.get('completion_tokens')))
+                db.commit()
+            streak = 0
+            model, at, p_tok, c_tok = db.execute('SELECT model, at, prompt_tokens, completion_tokens FROM served '
+                                                 'WHERE key=?', (key,)).fetchone() or (None, None, None, None)
+            by[model or 'not recorded'] += 1
+            times += [at] if at else []
+            tokens['prompt_tokens'] += p_tok or 0; tokens['completion_tokens'] += c_tok or 0
             obj = parse_json(text)
             if mode == 'extract':
                 valid = {str(c['id']) for c in item['candidates']}
@@ -163,11 +200,39 @@ def run(items: list[dict], call, cache_path: str, mode: str, tag: str) -> tuple[
             rows.append({'ticker': item['ticker'], 'error': f'{type(exc).__name__}: {exc}'[:200],
                          **({'uncertainties': ['model call or JSON failed']} if mode == 'extract' else {'ids': []})})
             if isinstance(exc, RuntimeError) and 'budget' in str(exc):
-                print(f'stopped at {n - 1}/{len(items)}: {exc}', file=sys.stderr)
+                rows.pop(); failures -= 1      # this market was never asked
+                stopped = f'{exc}, after {n - 1} of {len(items)} markets'
+            elif isinstance(exc, RuntimeError) and str(exc).startswith('provider'):
+                streak += 1
+                if streak >= MAX_STREAK:
+                    stopped = f'{streak} calls in a row failed ({exc}), after {n} of {len(items)} markets'
+            if stopped:
+                print('stopped: ' + stopped, file=sys.stderr)
                 break
         if n % 25 == 0:
             print(f'{n}/{len(items)}', file=sys.stderr)
-    return rows, failures
+    info = {'answered_by': dict(by), 'answers_from_cache': cached, **dict(tokens),
+            'first_answer_utc': min(times, default=None), 'last_answer_utc': max(times, default=None),
+            'stopped_early': stopped}
+    return rows, failures, info
+
+
+def execute(mode: str, items: list[dict], provider: Provider, out: str | Path, cache: str | None = None) -> dict:
+    """One pass over `items` in one mode. Writes `out` and its run record; returns the record."""
+    out = Path(out)
+    asked_before = provider.calls
+    rows, failures, info = run(items, provider, cache or str(out.with_suffix('.cache.sqlite')), mode,
+                               f'{provider.base}|{provider.model}|{provider.temperature}|{provider.json_mode}')
+    data = rows if mode == 'extract' else {r['ticker']: {'ids': r['ids'], 'reason': r.get('error', 'model answer')} for r in rows}
+    out.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding='utf-8')
+    system = EXTRACT_SYSTEM if mode == 'extract' else DIRECT_SYSTEM + DIRECT_FORMAT
+    record = {'script': VERSION, 'mode': mode, 'model': provider.model, 'base_url': provider.base,
+              'temperature': provider.temperature, 'json_mode': provider.json_mode,
+              'prompt_sha256': hashlib.sha256(system.encode()).hexdigest(),
+              'markets': len(rows), 'of': len(items), 'failures': failures,
+              'requests_this_run': provider.calls - asked_before, **info, 'out': str(out)}
+    out.with_suffix('.run.json').write_text(json.dumps(record, indent=1), encoding='utf-8')
+    return record
 
 
 def main() -> None:
@@ -186,12 +251,7 @@ def main() -> None:
     a = ap.parse_args()
     items = bench.load(a.past_repo)[: a.limit]
     provider = Provider(a.model, a.base_url, a.timeout, a.max_requests, a.temperature, a.json_mode)
-    cache = a.cache or str(Path(a.out).with_suffix('.cache.sqlite'))
-    rows, failures = run(items, provider, cache, a.mode, f'{provider.base}|{provider.model}|{a.temperature}|{a.json_mode}')
-    out = rows if a.mode == 'extract' else {r['ticker']: {'ids': r['ids'], 'reason': r.get('error', 'model answer')} for r in rows}
-    Path(a.out).write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding='utf-8')
-    print(json.dumps({'mode': a.mode, 'model': a.model, 'markets': len(rows), 'failures': failures,
-                      'requests_this_run': provider.calls, 'out': a.out}))
+    print(json.dumps(execute(a.mode, items, provider, a.out, a.cache)))
 
 
 if __name__ == '__main__':

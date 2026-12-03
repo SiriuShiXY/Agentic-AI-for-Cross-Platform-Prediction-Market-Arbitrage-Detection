@@ -62,22 +62,47 @@ extracted correctly; the extraction here is done by regular expressions.
 
 ## What needs a model (not run yet)
 
-`llm.py` talks to an OpenAI-compatible endpoint. The key comes from `SEMANTIC_API_KEY` or
-`OPENAI_API_KEY`. Answers are cached in SQLite, so a stopped run resumes.
+`llm.py` talks to an OpenAI-compatible endpoint over HTTPS. The key comes from `SEMANTIC_API_KEY`
+or `OPENAI_API_KEY` and is never written anywhere. Two methods, one request per market each:
+
+* **ours** (`extract`): the model only describes each market as a set of outcomes; equivalence
+  is decided by code (`bench.py solve`).
+* **the 2025 method on the same model** (`direct`): the 2025 prompt and message, word for word.
+  In 2025 it went through the Responses API with a typed output; here the same text goes through
+  chat/completions with a line that asks for the same fields as JSON.
+
+One command runs both methods three times and scores them:
 
 ```bash
-# ours: the model only describes each market as a set; equivalence is decided by code
-python experiments/baseline300/llm.py extract --past-repo ../past --model gpt-4.1 --out out/extractions.json --max-requests 400
+python experiments/baseline300/run_all.py --past-repo ../past --model gpt-4.1 --out out/gpt-4.1 --limit 10 --runs 1   # smoke test, 20 requests
+python experiments/baseline300/run_all.py --past-repo ../past --model gpt-4.1 --out out/gpt-4.1                       # 1,800 requests
+```
+
+`out/gpt-4.1/results.json` then holds the score tables of every repetition and their spread, the
+model id the provider answered with, token counts, a paired comparison of the two methods (exact
+McNemar test), and two references scored on the same markets: the answers stored in 2025 and the
+answer that is always "no match". The reporting rule is fixed before the run: repetition 1 is
+the number we report, the other two show how far a rerun moves it. The temperature is the
+provider's default, as in 2025, and `response_format` is `json_object`.
+
+Answers are cached per repetition. A call that failed is not cached, so starting the same command
+again asks only for what is missing. A refused key or model name (HTTP 401, 403, 404) stops the
+run at once, and so do five failed calls in a row. `ours_ignoring_uncertainties` is a sensitivity
+run: by default any uncertainty the model states makes the solver abstain.
+
+The single steps, one at a time:
+
+```bash
+python experiments/baseline300/llm.py extract --past-repo ../past --model gpt-4.1 --json-mode --out out/extractions.json
 python experiments/baseline300/bench.py --past-repo ../past solve --extractions out/extractions.json --out out/predictions.json
 python experiments/baseline300/bench.py --past-repo ../past score --predictions out/predictions.json
 
-# the 2025 method on the same model: its prompt and message format, verbatim
-python experiments/baseline300/llm.py direct --past-repo ../past --model gpt-4.1 --out out/direct.json --max-requests 400
+python experiments/baseline300/llm.py direct --past-repo ../past --model gpt-4.1 --json-mode --out out/direct.json
 python experiments/baseline300/bench.py --past-repo ../past score --predictions out/direct.json
 ```
 
-Use `--limit 10` for a smoke test first. `solve --ignore-uncertainties` is a sensitivity run:
-by default any uncertainty the model states makes the solver abstain.
+Each `llm.py` run writes a `.run.json` next to its output: what was asked, which model id
+answered, token counts, times and failures.
 
 ## How equivalence is decided
 
