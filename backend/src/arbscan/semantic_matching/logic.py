@@ -53,11 +53,21 @@ def intervals(items):
         out = out.union(s.Interval(lo, hi, not i['left_closed'], not i['right_closed']))
     return out
 
+def category(name):
+    """A named outcome as a sympy object. Two Symbols might stand for the same value, so sympy
+    leaves set operations on them undecided; a tuple of the name's bytes compares exactly."""
+    return s.Tuple(s.Symbol('category'), *map(s.Integer, name.encode('utf-8')))
+
+def show(x):
+    """str(x), with named outcomes written back as category:<name>."""
+    def name(m): return 'category:' + bytes(int(n) for n in re.findall(r'\d+', m.group(1))).decode('utf-8', 'replace')
+    return re.sub(r'\(category((?:, \d+)*),?\)', name, str(x))
+
 def sets(p):
     if p['domain'] == 'finite':
         def val(x):
             if isinstance(x, (int,float)) and not isinstance(x,bool): return rational(x)
-            if isinstance(x,str): return s.Symbol('category:' + x)
+            if isinstance(x,str): return category(x)
             raise ValueError('unsupported finite value')
         if any(not isinstance(p.get(k),list) or len(p[k])>1000 for k in ('values','universe')): raise ValueError('Invalid finite lists')
         return s.FiniteSet(*map(val,p['values'])), s.FiniteSet(*map(val,p['universe']))
@@ -98,7 +108,7 @@ def verify_group(left: list[Market], right: list[Market], parser: Parser,
         rel = result['relationships']; ce = result['counterexamples']
         def check(name, violation):
             if empty(violation): rel.append(name)
-            else: ce[name]=str(violation)
+            else: ce[name]=show(violation)
         check('equivalence',a.symmetric_difference(b))
         check('complement',a.intersect(b).union(u-a.union(b)))
         check('inclusion_left_in_right',a-b)
@@ -114,7 +124,7 @@ def verify_group(left: list[Market], right: list[Market], parser: Parser,
         if len(bb)==1 and len(aa)>1:
             check('union_right_equals_left_members',b.symmetric_difference(s.Union(*aa)))
             check('intersection_right_equals_left_members',b.symmetric_difference(s.Intersection(*aa)))
-        result['group_overlap']={'left':str(overlap(aa)), 'right':str(overlap(bb))}
+        result['group_overlap']={'left':show(overlap(aa)), 'right':show(overlap(bb))}
         result['status']='verified' if rel and rules_confirmed else ('rejected' if not rel and rules_confirmed else 'uncertain')
         result['reason']='Independent rule/extraction review required' if not rules_confirmed else 'Computed from confirmed inputs'
     except Exception as exc:
