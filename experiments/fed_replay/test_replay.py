@@ -198,6 +198,17 @@ def test_group_hedge_with_three_legs():
     assert (e.first['q'], e.first['net_profit'], e.duration_ms) == (D(20), D('1.00'), 2000)
 
 
+def test_case_write_up_shows_the_levels_taken_and_the_book():
+    events = [book(0, K, 'k', 'YES', *A), book(0, P, 'p', 'NO', *B), book(0, K, 'k', 'NO', ['0.70', '5']), book(0, P, 'p', 'YES', ['0.60', '5']),
+              book(9000, P, 'p', 'NO', ['0.70', '5'])]
+    (c,) = R.cases(episodes(events, fees=KALSHI_FEE))
+    assert (c['hedge'], c['size'], c['net_profit'], c['outlay'], c['duration_s']) == (YES_NO, '150', '9.95', '140.05', 9.0)
+    k, p = c['legs']
+    assert k['levels_taken'] == [['0.4', '100'], ['0.45', '50']] and k['fee'] == '2.55' and k['cost'] == '62.5'
+    assert p['levels_taken'] == [['0.5', '150']] and p['asks_shown'] == [['0.5', '150'], ['0.56', '100']]
+    assert R.cases(episodes(events), min_ms=10_000) == []
+
+
 def test_min_profit_threshold():
     events = flow((0, '0.65'), (1000, '0.55'), (4000, '0.65'))
     assert len(episodes(events)) == 1
@@ -318,6 +329,8 @@ def test_command_line_end_to_end(tmp_path, capsys):
     assert [(int(r['start_ms']) - t0, int(r['end_ms']) - t0, r['first_q']) for r in naive] == [(1000, 9000, '1')]
     assert s['naive']['n'] == 1 and s['naive']['prices'] == 'last trade'
     assert 'episodes of at least 1 s' in capsys.readouterr().out
+    top = json.loads((out / 'cases.json').read_text())
+    assert [c['net_profit'] for c in top] == ['3.32', '3.32'] and top[0]['legs'][0]['asks_shown'] == [['0.4', '100']]
 
 
 SAMPLE = REPO / 'kalshi/samples/live/kalshi_live_5min_20261202T182501.sqlite'
