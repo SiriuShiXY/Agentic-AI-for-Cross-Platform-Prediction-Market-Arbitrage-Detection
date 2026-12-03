@@ -10,7 +10,7 @@ python experiments/fed_replay/replay.py run \
     --db kalshi_live.sqlite --db polymarket_live.sqlite \
     --pairs pairs.json --fees fees.json --out out/ \
     --prices trades.csv --price-label "last trade"        # optional comparison run
-python -m pytest experiments/fed_replay/test_replay.py    # 24 tests, synthetic books
+python -m pytest experiments/fed_replay/test_replay.py    # 25 tests, synthetic books
 ```
 
 ## Definitions
@@ -96,7 +96,9 @@ venues' current fee schedules and the markets' own fee fields before quoting a r
   ms), duration, why it ended, and two quotes, when it opened (`first_*`) and at its highest net
   profit (`best_*`): size, net profit, net cents per contract, outlay, average price and fee per
   leg, ladder levels used.
-* `episodes_naive.csv`: the same for the naive run.
+* `cases.json`: the `--top` (5) episodes with the highest net profit, each with the first five ask
+  levels of every leg at that moment, the levels taken, and cost and fee per leg.
+* `episodes_naive.csv`: the same as the first file for the naive run.
 * `summary.json`: settings, recording windows per venue, the window both venues share, median
   time between changes of the watched books, and for each run: `n` (headline), `n_all`,
   `n_shorter`, counts by relation, pair, UTC day and end reason, duration quantiles, the duration

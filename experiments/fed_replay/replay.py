@@ -159,12 +159,15 @@ def best_size(ladders, fee_fns, payoff=ONE, min_qty=ZERO) -> Optional[dict]:
             best = {'q': q, 'net_profit': net, 'outlay': cost + sum(fees, ZERO),
                     'gross_profit': payoff * q - cost,
                     'avg_prices': [w.cost / q for w in walks], 'fees': fees,
-                    'levels_used': [len(w.fills) for w in walks]}
+                    'levels_used': [len(w.fills) for w in walks], 'fills': [w.fills for w in walks]}
     return best
 
 
-def executable_quote(fee_fns: dict, *, min_profit=ZERO, min_qty=ZERO) -> Callable:
-    """quote(hedge, values) for ask ladders. fee_fns maps each leg key to its fee function."""
+def executable_quote(fee_fns: dict, *, min_profit=ZERO, min_qty=ZERO, keep_levels: int = 5) -> Callable:
+    """quote(hedge, values) for ask ladders. fee_fns maps each leg key to its fee function.
+
+    Each quote keeps the first keep_levels levels of every leg's ladder, for the case write-up.
+    """
     cache: dict = {}                                     # raw ladder text -> parsed ladder
 
     def parsed(raw):
@@ -178,8 +181,12 @@ def executable_quote(fee_fns: dict, *, min_profit=ZERO, min_qty=ZERO) -> Callabl
         return ladder(raw)
 
     def quote(h: Hedge, values: list) -> Optional[dict]:
-        q = best_size([parsed(v) for v in values], [fee_fns[k] for k in h.legs], h.payoff, min_qty)
-        return q if q is not None and q['net_profit'] > min_profit else None
+        ladders = [parsed(v) for v in values]
+        q = best_size(ladders, [fee_fns[k] for k in h.legs], h.payoff, min_qty)
+        if q is None or q['net_profit'] <= min_profit:
+            return None
+        q['ladders'] = [lad[:keep_levels] for lad in ladders]
+        return q
 
     return quote
 
@@ -428,6 +435,29 @@ def write_csv(path, episodes: list) -> None:
                         **flat('first', e.first), **flat('best', e.best)})
 
 
+def cases(episodes: list, *, top: int = 5, min_ms: int = 1000) -> list:
+    """The episodes with the highest net profit, with the books they were taken from."""
+    head = sorted((e for e in episodes if e.duration_ms >= min_ms), key=lambda e: -e.best['net_profit'])[:top]
+    out = []
+    for e in head:
+        q = e.best
+        legs = []
+        for n, (venue, market, outcome) in enumerate(e.hedge.legs):
+            fills = q.get('fills', [[]] * len(e.hedge.legs))[n]
+            legs.append({'venue': venue, 'market_id': market, 'outcome': outcome,
+                         'avg_price': _num(q['avg_prices'][n]), 'fee': _num(q['fees'][n]),
+                         'cost': _num(sum((p * s for p, s in fills), ZERO)),
+                         'levels_taken': [[_num(p), _num(s)] for p, s in fills],
+                         'asks_shown': [[_num(p), _num(s)] for p, s in q.get('ladders', [[]] * len(e.hedge.legs))[n]]})
+        out.append({'pair_id': e.hedge.pair_id, 'relation': e.hedge.relation, 'hedge': e.hedge.name,
+                    'payoff_per_contract': _num(e.hedge.payoff),
+                    'start_utc': _iso(e.start_ms), 'end_utc': _iso(e.end_ms), 'duration_s': e.duration_ms / 1000,
+                    'end_reason': e.end_reason, 'at_utc': _iso(e.best_ms), 'size': _num(q['q']),
+                    'net_profit': _num(q['net_profit']), 'net_cents_per_contract': _num(q['net_profit'] / q['q'] * 100),
+                    'outlay': _num(q['outlay']), 'gross_profit': _num(q['gross_profit']), 'legs': legs})
+    return out
+
+
 # ------------------------------------------------------------------ inputs
 def union(spans: Iterable) -> list:
     """Overlapping or touching (start, end) stretches joined, sorted."""
@@ -557,6 +587,7 @@ def main(argv=None) -> None:
     r.add_argument('--min-ms', type=int, default=1000)
     r.add_argument('--min-profit', default='0')
     r.add_argument('--min-qty', default='0')
+    r.add_argument('--top', type=int, default=5, help='how many of the most profitable episodes to write up in cases.json')
     a = ap.parse_args(argv)
 
     pairs = json.loads(Path(a.pairs).read_text(encoding='utf-8'))
@@ -583,6 +614,7 @@ def main(argv=None) -> None:
     quote = executable_quote(fee_functions(fees, hedges), min_profit=D(a.min_profit), min_qty=D(a.min_qty))
     episodes = merge(run(events, hedges, quote, gated=intervals), a.merge_ms)
     write_csv(out / 'episodes_executable.csv', episodes)
+    (out / 'cases.json').write_text(json.dumps(cases(episodes, top=a.top, min_ms=a.min_ms), indent=1), encoding='utf-8')
 
     def gaps(ts):
         ts = sorted(set(ts))
