@@ -37,10 +37,11 @@ import json
 import sqlite3
 import statistics
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
+from functools import reduce
 from itertools import groupby
 from pathlib import Path
 from typing import Callable, Iterable, Iterator, Optional
@@ -124,70 +125,129 @@ def best_size(ladders, fee_fns, payoff=ONE, min_qty=ZERO) -> Optional[dict]:
         return None
     if sum(lad[0][0] for lad in ladders) >= payoff:      # fees only add cost
         return None
-    cums = []
+    legs = range(len(ladders))
+    q_max = min(sum((size for _, size in lad), ZERO) for lad in ladders)
+    cuts = set()
     for lad in ladders:
-        acc, cum = ZERO, []
+        acc = ZERO
         for _, size in lad:
             acc += size
-            cum.append(acc)
-        cums.append(cum)
-    q_max = min(c[-1] for c in cums)
-    cuts = {c for cum in cums for c in cum if c <= q_max}
+            if acc > q_max:
+                break
+            cuts.add(acc)
     if ZERO < min_qty <= q_max:
         cuts.add(min_qty)
 
-    def next_price(i, taken):                            # price of the next unit of leg i
-        for (price, _), c in zip(ladders[i], cums[i]):
-            if c > taken:
-                return price
-        return None
-
+    # The ladders are walked once. Between two neighbouring cuts every leg stays inside one level.
+    level = [0 for _ in legs]                            # the level the next unit of each leg comes from
+    left = [lad[0][1] for lad in ladders]                # units not yet taken at that level
+    cost = [ZERO for _ in legs]
+    fills = [[] for _ in legs]                           # per leg [[price, taken], ...], one entry per level
     best, prev = None, ZERO
     for q in sorted(cuts):
         # Units beyond `prev` cost at least this much per hedge; once that reaches the payoff,
         # no larger size can do better.
-        if sum(next_price(i, prev) for i in range(len(ladders))) >= payoff:
+        if sum(ladders[i][level[i]][0] for i in legs) >= payoff:
             break
+        step = q - prev
+        for i in legs:
+            price = ladders[i][level[i]][0]
+            if len(fills[i]) == level[i] + 1:
+                fills[i][-1][1] += step
+            else:
+                fills[i].append([price, step])
+            cost[i] += price * step
+            left[i] -= step
+            if left[i] == 0 and level[i] + 1 < len(ladders[i]):
+                level[i] += 1
+                left[i] = ladders[i][level[i]][1]
         prev = q
         if q < min_qty:
             continue
-        walks = [core.walk_book(lad, q) for lad in ladders]
-        fees = [fn(w.fills) for fn, w in zip(fee_fns, walks)]
-        cost = sum((w.cost for w in walks), ZERO)
-        net = payoff * q - cost - sum(fees, ZERO)
+        taken = [[(price, size) for price, size in fl] for fl in fills]
+        fees = [fn(fl) for fn, fl in zip(fee_fns, taken)]
+        spent = sum(cost, ZERO)
+        net = payoff * q - spent - sum(fees, ZERO)
         if best is None or net > best['net_profit']:
-            best = {'q': q, 'net_profit': net, 'outlay': cost + sum(fees, ZERO),
-                    'gross_profit': payoff * q - cost,
-                    'avg_prices': [w.cost / q for w in walks], 'fees': fees,
-                    'levels_used': [len(w.fills) for w in walks], 'fills': [w.fills for w in walks]}
+            best = {'q': q, 'net_profit': net, 'outlay': spent + sum(fees, ZERO),
+                    'gross_profit': payoff * q - spent,
+                    'avg_prices': [c / q for c in cost], 'fees': fees,
+                    'levels_used': [len(fl) for fl in taken], 'fills': taken}
     return best
 
 
-def executable_quote(fee_fns: dict, *, min_profit=ZERO, min_qty=ZERO, keep_levels: int = 5) -> Callable:
+UNREADABLE = (ValueError, TypeError, IndexError, KeyError, ArithmeticError)     # core.DataError is a ValueError
+
+
+def glance(raw: str):
+    """(levels as parsed JSON, best ask as a float or None when there is nothing to buy).
+
+    A quick look in floats, so that a book far from any arbitrage never reaches the exact Decimal
+    arithmetic. It applies the checks of core.clean_asks (price in 0..1, size not negative) and
+    raises one of UNREADABLE when they fail."""
+    levels, best = json.loads(raw), None
+    for lv in levels:
+        price, size = float(lv[0]), float(lv[1])
+        if not 0 <= price <= 1 or not size >= 0:         # also catches NaN
+            raise ValueError('price outside 0..1 or negative size')
+        if size > 0 and (best is None or price < best):
+            best = price
+    return levels, best
+
+
+def executable_quote(fee_fns: dict, *, min_profit=ZERO, min_qty=ZERO, keep_levels: int = 5,
+                     quick_look: bool = True) -> Callable:
     """quote(hedge, values) for ask ladders. fee_fns maps each leg key to its fee function.
 
+    A value is a ladder [[price, size], ...] or its JSON text. Text is looked at in floats first:
+    when the best asks of the legs add up to more than the payoff (by more than 1e-9) there is no
+    arbitrage and nothing else is computed. quick_look=False skips that shortcut; the answers are
+    the same. A book that cannot be read is counted in quote.unreadable and treated as empty.
     Each quote keeps the first keep_levels levels of every leg's ladder, for the case write-up.
     """
-    cache: dict = {}                                     # raw ladder text -> parsed ladder
+    cache: dict = {}                                     # ladder text -> [best ask as float, exact ladder, parsed JSON]
 
-    def parsed(raw):
-        if isinstance(raw, str):
-            hit = cache.get(raw)
-            if hit is None:
-                if len(cache) > 50000:
-                    cache.clear()
-                hit = cache[raw] = ladder(json.loads(raw))
-            return hit
-        return ladder(raw)
+    def exact(levels):
+        try:
+            return ladder(levels)
+        except UNREADABLE:
+            quote.unreadable += 1                        # no book: nothing can be bought on this leg
+            return []
+
+    def look(raw):
+        if not isinstance(raw, str):
+            lad = exact(raw)
+            return [float(lad[0][0]) if lad else None, lad, None]
+        entry = cache.get(raw)
+        if entry is None:
+            if len(cache) > 4096:                        # only the current book of each leg is asked for again
+                cache.clear()
+            try:
+                levels, best = glance(raw)
+                entry = [best, None, levels]
+            except UNREADABLE:
+                quote.unreadable += 1
+                entry = [None, [], None]
+            cache[raw] = entry
+        return entry
 
     def quote(h: Hedge, values: list) -> Optional[dict]:
-        ladders = [parsed(v) for v in values]
+        entries = [look(v) for v in values]
+        if any(e[0] is None for e in entries):           # an empty or unreadable book on some leg
+            return None
+        if quick_look and sum(e[0] for e in entries) > float(h.payoff) + 1e-9:
+            return None
+        for e in entries:
+            if e[1] is None:
+                e[1] = exact(e[2])
+        ladders = [e[1] for e in entries]
         q = best_size(ladders, [fee_fns[k] for k in h.legs], h.payoff, min_qty)
         if q is None or q['net_profit'] <= min_profit:
             return None
         q['ladders'] = [lad[:keep_levels] for lad in ladders]
         return q
 
+    quote.unreadable = 0                                 # books that could not be read (each distinct text once per cache fill)
     return quote
 
 
@@ -470,6 +530,20 @@ def union(spans: Iterable) -> list:
     return out
 
 
+def overlap(a: Iterable, b: Iterable) -> list:
+    """The stretches that lie in both lists of (start, end) stretches."""
+    a, b, out, i, j = union(a), union(b), [], 0, 0
+    while i < len(a) and j < len(b):
+        start, end = max(a[i][0], b[j][0]), min(a[i][1], b[j][1])
+        if start < end:
+            out.append((start, end))
+        if a[i][1] < b[j][1]:
+            i += 1
+        else:
+            j += 1
+    return out
+
+
 def alive_events(intervals: dict) -> Iterator:
     """{venue: [(start_ms, end_ms), ...]} -> UP / DOWN events. The last DOWN of a venue is its data end."""
     for venue, spans in intervals.items():
@@ -499,7 +573,10 @@ def read_ticks_db(path, keys, *, max_gap_ms: int = 60000, ts_col: str = 'recv_ts
 
     Returns (rows, intervals, info): rows is a time-sorted iterator of ROW events for the wanted
     keys; intervals says when each venue in the file was being recorded. For a polled source that
-    comes from poll_rounds (rounds without an error); otherwise from the first to the last row.
+    comes from poll_rounds (rounds without an error). A push feed has no rounds: any row of any of
+    its markets shows that the recorder was alive, so it counts as recorded from one row to the
+    next unless they are more than max_gap_ms apart. Without this, the last book before an outage
+    would be carried through it and could look like an arbitrage against the venue that kept moving.
     """
     if ts_col not in ('recv_ts_ms', 'source_ts_ms', 'round_ts_ms'):
         raise ValueError('ts_col must be recv_ts_ms, source_ts_ms or round_ts_ms')
@@ -508,27 +585,46 @@ def read_ticks_db(path, keys, *, max_gap_ms: int = 60000, ts_col: str = 'recv_ts
     venues = dict(con.execute('select source, max(venue) from orderbook_ticks group by source').fetchall())
     intervals, info = {}, {'path': str(path), 'venues': sorted(set(venues.values())), 'gaps_from': {}}
     for source, venue in venues.items():
-        times, origin = [], 'first and last row'
+        times = []
         if 'poll_rounds' in tables:
             times = [r[0] for r in con.execute(
                 'select finished_ms from poll_rounds where source = ? and error is null order by finished_ms', (source,))]
-            origin = 'poll_rounds'
         if times:
-            spans = spans_from_times(times, max_gap_ms)
+            spans, origin = spans_from_times(times, max_gap_ms), 'poll_rounds'
             steps = [b - a for a, b in zip(times, times[1:])]
             info.setdefault('median_round_interval_ms', {})[venue] = _median(steps)
         else:
-            lo, hi = con.execute(f'select min({ts_col}), max({ts_col}) from orderbook_ticks where source = ?', (source,)).fetchone()
-            spans, origin = [(lo, hi)], 'first and last row'
+            seen = con.execute(f'select distinct {ts_col} from orderbook_ticks where source = ? and {ts_col} is not null '
+                               f'order by 1', (source,))
+            spans, origin = spans_from_times((r[0] for r in seen), max_gap_ms), 'rows of any market'
         intervals.setdefault(venue, []).extend(spans)
         info['gaps_from'][venue] = origin
+    if 'feed_events' in tables:                 # the recorder's own log, shown so that outages can be cross-checked
+        info['feed_events'] = {}
+        for source, event, n in con.execute('select source, event, count(*) from feed_events group by 1, 2'):
+            info['feed_events'].setdefault(source, {})[event] = n
     wanted = defaultdict(set)
     for venue, market, outcome in keys:
         if venue in intervals:
             wanted[venue].add(market)
     info['markets_recorded'] = dict(con.execute('select venue, count(distinct market_id) from orderbook_ticks group by venue').fetchall())
 
+    indexed = any([r[0] for r in con.execute('select name from pragma_index_info(?) order by seqno', (name,))][:3]
+                  == ['market_id', 'outcome', ts_col]
+                  for name in [r[1] for r in con.execute("pragma index_list('orderbook_ticks')")])
+    info['read'] = 'one index scan per book, merged by time' if indexed else 'one query sorted by time'
+
+    def one_book(venue, market, outcome):       # the recorder's (market_id, outcome, time) index gives these in order
+        cur = con.cursor()
+        cur.execute(f'select {ts_col}, asks from orderbook_ticks where market_id = ? and outcome = ? and venue = ? '
+                    f'and {ts_col} is not null order by {ts_col}, id', (market, outcome, venue))
+        for ts, asks in cur:
+            yield (ts, ROW, (venue, market, outcome), asks)
+
     def rows():
+        if indexed:                             # nothing is sorted, so the first row arrives at once on a large file
+            yield from heapq.merge(*(one_book(*k) for k in sorted(keys) if k[0] in intervals), key=lambda e: e[0])
+            return
         for venue, markets in wanted.items():
             con.execute('create temp table if not exists wanted(venue text, market_id text)')
             con.executemany('insert into wanted values (?, ?)', [(venue, m) for m in sorted(markets)])
@@ -563,10 +659,26 @@ def read_prices_csv(path, keys, *, derive_opposite: bool = True) -> list:
 
 
 def update_stats(rows: Iterable, sink: dict) -> Iterator:
-    """Pass rows through while recording, per venue, the times at which any watched book changed."""
+    """Pass time-sorted rows through while counting, per venue, the gaps between the times at which
+    any watched book changed: sink[venue][gap_ms] += 1. Only the counts are kept, not the times."""
+    last: dict = {}
     for e in rows:
-        sink[e[2][0]].append(e[0])
+        venue, ts = e[2][0], e[0]
+        if venue in last and ts != last[venue]:
+            sink[venue][ts - last[venue]] += 1
+        else:
+            sink[venue]                         # a venue with one change time still gets an entry
+        last[venue] = ts
         yield e
+
+
+def _median_of_counts(counts: dict) -> Optional[float]:
+    """Median of a multiset given as {value: how often}."""
+    n, seen, middle = sum(counts.values()), 0, []
+    for value in sorted(counts):
+        middle += [value for k in ((n - 1) // 2, n // 2) if seen <= k < seen + counts[value]]
+        seen += counts[value]
+    return sum(middle) / 2 if middle else None
 
 
 # ------------------------------------------------------------------ CLI
@@ -608,17 +720,13 @@ def main(argv=None) -> None:
     missing = {k[0] for k in keys} - set(intervals)
     if missing:
         raise SystemExit(f'no database holds venue(s) {sorted(missing)}')
-    change_times = defaultdict(list)
-    books = update_stats(heapq.merge(*streams, key=lambda e: e[0]), change_times)
+    change_gaps = defaultdict(Counter)
+    books = update_stats(heapq.merge(*streams, key=lambda e: e[0]), change_gaps)
     events = heapq.merge(books, sorted(alive_events(intervals), key=lambda e: e[0]), key=lambda e: e[0])
     quote = executable_quote(fee_functions(fees, hedges), min_profit=D(a.min_profit), min_qty=D(a.min_qty))
     episodes = merge(run(events, hedges, quote, gated=intervals), a.merge_ms)
     write_csv(out / 'episodes_executable.csv', episodes)
     (out / 'cases.json').write_text(json.dumps(cases(episodes, top=a.top, min_ms=a.min_ms), indent=1), encoding='utf-8')
-
-    def gaps(ts):
-        ts = sorted(set(ts))
-        return _median([b - x for x, b in zip(ts, ts[1:])])
 
     summary = {
         'what': 'arbitrage episodes at executable asks, net of fees',
@@ -627,10 +735,13 @@ def main(argv=None) -> None:
         'pairs': len(pairs), 'hedges': len(hedges),
         'markets_in_pairs': {v: len({m for vv, m, _ in keys if vv == v}) for v in sorted({k[0] for k in keys})},
         'sources': sources,
-        'recorded_utc': {v: [[_iso(s), _iso(e)] for s, e in sorted(spans)] for v, spans in intervals.items()},
+        'recorded_utc': {v: [[_iso(s), _iso(e)] for s, e in union(spans)] for v, spans in intervals.items()},
+        'hours_recorded': {**{v: round(sum(e - s for s, e in union(spans)) / 3.6e6, 3) for v, spans in intervals.items()},
+                           'all venues at once': round(sum(e - s for s, e in reduce(overlap, intervals.values())) / 3.6e6, 3)},
         'window_utc': [_iso(max(min(s for s, _ in sp) for sp in intervals.values())),
                        _iso(min(max(e for _, e in sp) for sp in intervals.values()))],
-        'median_ms_between_watched_book_changes': {v: gaps(ts) for v, ts in change_times.items()},
+        'median_ms_between_watched_book_changes': {v: _median_of_counts(c) for v, c in change_gaps.items()},
+        'unreadable_books': quote.unreadable,
         'executable': summarize(episodes, min_ms=a.min_ms),
     }
     if a.prices:
