@@ -60,7 +60,7 @@ Results of 2026-12-02 (commit of this file):
 This number is not the LLM pipeline. It shows what the set check does once the YES sets are
 extracted correctly; the extraction here is done by regular expressions.
 
-## What needs a model (not run yet)
+## What needs a model
 
 `llm.py` talks to an OpenAI-compatible endpoint over HTTPS. The key comes from `SEMANTIC_API_KEY`
 or `OPENAI_API_KEY` and is never written anywhere. Two methods, one request per market each:
@@ -115,6 +115,71 @@ use), shows what the same extractions give once the doubts are ignored (right, w
 nothing), counts how stable the doubts are across repetitions, and prints a sample of the doubts
 verbatim. The keyword topics are a rough first cut; read the sample before quoting them.
 
+## The matcher as a tool-calling agent (`agent.py`)
+
+In the run above the set check is a step after the model call: the model never sees it. In
+`agent.py` it is a tool. The model gets the same message (titles only) and one tool, `check_sets`.
+It writes the Kalshi market and every Polymarket market as a set of outcomes and calls the tool;
+the tool is code (`agent.check_sets`, sympy) and answers with a verdict and the reason:
+
+| verdict | meaning | answer |
+|---|---|---|
+| `same` | a group of candidates has exactly the Kalshi YES set | those ids |
+| `complement` | a group has exactly the Kalshi NO set | those ids |
+| `no_match` | no group does; the reply says what is missing ("cover 80..100 and miss 76..79") | empty |
+| `needs_rules` | a group does, but only with a candidate that carries a doubt; or Kalshi has no set | abstain |
+| `invalid` | the call broke a rule; the reply names every problem | abstain if never fixed |
+
+The model may correct a misreading and call again, three calls at most. The first request must
+call the tool. The answer is the verdict of the last call, never the model's closing sentence.
+
+What changes against `ours` above, and only this:
+
+* **Reading rules instead of doubts.** How to read "above", "at least", "between A and B" and a
+  bucket edge that two buckets share is fixed in the prompt (`agent.SYSTEM`), so a boundary is no
+  longer a reason to abstain.
+* **A doubt holds a match back only when it matters.** A doubt is one of four kinds (entity,
+  deadline, source, event), must quote the differing words of both titles (the code looks the
+  quotes up) and is attached to one candidate. A match made of undoubted candidates is returned;
+  a match that needs a doubted candidate is `needs_rules`. A doubt once raised stays for the rest
+  of the conversation: the model cannot drop it to free the match.
+* **The set arithmetic is the same** as `bench.solve_one`: on the 77 numeric items, with sets
+  from the rule-based parser, `check_sets` and `solve_one` agree 77 of 77 (2026-12-03). With the
+  prompt's reading rule for shared edges applied by code, that is 74 of 77 and no false match;
+  the three misses are the labels that read "Above N" as "N or higher". No model was involved, and
+  the rules were written knowing these titles, so this is a check of the tool, not a result.
+
+```bash
+python experiments/baseline300/agent.py --past-repo ../past --model gpt-4.1 --out out/agent-gpt-4.1 --limit 10 --runs 1   # smoke test
+python experiments/baseline300/agent.py --past-repo ../past --model gpt-4.1 --out out/agent-gpt-4.1 --compare out/gpt-4.1
+```
+
+A market takes two requests when the first call stands and five at most, so one repetition of
+the 300 markets is at least 600 requests (`--max-requests` is 1,500 per repetition). `--compare` names the directory of a finished `run_all.py`
+run: its repetitions (the 2025 prompt on the same model, and `ours`) are scored on the same
+markets and paired with the agent; that directory is only read.
+
+`out/agent-gpt-4.1/agent_results.json` holds, per repetition and as a spread, three readings of
+the same conversations:
+
+* `agent`: the method.
+* `agent_first_call`: the verdict of the first call, which shows what calling again adds.
+* `agent_doubts_ignored`: a diagnostic, never the headline. Held-back matches are returned.
+
+It also holds how every market ended, by group; the verdict paths (`invalid > same`,
+`no_match > same`, ...); which kind of doubt held matches back; and the list of markets where a
+second call turned a non-match into a match, with whether the result equals the label. Read that
+list before trusting the loop: it is where a model that changes a set to make a match appear would
+show. `run<k>/agent.json` has every call and every reply of every market.
+
+The reporting rule is the same: repetition 1 is the number, the others give the range. This is
+a new method: report it as a new row next to the earlier ones. The 300 labels were looked at
+while the abstention rule was redesigned, so the row is in-sample for that design.
+
+If the provider refuses a field (HTTP 400, the reason is printed), `--first-call required` or
+`--first-call auto` changes how the first request is made to call the tool, and
+`--no-parallel-flag` leaves out `parallel_tool_calls`.
+
 ## How equivalence is decided
 
 `bench.solve_one` builds the sets with `arbscan.semantic_matching.logic.sets` and returns, in
@@ -131,4 +196,4 @@ This branch fixes it in `logic.py` (a named outcome is encoded as the bytes of i
 `backend/tests/test_semantic_categorical.py`). The solver here does not depend on the fix: it
 replaces each outcome by its position in the universe before calling `sets`.
 
-Tests: `python -m pytest experiments/baseline300/test_bench.py` (no data and no model needed).
+Tests: `python -m pytest experiments/baseline300/` (no data and no model needed).
