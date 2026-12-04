@@ -8,7 +8,9 @@ one table for one repetition, the first by default because that is the reported 
 "no match", the stored 2025 answers, the rows of the earlier run_all.py run (when the agent runs
 were given --compare), and the agent, titles-only and with the rules. Under the table: how the
 agent's markets ended (everything but same, complement and no_match is an abstention), the range
-over the repetitions, and who is right where against the other rows (exact McNemar).
+over the repetitions, and who is right where against the other rows (exact McNemar). A second
+table gives precision, recall and F1 per row, counting a non-empty answer as a reported match and
+only the exactly labelled set as right.
 
 A "doubts ignored" row is a diagnostic, never a result. Either directory may be left out. With
 --limit N the files of a smoke test (..._limitN.json) are read instead; those are not results.
@@ -110,6 +112,13 @@ def text(c: dict) -> list[str]:
         lines.append(f"| {r['row']} | {_share(r['all'])} | {_share(r['ordinary'])} | {_share(r['numeric'])} | "
                      f"{r['false_matches'][0]} of {r['false_matches'][1]} | {r['matches_found'][0]} of {r['matches_found'][1]} | "
                      f"{r['returned_empty']} | {'' if r['abstained'] is None else r['abstained']} |")
+    lines += ['', 'Matches reported (a non-empty answer), and how many are exactly the labelled set. Precision is right of reported, '
+                  'recall is right of the markets that have a match.', '',
+              '| row | reported | right | precision | recall | F1 |', '|---|---|---|---|---|---|']
+    for r in c['rows']:
+        reported, (right, have) = r['all'][1] - r['returned_empty'], r['matches_found']
+        pct = lambda a, b: f'{100 * a / b:.1f}%' if b else ''
+        lines.append(f"| {r['row']} | {reported} | {right} | {pct(right, reported)} | {pct(right, have)} | {pct(2 * right, reported + have)} |")
     for name, info in c['runs'].items():
         lines += ['', f"{name}: {info['model']}, answered by {info['answered_by']}, repetitions complete {info['runs_complete']}, "
                       f"{info['failures']} failed market(s), {info['requests']} requests, {info['prompt_tokens']} prompt and "

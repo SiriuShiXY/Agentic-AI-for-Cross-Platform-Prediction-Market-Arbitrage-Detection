@@ -77,6 +77,9 @@ def test_the_table_lines_up_every_row_of_one_repetition(runs, capsys):
     assert json.loads(printed[-2]) == c                                                  # the same data on one line, for a record
     assert '| row | all | ordinary | numeric | false matches | matches found | returned empty | abstained |' in printed
     assert '| always "no match" | 1/3 33.3% | 1/2 50.0% | 0/1 0.0% | 0 of 1 | 0 of 2 | 3 |  |' in printed
+    assert '| row | reported | right | precision | recall | F1 |' in printed
+    assert '| always "no match" | 0 | 0 |  | 0.0% | 0.0% |' in printed
+    assert '| 2025 agent, stored gpt-4.1 answers | 2 | 1 | 50.0% | 50.0% | 50.0% |' in printed
     assert any(line.startswith('  ended as: all ') for line in printed) and any('exact McNemar p' in line for line in printed)
     assert any('labelled markets given null with both rules in hand: 1' in line for line in printed)
     assert sorted(str(p) for d in runs for p in d.rglob('*')) == before                  # the runs are only read
