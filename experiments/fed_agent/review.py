@@ -50,7 +50,8 @@ def answer(row: dict) -> dict:
     out = {'verdict': row['verdict'], 'kind': kind(row['verdict']), 'ids': sorted(row.get('ids') or []),
            'detail': result.get('detail') or '', 'checks': row.get('checks', 0), 'requests': row.get('requests', 0),
            'path': [c['result']['verdict'] for c in trace], 'text': row.get('text') or '', 'model': row.get('model'),
-           'at': row.get('at'), 'basis': row.get('basis'), 'error': row.get('error')}
+           'at': row.get('at'), 'basis': row.get('basis'), 'error': row.get('error'),
+           'twins': log.get('same_set') or []}      # pairs of markets in the answer that were given the very same set
     if row['verdict'] in HELD:
         ignored = log.get('if_doubts_ignored') or {}
         out['held'] = {'cause': log.get('cause'), 'would_be': ignored.get('verdict'), 'ids': sorted(ignored.get('polymarket_ids') or []),
