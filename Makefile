@@ -79,7 +79,7 @@ agent: .env ## Start Langflow and build the flow behind the "Ask the Seeker" box
 	@echo "Ask the Seeker  http://localhost:$(WEB_PORT)/watchlist   <- the box at the top of the page"
 	@echo "Langflow        http://localhost:$(LANGFLOW_PORT)        <- the flow \"Seeker Desk\" and its tool"
 	@echo "Model key       http://localhost:$(LANGFLOW_PORT)/settings/model-providers   (or scripts/set-api-key.sh OPENAI_API_KEY, then make agent again)"
-	@echo "Pairs from      make seeker-fed   <- runs the Seeker over the recorded Fed folder; the box finds its pairs in that run"
+	@echo "Pairs from      make seeker-agent <- the rules-reading Seeker over the recorded Fed folder; the box finds its pairs in that run"
 
 seeker-fed: .env ## Run the Seeker over the recorded Fed folder: the pairs the "Ask the Seeker" box finds. Its model step goes through Langflow (make agent first)
 	@test -f "$(FED_FOLDER)/contracts.jsonl" || { echo "No contracts.jsonl in $(FED_FOLDER). Set FED_FOLDER, or build the folder with scripts/seeker_eval/fed_folder.py."; exit 1; }
