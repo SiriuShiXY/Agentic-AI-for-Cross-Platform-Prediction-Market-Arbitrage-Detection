@@ -1,0 +1,10 @@
+{
+ "via": "langflow flow seeker-reader",
+ "model": "gpt-5.6-luna",
+ "usage": {
+  "input_tokens": 4277,
+  "output_tokens": 1649,
+  "total_tokens": 5926
+ },
+ "asked_at": "2026-12-03T03:03:14Z"
+}

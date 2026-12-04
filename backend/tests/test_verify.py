@@ -53,22 +53,15 @@ def api_result(**overrides) -> dict:
     return {**values, **overrides}
 
 
-def scanner_page(**overrides) -> dict[str, list[str]]:
+def detail_page(**overrides) -> dict[str, list[str]]:
     values = dict(
         direction=["KALSHI_YES_POLYMARKET_NO"],
         status=["PASS"],
         gross_spread=["0.06"],
         position_qty=["100"],
-        total_fees=["2.60"],
-        net_profit=["2.20"],
-    )
-    return {**values, **overrides}
-
-
-def detail_page(**overrides) -> dict[str, list[str]]:
-    values = scanner_page(
         kalshi_cost=["45.20"],
         polymarket_cost=["50.00"],
+        total_fees=["2.60"],
         net_profit=["2.20", "2.20"],  # shown in the summary tile and in the equation
         kalshi_book_snapshot_id=[KALSHI_BOOK],
         polymarket_book_snapshot_id=[POLYMARKET_BOOK],
@@ -88,7 +81,7 @@ EXPECTED = ExpectedEvaluation(
 
 
 def check(**parts):
-    arguments = dict(row=stored_row(), api_list=api_summary(), api_detail=api_result(), scanner_page=scanner_page(), detail_page=detail_page(), expected=EXPECTED)
+    arguments = dict(row=stored_row(), api_list=api_summary(), api_detail=api_result(), detail_page=detail_page(), expected=EXPECTED)
     return _check_evaluation(**{**arguments, **parts})
 
 
@@ -137,9 +130,9 @@ def test_agreeing_sources_pass_even_when_formatted_differently():
 
 
 def test_a_page_showing_a_different_amount_is_caught():
-    result = check(scanner_page=scanner_page(net_profit=["2.21"]))
+    result = check(detail_page=detail_page(total_fees=["2.61"]))
 
-    assert result.problems == ["net_profit: page list disagree(s) with the database value 2.200"]
+    assert result.problems == ["total_fees: page detail disagree(s) with the database value 2.600"]
 
 
 def test_one_wrong_occurrence_among_several_is_caught():
@@ -161,10 +154,14 @@ def test_a_page_pointing_at_another_book_is_caught():
 
 
 def test_a_page_that_omits_a_required_field_is_caught():
-    page = scanner_page()
+    page = detail_page()
     del page["net_profit"]
 
-    assert check(scanner_page=page).problems == ["page list: does not display net_profit"]
+    assert check(detail_page=page).problems == ["page detail: does not display net_profit"]
+
+
+def test_an_evaluation_missing_from_the_api_list_is_caught():
+    assert check(api_list=None).problems == ["missing from the API evaluation list"]
 
 
 def test_an_evaluation_missing_from_a_page_is_caught():
@@ -173,7 +170,7 @@ def test_an_evaluation_missing_from_a_page_is_caught():
 
 def test_an_amount_shown_where_none_is_stored_is_caught():
     row = stored_row(status="NO_POSITIVE_GROSS_SPREAD", net_profit=None)
-    result = check(row=row, api_list=api_summary(status="NO_POSITIVE_GROSS_SPREAD", net_profit=None), api_detail=api_result(status="NO_POSITIVE_GROSS_SPREAD", net_profit=None), scanner_page=scanner_page(status=["NO_POSITIVE_GROSS_SPREAD"], net_profit=[EMPTY]), detail_page=detail_page(status=["NO_POSITIVE_GROSS_SPREAD"], net_profit=["0.00"]), expected=None)
+    result = check(row=row, api_list=api_summary(status="NO_POSITIVE_GROSS_SPREAD", net_profit=None), api_detail=api_result(status="NO_POSITIVE_GROSS_SPREAD", net_profit=None), detail_page=detail_page(status=["NO_POSITIVE_GROSS_SPREAD"], net_profit=["0.00"]), expected=None)
 
     assert result.problems == ["net_profit: page detail disagree(s) with the database value —"]
 
@@ -184,7 +181,6 @@ def test_consistent_sources_with_an_unexpected_value_still_fail():
         row=stored_row(net_profit=Decimal("2.21")),
         api_list=api_summary(net_profit="2.21"),
         api_detail=api_result(net_profit="2.21"),
-        scanner_page=scanner_page(net_profit=["2.21"]),
         detail_page=detail_page(net_profit=["2.21", "2.21"]),
     )
 

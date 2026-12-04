@@ -1,0 +1,172 @@
+{
+ "contracts": [
+  {
+   "id": "KXBALANCESHEET-26JUNR-6.40",
+   "claim": {
+    "kind": "numeric",
+    "variable": "WALCL value in the H.4.1 release published on 2026-06-25 for the week ended 2026-06-24",
+    "values": {
+     "min": 6.4,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the Federal Reserve's balance sheet is above 6.40 trillion on Jun 25, 2026, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXBALANCESHEET-26JUNR-6.45",
+   "claim": {
+    "kind": "numeric",
+    "variable": "WALCL value in the H.4.1 release published on 2026-06-25 for the week ended 2026-06-24",
+    "values": {
+     "min": 6.45,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the Federal Reserve's balance sheet is above 6.45 trillion on Jun 25, 2026, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXBALANCESHEET-26JUNR-6.50",
+   "claim": {
+    "kind": "numeric",
+    "variable": "WALCL value in the H.4.1 release published on 2026-06-25 for the week ended 2026-06-24",
+    "values": {
+     "min": 6.5,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the Federal Reserve's balance sheet is above 6.50 trillion on Jun 25, 2026, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXBALANCESHEET-26JUNR-6.55",
+   "claim": {
+    "kind": "numeric",
+    "variable": "WALCL value in the H.4.1 release published on 2026-06-25 for the week ended 2026-06-24",
+    "values": {
+     "min": 6.55,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the Federal Reserve's balance sheet is above 6.55 trillion on Jun 25, 2026, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXBALANCESHEET-26JUNR-6.60",
+   "claim": {
+    "kind": "numeric",
+    "variable": "WALCL value in the H.4.1 release published on 2026-06-25 for the week ended 2026-06-24",
+    "values": {
+     "min": 6.6,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the Federal Reserve's balance sheet is above 6.60 trillion on Jun 25, 2026, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXBALANCESHEET-26JUNR-6.62",
+   "claim": {
+    "kind": "numeric",
+    "variable": "WALCL value in the H.4.1 release published on 2026-06-25 for the week ended 2026-06-24",
+    "values": {
+     "min": 6.62,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the Federal Reserve's balance sheet is above 6.62 trillion on Jun 25, 2026, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXBALANCESHEET-26JUNR-6.65",
+   "claim": {
+    "kind": "numeric",
+    "variable": "WALCL value in the H.4.1 release published on 2026-06-25 for the week ended 2026-06-24",
+    "values": {
+     "min": 6.65,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the Federal Reserve's balance sheet is above 6.65 trillion on Jun 25, 2026, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXBALANCESHEET-26JUNR-6.70",
+   "claim": {
+    "kind": "numeric",
+    "variable": "WALCL value in the H.4.1 release published on 2026-06-25 for the week ended 2026-06-24",
+    "values": {
+     "min": 6.7,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the Federal Reserve's balance sheet is above 6.70 trillion on Jun 25, 2026, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXBALANCESHEET-26JUNR-6.75",
+   "claim": {
+    "kind": "numeric",
+    "variable": "WALCL value in the H.4.1 release published on 2026-06-25 for the week ended 2026-06-24",
+    "values": {
+     "min": 6.75,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the Federal Reserve's balance sheet is above 6.75 trillion on Jun 25, 2026, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXBALANCESHEET-26JUNR-6.80",
+   "claim": {
+    "kind": "numeric",
+    "variable": "WALCL value in the H.4.1 release published on 2026-06-25 for the week ended 2026-06-24",
+    "values": {
+     "min": 6.8,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the Federal Reserve's balance sheet is above 6.80 trillion on Jun 25, 2026, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXBALANCESHEET-26JUNR-6.90",
+   "claim": {
+    "kind": "numeric",
+    "variable": "WALCL value in the H.4.1 release published on 2026-06-25 for the week ended 2026-06-24",
+    "values": {
+     "min": 6.9,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the Federal Reserve's balance sheet is above 6.90 trillion on Jun 25, 2026, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXBALANCESHEET-26JUNR-7.00",
+   "claim": {
+    "kind": "numeric",
+    "variable": "WALCL value in the H.4.1 release published on 2026-06-25 for the week ended 2026-06-24",
+    "values": {
+     "min": 7,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the Federal Reserve's balance sheet is above 7.00 trillion on Jun 25, 2026, then the market resolves to Yes.",
+   "note": null
+  }
+ ]
+}

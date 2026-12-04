@@ -1,0 +1,228 @@
+{
+ "contracts": [
+  {
+   "id": "KXUSTYLD-26JUN30-T3.00",
+   "claim": {
+    "kind": "numeric",
+    "variable": "U.S. Treasury Daily Yield Curve Rate (2 Yr) on 2026-06-30",
+    "values": {
+     "min": 3,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will UST Par Yield Curve (2Y) for Q2 2026 be above 3.00%?",
+   "note": null
+  },
+  {
+   "id": "KXUSTYLD-26JUN30-T3.10",
+   "claim": {
+    "kind": "numeric",
+    "variable": "U.S. Treasury Daily Yield Curve Rate (2 Yr) on 2026-06-30",
+    "values": {
+     "min": 3.1,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will UST Par Yield Curve (2Y) for Q2 2026 be above 3.10%?",
+   "note": null
+  },
+  {
+   "id": "KXUSTYLD-26JUN30-T3.20",
+   "claim": {
+    "kind": "numeric",
+    "variable": "U.S. Treasury Daily Yield Curve Rate (2 Yr) on 2026-06-30",
+    "values": {
+     "min": 3.2,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will UST Par Yield Curve (2Y) for Q2 2026 be above 3.20%?",
+   "note": null
+  },
+  {
+   "id": "KXUSTYLD-26JUN30-T3.30",
+   "claim": {
+    "kind": "numeric",
+    "variable": "U.S. Treasury Daily Yield Curve Rate (2 Yr) on 2026-06-30",
+    "values": {
+     "min": 3.3,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will UST Par Yield Curve (2Y) for Q2 2026 be above 3.30%?",
+   "note": null
+  },
+  {
+   "id": "KXUSTYLD-26JUN30-T3.40",
+   "claim": {
+    "kind": "numeric",
+    "variable": "U.S. Treasury Daily Yield Curve Rate (2 Yr) on 2026-06-30",
+    "values": {
+     "min": 3.4,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will UST Par Yield Curve (2Y) for Q2 2026 be above 3.40%?",
+   "note": null
+  },
+  {
+   "id": "KXUSTYLD-26JUN30-T3.50",
+   "claim": {
+    "kind": "numeric",
+    "variable": "U.S. Treasury Daily Yield Curve Rate (2 Yr) on 2026-06-30",
+    "values": {
+     "min": 3.5,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will UST Par Yield Curve (2Y) for Q2 2026 be above 3.50%?",
+   "note": null
+  },
+  {
+   "id": "KXUSTYLD-26JUN30-T3.60",
+   "claim": {
+    "kind": "numeric",
+    "variable": "U.S. Treasury Daily Yield Curve Rate (2 Yr) on 2026-06-30",
+    "values": {
+     "min": 3.6,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will UST Par Yield Curve (2Y) for Q2 2026 be above 3.60%?",
+   "note": null
+  },
+  {
+   "id": "KXUSTYLD-26JUN30-T3.70",
+   "claim": {
+    "kind": "numeric",
+    "variable": "U.S. Treasury Daily Yield Curve Rate (2 Yr) on 2026-06-30",
+    "values": {
+     "min": 3.7,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will UST Par Yield Curve (2Y) for Q2 2026 be above 3.70%?",
+   "note": null
+  },
+  {
+   "id": "KXUSTYLD-26JUN30-T3.80",
+   "claim": {
+    "kind": "numeric",
+    "variable": "U.S. Treasury Daily Yield Curve Rate (2 Yr) on 2026-06-30",
+    "values": {
+     "min": 3.8,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will UST Par Yield Curve (2Y) for Q2 2026 be above 3.80%?",
+   "note": null
+  },
+  {
+   "id": "KXUSTYLD-26JUN30-T3.90",
+   "claim": {
+    "kind": "numeric",
+    "variable": "U.S. Treasury Daily Yield Curve Rate (2 Yr) on 2026-06-30",
+    "values": {
+     "min": 3.9,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will UST Par Yield Curve (2Y) for Q2 2026 be above 3.90%?",
+   "note": null
+  },
+  {
+   "id": "KXUSTYLD-26JUN30-T4.00",
+   "claim": {
+    "kind": "numeric",
+    "variable": "U.S. Treasury Daily Yield Curve Rate (2 Yr) on 2026-06-30",
+    "values": {
+     "min": 4,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will UST Par Yield Curve (2Y) for Q2 2026 be above 4.00%?",
+   "note": null
+  },
+  {
+   "id": "KXUSTYLD-26JUN30-T4.10",
+   "claim": {
+    "kind": "numeric",
+    "variable": "U.S. Treasury Daily Yield Curve Rate (2 Yr) on 2026-06-30",
+    "values": {
+     "min": 4.1,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will UST Par Yield Curve (2Y) for Q2 2026 be above 4.10%?",
+   "note": null
+  },
+  {
+   "id": "KXUSTYLD-26JUN30-T4.20",
+   "claim": {
+    "kind": "numeric",
+    "variable": "U.S. Treasury Daily Yield Curve Rate (2 Yr) on 2026-06-30",
+    "values": {
+     "min": 4.2,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will UST Par Yield Curve (2Y) for Q2 2026 be above 4.20%?",
+   "note": null
+  },
+  {
+   "id": "KXUSTYLD-26JUN30-T4.30",
+   "claim": {
+    "kind": "numeric",
+    "variable": "U.S. Treasury Daily Yield Curve Rate (2 Yr) on 2026-06-30",
+    "values": {
+     "min": 4.3,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will UST Par Yield Curve (2Y) for Q2 2026 be above 4.30%?",
+   "note": null
+  },
+  {
+   "id": "KXUSTYLD-26JUN30-T4.40",
+   "claim": {
+    "kind": "numeric",
+    "variable": "U.S. Treasury Daily Yield Curve Rate (2 Yr) on 2026-06-30",
+    "values": {
+     "min": 4.4,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will UST Par Yield Curve (2Y) for Q2 2026 be above 4.40%?",
+   "note": null
+  },
+  {
+   "id": "KXUSTYLD-26JUN30-T4.50",
+   "claim": {
+    "kind": "numeric",
+    "variable": "U.S. Treasury Daily Yield Curve Rate (2Y) on 2026-06-30",
+    "values": {
+     "min": 4.5,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will UST Par Yield Curve (2Y) for Q2 2026 be above 4.50%?",
+   "note": null
+  }
+ ]
+}

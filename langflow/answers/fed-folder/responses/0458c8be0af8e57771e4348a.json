@@ -1,0 +1,16 @@
+{
+ "contracts": [
+  {
+   "id": "0x16dc4d5f7cc8088cfa333af21de0f0401a965f35bae8c4f273a1ecde0627bf9f",
+   "claim": {
+    "kind": "category",
+    "variable": "Jerome Powell serves any time in a federal, state, or local U.S. jail or prison between 2026-01-12 and 2026-12-31",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "Jerome Powell serves any time in a federal, state, or local U.S. jail or prison between market creation and December 31, 2026, 11:59 PM ET",
+   "note": "The start date is taken from the listed date, 2026-01-12; the end date is taken from the rules' December 31, 2026, 11:59 PM ET deadline."
+  }
+ ]
+}

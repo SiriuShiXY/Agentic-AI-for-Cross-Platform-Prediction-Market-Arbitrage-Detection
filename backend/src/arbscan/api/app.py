@@ -1,18 +1,29 @@
-"""Read-only API. Every endpoint returns what is stored; nothing is computed or fetched here.
+"""The API over stored results. Nothing here prices anything: the worker does that, and these
+endpoints read what it stored. The one write is a person's review of a pair, and the one endpoint
+that reads a venue is the Live page's relay of Kalshi's current books (``arbscan.api.ticker``).
 
-    GET /api/runs                                         scan runs, newest first
-    GET /api/runs/{run_id}/evaluations                    Scanner rows of one run
-    GET /api/runs/{run_id}/evaluations/{evaluation_id}    Pair Detail
-    GET /healthz                                          liveness, including the database
+    GET  /api/runs, /api/runs/{run_id}                     scan runs, newest first; one run
+    GET  /api/runs/{run_id}/evaluations                    Scanner rows of one run
+    GET  /api/runs/{run_id}/evaluations/{evaluation_id}    Pair Detail
+    GET  /api/runs/{run_id}/funnel                         stage survival of one run
+    GET  /api/overview                                     arbitrage episodes of the last N days
+    GET  /api/pairs, /api/pairs/{pair_id}                  candidate pairs, review state, latest quotes
+    POST /api/pairs/{pair_id}/review                       approve / reject / reset a pair
+    GET  /api/funnel, /api/funnel.csv, /api/episodes.csv   stage survival and exports
+    GET  /api/agents/verifier                              the Verifier's latest report, recent runs, the Seeker's queue
+    GET  /api/agents/seeker/tasks                          contracts handed to the Seeker
+    GET  /api/desk, POST /api/desk/ask, GET /api/desk/jobs/{id}   the "Ask the Seeker" box: one fixed question to the Langflow agent
+    GET  /api/live/pairs, /api/live/kalshi-books           the Live page: its pairs, and Kalshi's books this second
+    GET  /api/executor                                     the simulated executor's runs, one in detail, and the tick store
+    GET  /api/executor/runs/{run_id}/trades.csv            every decision of one run
+    GET  /healthz                                          liveness, including the database
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session, selectinload
 
@@ -29,23 +40,31 @@ from arbscan.api.schemas import (
     VerdictDetail,
 )
 from arbscan.db.convert import book_contract, evaluation_contract, market_contract, verdict_contract
-from arbscan.db.models import BookSnapshotRow, CandidatePairRow, EvaluationRow, MarketRow, ScanRunRow
+from arbscan.db.models import BookSnapshotRow, CandidatePairRow, EvaluationRow, MarketRow, RunSnapshotRow, ScanRunRow
+from arbscan.api.agents import router as agents_router
+from arbscan.api.seeker import router as seeker_router
+from arbscan.api.desk import router as desk_router
+from arbscan.api.deps import Db
+from arbscan.api.executor import router as executor_router
+from arbscan.api.history import router as history_router
+from arbscan.api.live import router as live_router
+from arbscan.api.ticker import router as ticker_router
+from arbscan.api.rules_seeker import router as rules_seeker_router
 from arbscan.db.queries import rule_version_as_of
-from arbscan.db.session import session_scope
 
 app = FastAPI(
     title="arb-scanner API",
     version=__version__,
-    description="Read-only access to stored Kalshi x Polymarket scan runs and evaluations.",
+    description="Stored Kalshi x Polymarket scan runs, evaluations, arbitrage episodes and pair reviews.",
 )
-
-
-def get_session() -> Iterator[Session]:
-    with session_scope() as session:
-        yield session
-
-
-Db = Annotated[Session, Depends(get_session)]
+app.include_router(live_router)
+app.include_router(history_router)
+app.include_router(agents_router)
+app.include_router(seeker_router)
+app.include_router(desk_router)
+app.include_router(ticker_router)
+app.include_router(executor_router)
+app.include_router(rules_seeker_router)
 
 
 @app.get("/healthz")
@@ -55,10 +74,25 @@ def healthz(session: Db) -> dict[str, str]:
 
 
 @app.get("/api/runs", response_model=list[RunOut])
-def list_runs(session: Db) -> list[RunOut]:
-    counts = dict(session.execute(select(EvaluationRow.run_id, func.count()).group_by(EvaluationRow.run_id)).all())
-    runs = session.scalars(select(ScanRunRow).order_by(ScanRunRow.as_of.desc(), ScanRunRow.created_at.desc(), ScanRunRow.id))
+def list_runs(session: Db, limit: int = Query(default=50, ge=1, le=500), mode: str | None = None) -> list[RunOut]:
+    """The newest runs. A live worker adds one every round, so the list is capped."""
+    query = select(ScanRunRow).order_by(ScanRunRow.as_of.desc(), ScanRunRow.created_at.desc(), ScanRunRow.id).limit(limit)
+    if mode is not None:
+        query = query.where(ScanRunRow.mode == mode.upper())
+    runs = session.scalars(query).all()
+    counts = dict(
+        session.execute(
+            select(EvaluationRow.run_id, func.count()).where(EvaluationRow.run_id.in_([run.id for run in runs])).group_by(EvaluationRow.run_id)
+        ).all()
+    )
     return [_run_out(run, counts.get(run.id, 0)) for run in runs]
+
+
+@app.get("/api/runs/{run_id}", response_model=RunOut)
+def get_run(run_id: UUID, session: Db) -> RunOut:
+    run = _require_run(session, run_id)
+    count = session.scalar(select(func.count()).select_from(EvaluationRow).where(EvaluationRow.run_id == run_id))
+    return _run_out(run, count or 0)
 
 
 @app.get("/api/runs/{run_id}/evaluations", response_model=list[EvaluationSummary])
@@ -100,8 +134,8 @@ def get_evaluation(run_id: UUID, evaluation_id: UUID, session: Db) -> Evaluation
         ),
         kalshi_market=_market_detail(session, row.pair.kalshi_market, run),
         polymarket_market=_market_detail(session, row.pair.polymarket_market, run),
-        kalshi_book=book_contract(row.kalshi_book) if row.kalshi_book is not None else None,
-        polymarket_book=book_contract(row.polymarket_book) if row.polymarket_book is not None else None,
+        kalshi_book=_book_as_seen(session, run_id, row.kalshi_book),
+        polymarket_book=_book_as_seen(session, run_id, row.polymarket_book),
         verdict=VerdictDetail(id=row.verdict.id, verdict=verdict_contract(row.verdict)) if row.verdict is not None else None,
     )
 
@@ -128,8 +162,17 @@ def _run_out(run: ScanRunRow, evaluation_count: int) -> RunOut:
         created_at=run.created_at,
         started_at=run.started_at,
         finished_at=run.finished_at,
+        error=run.error,
         evaluation_count=evaluation_count,
     )
+
+
+def _book_as_seen(session: Session, run_id: UUID, book: BookSnapshotRow | None):
+    """A book as the run read it: an unchanged book is stored once, so its reading time is the run's own."""
+    if book is None:
+        return None
+    link = session.get(RunSnapshotRow, (run_id, book.id))
+    return book_contract(book, observed_at=link.observed_at if link is not None else None)
 
 
 def _market_brief(market: MarketRow) -> MarketBrief:

@@ -1,0 +1,138 @@
+{
+  "_recorded": {
+    "captured_at": "2026-12-01T16:14:07Z",
+    "source": "POST https://clob.polymarket.com/books (YES and NO token of the January 2027 'No change' market)",
+    "note": "Real response, trimmed to the six best levels per side. The venue lists the best level last."
+  },
+  "condition_id": "0xf6e7c89ec4b5d3c887ed9b70dfbcac9392e287367783ce475d32e8c16ed9f61c",
+  "tokens": {
+    "YES": "63563009510989471204377539732457086916124654411092982704760023438039220215330",
+    "NO": "36342864926284644003283595741257595655709757799681943153551982143131732331338"
+  },
+  "books": [
+    {
+      "market": "0xf6e7c89ec4b5d3c887ed9b70dfbcac9392e287367783ce475d32e8c16ed9f61c",
+      "asset_id": "63563009510989471204377539732457086916124654411092982704760023438039220215330",
+      "timestamp": "1796141647070",
+      "hash": "bd0436142a0b26950e4c9dd41e5ee0245a69aa1f",
+      "bids": [
+        {
+          "price": "0.36",
+          "size": "547.3"
+        },
+        {
+          "price": "0.37",
+          "size": "1799.35"
+        },
+        {
+          "price": "0.38",
+          "size": "12324.09"
+        },
+        {
+          "price": "0.39",
+          "size": "30726.88"
+        },
+        {
+          "price": "0.4",
+          "size": "9357.02"
+        },
+        {
+          "price": "0.41",
+          "size": "9166.43"
+        }
+      ],
+      "asks": [
+        {
+          "price": "0.47",
+          "size": "5080"
+        },
+        {
+          "price": "0.46",
+          "size": "3858.11"
+        },
+        {
+          "price": "0.45",
+          "size": "15258.37"
+        },
+        {
+          "price": "0.44",
+          "size": "24649.46"
+        },
+        {
+          "price": "0.43",
+          "size": "16340.64"
+        },
+        {
+          "price": "0.42",
+          "size": "1235.98"
+        }
+      ],
+      "min_order_size": "5",
+      "tick_size": "0.01",
+      "neg_risk": true,
+      "last_trade_price": "0.580"
+    },
+    {
+      "market": "0xf6e7c89ec4b5d3c887ed9b70dfbcac9392e287367783ce475d32e8c16ed9f61c",
+      "asset_id": "36342864926284644003283595741257595655709757799681943153551982143131732331338",
+      "timestamp": "1796141647070",
+      "hash": "b088daabbf45e9e814da9e09f60324d58de5e939",
+      "bids": [
+        {
+          "price": "0.53",
+          "size": "5080"
+        },
+        {
+          "price": "0.54",
+          "size": "3858.11"
+        },
+        {
+          "price": "0.55",
+          "size": "15258.37"
+        },
+        {
+          "price": "0.56",
+          "size": "24649.46"
+        },
+        {
+          "price": "0.57",
+          "size": "16340.64"
+        },
+        {
+          "price": "0.58",
+          "size": "1235.98"
+        }
+      ],
+      "asks": [
+        {
+          "price": "0.64",
+          "size": "547.3"
+        },
+        {
+          "price": "0.63",
+          "size": "1799.35"
+        },
+        {
+          "price": "0.62",
+          "size": "12324.09"
+        },
+        {
+          "price": "0.61",
+          "size": "30726.88"
+        },
+        {
+          "price": "0.6",
+          "size": "9357.02"
+        },
+        {
+          "price": "0.59",
+          "size": "9166.43"
+        }
+      ],
+      "min_order_size": "5",
+      "tick_size": "0.01",
+      "neg_risk": true,
+      "last_trade_price": "0.580"
+    }
+  ]
+}

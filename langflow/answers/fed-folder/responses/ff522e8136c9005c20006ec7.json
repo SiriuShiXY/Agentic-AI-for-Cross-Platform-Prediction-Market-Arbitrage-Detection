@@ -1,0 +1,112 @@
+{
+ "contracts": [
+  {
+   "id": "0x02ebd1033374569f985ae1738c461e27a721e78f6657503f7a49e413be033761",
+   "claim": {
+    "kind": "category",
+    "variable": "date range in which Jerome Powell vacates his role as Chair of the Federal Reserve Board of Governors",
+    "values": [
+     "2026-06-20 through 2026-06-26"
+    ]
+   },
+   "quote": "Will Jerome Powell depart as Fed Chair between June 20 and June 26?",
+   "note": "Interpreted the undated range as 2026 and 'between' as inclusive."
+  },
+  {
+   "id": "0x0ebc73f34cfd4f159c1da12f7ba118d799b98c2d39d84cbfd6aea919c1c992db",
+   "claim": {
+    "kind": "category",
+    "variable": "date range in which Jerome Powell vacates his role as Chair of the Federal Reserve Board of Governors",
+    "values": [
+     "2026-05-15 through 2026-05-22"
+    ]
+   },
+   "quote": "Will Jerome Powell depart as Fed Chair between May 15 and May 22?",
+   "note": "Interpreted the undated range as 2026 and 'between' as inclusive."
+  },
+  {
+   "id": "0x1e7379ed931293b7c1097515b7161b05904d8d8fe27e2cfd0ebf99a3e4abcd43",
+   "claim": {
+    "kind": "category",
+    "variable": "date range in which Jerome Powell vacates his role as Chair of the Federal Reserve Board of Governors",
+    "values": [
+     "before 2026-05-15"
+    ]
+   },
+   "quote": "Will Jerome Powell depart as Fed Chair before May 15?",
+   "note": "Interpreted the undated date as 2026; this covers dates through 2026-05-14."
+  },
+  {
+   "id": "0x52e72157ae3c0e3317a16ac8946f8c62e79b03f065e64092b6b571462bca79ae",
+   "claim": {
+    "kind": "category",
+    "variable": "date range in which Jerome Powell vacates his role as Chair of the Federal Reserve Board of Governors",
+    "values": [
+     "2026-05-30 through 2026-06-05"
+    ]
+   },
+   "quote": "Will Jerome Powell depart as Fed Chair between May 30 and June 5?",
+   "note": "Interpreted the undated range as 2026 and 'between' as inclusive."
+  },
+  {
+   "id": "0x544d3ca7b961f58a2878915fa51f310e2bab7fe9a01fe7f10e364a49f2e99e8f",
+   "claim": {
+    "kind": "category",
+    "variable": "date range in which Jerome Powell vacates his role as Chair of the Federal Reserve Board of Governors",
+    "values": [
+     "after 2026-07-03"
+    ]
+   },
+   "quote": "Will Jerome Powell depart as Fed Chair after July 3?",
+   "note": "Interpreted the undated date as 2026; this covers dates from 2026-07-04 onward."
+  },
+  {
+   "id": "0x6828a7c6e1188925d86c1e0b9e4b27792a5e31f4be65c9d254bb2f64b119fd91",
+   "claim": {
+    "kind": "category",
+    "variable": "date range in which Jerome Powell vacates his role as Chair of the Federal Reserve Board of Governors",
+    "values": [
+     "2026-06-27 through 2026-07-03"
+    ]
+   },
+   "quote": "Will Jerome Powell depart as Fed Chair between June 27 and July 3?",
+   "note": "Interpreted the undated range as 2026 and 'between' as inclusive."
+  },
+  {
+   "id": "0x6d028d9a8bc86f6a9298a1bdff5f5a6b3e6d247ca8143361ea658af98dda969c",
+   "claim": {
+    "kind": "category",
+    "variable": "date range in which Jerome Powell vacates his role as Chair of the Federal Reserve Board of Governors",
+    "values": [
+     "2026-06-06 through 2026-06-12"
+    ]
+   },
+   "quote": "Will Jerome Powell depart as Fed Chair between June 6 and June 12?",
+   "note": "Interpreted the undated range as 2026 and 'between' as inclusive."
+  },
+  {
+   "id": "0x756c498b8ac17cc4eedf071afce8c4dfc5659d9969fe0d39845259e6f1a4534a",
+   "claim": {
+    "kind": "category",
+    "variable": "date range in which Jerome Powell vacates his role as Chair of the Federal Reserve Board of Governors",
+    "values": [
+     "2026-06-13 through 2026-06-19"
+    ]
+   },
+   "quote": "Will Jerome Powell depart as Fed Chair between June 13 and June 19?",
+   "note": "Interpreted the undated range as 2026 and 'between' as inclusive."
+  },
+  {
+   "id": "0xe80aef607cac404d4150766ed4747e7bf6327db3c3be2430181abde5c65a7cbf",
+   "claim": {
+    "kind": "category",
+    "variable": "date range in which Jerome Powell vacates his role as Chair of the Federal Reserve Board of Governors",
+    "values": [
+     "2026-05-23 through 2026-05-29"
+    ]
+   },
+   "quote": "Will Jerome Powell depart as Fed Chair between May 23 and May 29?",
+   "note": "Interpreted the undated range as 2026 and 'between' as inclusive."
+  }
+ ]
+}

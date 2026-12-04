@@ -12,7 +12,7 @@ export default function PageError({ error, reset }: { error: Error & { digest?: 
       </p>
       {error.digest && <p className="mono">digest: {error.digest}</p>}
       <p>
-        <button type="button" onClick={() => reset()}>
+        <button type="button" className="button" onClick={() => reset()}>
           Retry
         </button>
       </p>

@@ -2,10 +2,11 @@
 
 Pure functions: order-book snapshots, a match verdict and a config go in, an ``EvaluationResult``
 comes out. No I/O, no clock, no randomness - the same inputs always give the same result, which is
-what makes a stored run replayable.
+what makes a stored run replayable. The only time involved is ``as_of``, passed in by the caller.
 
 All arithmetic is ``Decimal`` and runs inside ``exact_arithmetic()``, a context that raises instead
-of rounding. Nothing is quantised: every amount is the exact sum or product of the inputs.
+of rounding. The single deliberate rounding is the venues' own fee rounding, done inside
+``FeeSchedule``.
 
 The model, per the design document: both contracts pay 1 per unit in currencies treated as 1:1, so
 buying one unit of each leg of a direction pays ``payout_per_pair`` whatever the outcome.
@@ -20,6 +21,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
+from datetime import datetime
 from decimal import Context, Decimal, FloatOperation, Inexact, localcontext
 
 from arbscan.contracts import (
@@ -43,7 +45,7 @@ from arbscan.contracts import (
     Verdict,
 )
 
-PRICING_VERSION = "m1"
+PRICING_VERSION = "m2"
 """Bumped whenever a change here could alter a result; stored with every evaluated run."""
 
 DIRECTIONS: tuple[Direction, ...] = (
@@ -100,6 +102,43 @@ def walk_asks(asks: Sequence[PriceLevel], qty: Decimal, fee_schedule: FeeSchedul
     return tuple(fills)
 
 
+def profit_max_qty(
+    kalshi_asks: Sequence[PriceLevel],
+    polymarket_asks: Sequence[PriceLevel],
+    kalshi_fees: FeeSchedule,
+    polymarket_fees: FeeSchedule,
+    *,
+    payout_per_pair: Decimal,
+    cap: Decimal,
+) -> Decimal:
+    """The largest size at which every unit bought still pays for itself.
+
+    Walks both ladders together, cheapest levels first, and keeps taking as long as one more pair
+    costs less than it pays out (price on both legs plus both unrounded fees), up to ``cap``.
+    Returns 0 when even the first unit is not worth buying.
+    """
+    total = Decimal(0)
+    k_index = p_index = 0
+    k_left = kalshi_asks[0].size if kalshi_asks else Decimal(0)
+    p_left = polymarket_asks[0].size if polymarket_asks else Decimal(0)
+    while total < cap and k_index < len(kalshi_asks) and p_index < len(polymarket_asks):
+        k_price, p_price = kalshi_asks[k_index].price, polymarket_asks[p_index].price
+        unit_cost = k_price + p_price + kalshi_fees.unit_fee(k_price) + polymarket_fees.unit_fee(p_price)
+        if unit_cost >= payout_per_pair:
+            break
+        step = min(k_left, p_left, cap - total)
+        total += step
+        k_left -= step
+        p_left -= step
+        if k_left == 0:
+            k_index += 1
+            k_left = kalshi_asks[k_index].size if k_index < len(kalshi_asks) else Decimal(0)
+        if p_left == 0:
+            p_index += 1
+            p_left = polymarket_asks[p_index].size if p_index < len(polymarket_asks) else Decimal(0)
+    return total
+
+
 def evaluate_direction(
     *,
     direction: Direction,
@@ -107,19 +146,21 @@ def evaluate_direction(
     polymarket_book: OrderBookSnapshot | None,
     verdict: MatchVerdict | None,
     config: EvaluationConfig,
+    as_of: datetime | None = None,
 ) -> EvaluationResult:
     """Price one direction of one pair.
 
     ``kalshi_book`` and ``polymarket_book`` are the snapshots of the outcomes this direction buys
     (see ``leg_outcomes``), or ``None`` when a snapshot is missing. ``verdict`` is the match
-    verdict for the pair's current rule versions, or ``None`` when there is none.
+    verdict for the pair's current rule versions, or ``None`` when there is none. ``as_of`` is the
+    moment the round is judged at; the book-age limit in ``config`` is measured against it.
     """
     kalshi_outcome, polymarket_outcome = _LEG_OUTCOMES[direction]
     _require_book_for(kalshi_book, Venue.KALSHI, kalshi_outcome)
     _require_book_for(polymarket_book, Venue.POLYMARKET, polymarket_outcome)
 
     with exact_arithmetic():
-        return _evaluate(direction, kalshi_outcome, polymarket_outcome, kalshi_book, polymarket_book, verdict, config)
+        return _evaluate(direction, kalshi_outcome, polymarket_outcome, kalshi_book, polymarket_book, verdict, config, as_of)
 
 
 def evaluate_pair(
@@ -127,6 +168,7 @@ def evaluate_pair(
     books: Mapping[tuple[Venue, Outcome], OrderBookSnapshot],
     verdict: MatchVerdict | None,
     config: EvaluationConfig,
+    as_of: datetime | None = None,
 ) -> list[EvaluationResult]:
     """Price both directions of a pair from whichever of its four books are available."""
     results = []
@@ -139,6 +181,7 @@ def evaluate_pair(
                 polymarket_book=books.get((Venue.POLYMARKET, polymarket_outcome)),
                 verdict=verdict,
                 config=config,
+                as_of=as_of,
             )
         )
     return results
@@ -152,7 +195,7 @@ def _require_book_for(book: OrderBookSnapshot | None, venue: Venue, outcome: Out
         raise ValueError(f"expected the {venue} {outcome} book, got {book.venue} {book.outcome}")
 
 
-def _leg(venue: Venue, outcome: Outcome, book: OrderBookSnapshot | None, fee_schedule: FeeSchedule | None) -> dict:
+def _leg(venue: Venue, outcome: Outcome, book: OrderBookSnapshot | None) -> dict:
     best_ask = book.best_ask if book is not None else None
     return {
         "venue": venue,
@@ -161,8 +204,33 @@ def _leg(venue: Venue, outcome: Outcome, book: OrderBookSnapshot | None, fee_sch
         "best_ask": best_ask.price if best_ask is not None else None,
         "ask_depth": book.ask_depth if book is not None else None,
         "min_size": book.min_size if book is not None else None,
-        "fee_schedule": fee_schedule,
     }
+
+
+def _price_leg(leg: dict, asks: Sequence[PriceLevel], qty: Decimal, fee_schedule: FeeSchedule) -> tuple[Decimal, Decimal]:
+    """Fill ``qty`` on one leg, record the working on ``leg`` and return (cost, fee)."""
+    fills = walk_asks(asks, qty, fee_schedule)
+    cost = sum((fill.cost for fill in fills), Decimal(0))
+    fill_fees = sum((fill.fee for fill in fills), Decimal(0))
+    rounding = fee_schedule.order_adjustment(cost=cost, fees=fill_fees)
+    fee = fill_fees + rounding
+    leg.update(fills=fills, qty=qty, cost=cost, fee_rounding=rounding, fee=fee)
+    return cost, fee
+
+
+def _stale_reasons(
+    kalshi_book: OrderBookSnapshot, polymarket_book: OrderBookSnapshot, config: EvaluationConfig, as_of: datetime | None
+) -> list[ReasonCode]:
+    reasons: list[ReasonCode] = []
+    if as_of is not None and config.max_book_age_seconds is not None:
+        if (as_of - kalshi_book.captured_at).total_seconds() > config.max_book_age_seconds:
+            reasons.append(ReasonCode.STALE_BOOK_KALSHI)
+        if (as_of - polymarket_book.captured_at).total_seconds() > config.max_book_age_seconds:
+            reasons.append(ReasonCode.STALE_BOOK_POLYMARKET)
+    if config.max_venue_skew_seconds is not None:
+        if abs((kalshi_book.captured_at - polymarket_book.captured_at).total_seconds()) > config.max_venue_skew_seconds:
+            reasons.append(ReasonCode.VENUE_TIME_SKEW)
+    return reasons
 
 
 def _evaluate(
@@ -173,11 +241,12 @@ def _evaluate(
     polymarket_book: OrderBookSnapshot | None,
     verdict: MatchVerdict | None,
     config: EvaluationConfig,
+    as_of: datetime | None,
 ) -> EvaluationResult:
     kalshi_fees = config.fee_schedules.get(Venue.KALSHI)
     polymarket_fees = config.fee_schedules.get(Venue.POLYMARKET)
-    kalshi_leg = _leg(Venue.KALSHI, kalshi_outcome, kalshi_book, kalshi_fees)
-    polymarket_leg = _leg(Venue.POLYMARKET, polymarket_outcome, polymarket_book, polymarket_fees)
+    kalshi_leg = _leg(Venue.KALSHI, kalshi_outcome, kalshi_book)
+    polymarket_leg = _leg(Venue.POLYMARKET, polymarket_outcome, polymarket_book)
 
     stages: list[StageResult] = []
     amounts: dict = {}  # top-level amounts, filled in as stages compute them
@@ -188,11 +257,11 @@ def _evaluate(
         stages.extend(StageResult(stage=gate, outcome=StageOutcome.NOT_REACHED) for gate in Stage if gate not in ran)
         details = EvaluationDetails(
             payout_per_pair=config.payout_per_pair,
+            sizing=config.sizing,
             target_qty=config.target_qty,
             kalshi_leg=LegDetail(**kalshi_leg),
             polymarket_leg=LegDetail(**polymarket_leg),
             stages=tuple(stages),
-            assumptions=config.assumptions,
             **sizing,
         )
         return EvaluationResult(
@@ -210,7 +279,7 @@ def _evaluate(
     def stage(which: Stage, outcome: StageOutcome, note: str | None = None) -> None:
         stages.append(StageResult(stage=which, outcome=outcome, note=note))
 
-    # 1. BOOKS - both legs need a snapshot with something to buy.
+    # 1. BOOKS - both legs need a fresh snapshot with something to buy.
     reasons: list[ReasonCode] = []
     if kalshi_book is None:
         reasons.append(ReasonCode.MISSING_BOOK_KALSHI)
@@ -222,6 +291,10 @@ def _evaluate(
         reasons.append(ReasonCode.NO_ASKS_POLYMARKET)
     if reasons or kalshi_book is None or polymarket_book is None:
         stage(Stage.BOOKS, StageOutcome.FAILED)
+        return finish(EvaluationStatus.INSUFFICIENT_DATA, reasons)
+    reasons = _stale_reasons(kalshi_book, polymarket_book, config, as_of)
+    if reasons:
+        stage(Stage.BOOKS, StageOutcome.FAILED, "book too old, or the two books too far apart in time")
         return finish(EvaluationStatus.INSUFFICIENT_DATA, reasons)
     stage(Stage.BOOKS, StageOutcome.PASSED)
 
@@ -249,7 +322,8 @@ def _evaluate(
         return finish(EvaluationStatus.NEEDS_REVIEW, [ReasonCode.VERDICT_NEEDS_REVIEW])
     stage(Stage.MATCH_VERDICT, StageOutcome.PASSED, verdict_note)
 
-    # 4. DEPTH_AND_FEES - walk both ask ladders for the position and charge taker fees.
+    # 4. DEPTH_AND_FEES - size the position, walk both ask ladders and charge taker fees.
+    kalshi_leg["fee_schedule"], polymarket_leg["fee_schedule"] = kalshi_fees, polymarket_fees
     if kalshi_fees is None:
         reasons.append(ReasonCode.FEE_SCHEDULE_UNKNOWN_KALSHI)
     if polymarket_fees is None:
@@ -259,26 +333,34 @@ def _evaluate(
         return finish(EvaluationStatus.INSUFFICIENT_DATA, reasons)
 
     max_feasible_qty = min(kalshi_book.ask_depth, polymarket_book.ask_depth)
-    position_qty = min(config.target_qty, max_feasible_qty)
     sizing["max_feasible_qty"] = max_feasible_qty
     min_order = max(kalshi_book.min_size, polymarket_book.min_size)
+
+    if config.sizing == "PROFIT_MAX":
+        cap = min(config.target_qty, max_feasible_qty)
+        position_qty = profit_max_qty(
+            kalshi_book.asks, polymarket_book.asks, kalshi_fees, polymarket_fees, payout_per_pair=config.payout_per_pair, cap=cap
+        )
+        if position_qty == 0:
+            # Nothing is worth buying. Price the smallest order anyway, so the result shows by how much it loses.
+            position_qty = min(min_order, max_feasible_qty)
+        elif position_qty < min_order:
+            stage(Stage.DEPTH_AND_FEES, StageOutcome.FAILED, f"profitable size {position_qty} is below the minimum order {min_order}")
+            return finish(EvaluationStatus.INSUFFICIENT_DEPTH, [ReasonCode.BELOW_MIN_ORDER_SIZE])
+    else:
+        position_qty = min(config.target_qty, max_feasible_qty)
+
     if position_qty < min_order:
         stage(Stage.DEPTH_AND_FEES, StageOutcome.FAILED, f"fillable size {position_qty} is below the minimum order {min_order}")
         return finish(EvaluationStatus.INSUFFICIENT_DEPTH, [ReasonCode.BELOW_MIN_ORDER_SIZE])
 
-    kalshi_fills = walk_asks(kalshi_book.asks, position_qty, kalshi_fees)
-    polymarket_fills = walk_asks(polymarket_book.asks, position_qty, polymarket_fees)
-    kalshi_cost = sum((fill.cost for fill in kalshi_fills), Decimal(0))
-    polymarket_cost = sum((fill.cost for fill in polymarket_fills), Decimal(0))
-    kalshi_fee = sum((fill.fee for fill in kalshi_fills), Decimal(0))
-    polymarket_fee = sum((fill.fee for fill in polymarket_fills), Decimal(0))
+    kalshi_cost, kalshi_fee = _price_leg(kalshi_leg, kalshi_book.asks, position_qty, kalshi_fees)
+    polymarket_cost, polymarket_fee = _price_leg(polymarket_leg, polymarket_book.asks, position_qty, polymarket_fees)
     gross_payout = position_qty * config.payout_per_pair
     total_cost = kalshi_cost + polymarket_cost
     total_fees = kalshi_fee + polymarket_fee
     net_profit = gross_payout - total_cost - total_fees
 
-    kalshi_leg.update(fills=kalshi_fills, qty=position_qty, cost=kalshi_cost, fee=kalshi_fee)
-    polymarket_leg.update(fills=polymarket_fills, qty=position_qty, cost=polymarket_cost, fee=polymarket_fee)
     sizing.update(
         position_qty=position_qty,
         gross_payout=gross_payout,
@@ -296,7 +378,7 @@ def _evaluate(
         net_profit=net_profit,
     )
 
-    if position_qty < config.target_qty:
+    if config.sizing == "TARGET" and position_qty < config.target_qty:
         reasons.append(ReasonCode.DEPTH_BELOW_TARGET)
     profit_note = f"{gross_payout} - {total_cost} - {total_fees} = {net_profit}"
     if net_profit <= 0:

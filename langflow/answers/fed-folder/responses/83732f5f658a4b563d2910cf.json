@@ -1,0 +1,14 @@
+{
+ "contracts": [
+  {
+   "id": "0x1b89a207ec7cd01f825b5470222b45a4437325bc97bbc50b55a038b29ff7eb5d",
+   "claim": {
+    "kind": "deadline",
+    "event": "United States federal government formally charges or announces a criminal indictment of Jerome Powell",
+    "by": "2026-06-30"
+   },
+   "quote": "This market will resolve to \"Yes\" if the United States federal government formally charges or announces a criminal indictment of Jerome Powell by June 30, 2026, 11:59 PM ET.",
+   "note": null
+  }
+ ]
+}

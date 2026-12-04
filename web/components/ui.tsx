@@ -1,4 +1,4 @@
-// Small presentational pieces shared by the Scanner and Pair Detail pages.
+// Small presentational pieces shared by the pages.
 //
 // Every displayed result carries a `data-field` attribute (plus `data-value` when the visible
 // text is a label rather than the stored value). `python -m arbscan verify` reads those from the
@@ -16,6 +16,7 @@ import {
   VERDICT_LABEL,
   VERDICT_SOURCE_LABEL,
   formatDecimal,
+  roundDecimal,
   type Tone,
 } from "@/lib/format";
 import type { DataOrigin, Direction, EvaluationStatus, RunMode, Verdict, VerdictSource } from "@/lib/types";
@@ -97,24 +98,30 @@ export function Linkified({ text }: { text: string }) {
   );
 }
 
-/** A stored decimal, shown as text. `signed` colours it by sign (used for spreads and profit). */
+/**
+ * A stored decimal, shown as text. `signed` colours it by sign (used for spreads and profit).
+ * `round` shortens it to that many places and is only for estimates; stored results stay exact.
+ */
 export function Amount({
   field,
   value,
   decimals = 2,
   signed = false,
+  round,
   className = "",
 }: {
   field?: string;
   value: string | null | undefined;
   decimals?: number;
   signed?: boolean;
+  round?: number;
   className?: string;
 }) {
-  const sign = !signed || value == null ? "" : value.startsWith("-") ? " num--neg" : /[1-9]/.test(value) ? " num--pos" : "";
+  const shown = value == null || round === undefined ? value : roundDecimal(value, round);
+  const sign = !signed || shown == null ? "" : shown.startsWith("-") ? " num--neg" : /[1-9]/.test(shown) ? " num--pos" : "";
   return (
     <span className={`num${sign} ${className}`.trim()} data-field={field}>
-      {formatDecimal(value, decimals)}
+      {formatDecimal(shown, decimals)}
     </span>
   );
 }

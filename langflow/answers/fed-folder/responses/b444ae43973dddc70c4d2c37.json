@@ -1,0 +1,24 @@
+{
+ "contracts": [
+  {
+   "id": "0x55c601357c17cb034462d959de0bb84a558b3fe6f6730411ac58a06092eef385",
+   "claim": {
+    "kind": "deadline",
+    "event": "Jerome Powell ceases to hold a position on the Federal Reserve Board of Governors",
+    "by": "2026-05-30"
+   },
+   "quote": "Jerome Powell out from Fed Board by May 30?",
+   "note": "The deadline is taken from the title and bucket label; the resolution source is U.S. Government information or a consensus of credible reporting."
+  },
+  {
+   "id": "0xbb1e75fe2a97b994a0f1b20b8107330f575a752893b3c525439466d64f898463",
+   "claim": {
+    "kind": "deadline",
+    "event": "Jerome Powell ceases to hold a position on the Federal Reserve Board of Governors",
+    "by": "2026-12-31"
+   },
+   "quote": "Jerome Powell out from Fed Board by December 31?",
+   "note": "The deadline is taken from the title and bucket label; the resolution source is U.S. Government information or a consensus of credible reporting."
+  }
+ ]
+}

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Amount, Badge, DirectionText, Linkified, Meta, ModeBadge, OriginBadge, StatusBadge, SyntheticNotice, VerdictBadge } from "@/components/ui";
+import { RulesPanel } from "@/components/rules";
+import { Amount, Badge, DirectionText, Meta, ModeBadge, OriginBadge, StatusBadge, SyntheticNotice, VerdictBadge } from "@/components/ui";
 import { ApiError, getEvaluation } from "@/lib/api";
 import {
   DIRECTION_LEGS,
@@ -20,7 +21,7 @@ import {
   reasonLabel,
   shortId,
 } from "@/lib/format";
-import type { EvaluationDetail, LegDetail, MarketDetail, OrderBookSnapshot, StageResult } from "@/lib/types";
+import type { EvaluationDetail, FeeSchedule, LegDetail, OrderBookSnapshot, StageResult } from "@/lib/types";
 
 // Rendered per request: the page shows whatever is stored right now.
 export const dynamic = "force-dynamic";
@@ -49,11 +50,13 @@ export default async function PairDetailPage({ params }: { params: Promise<Param
   const stoppedAt = details.stages.find((stage) => stage.outcome === "FAILED");
   const stoppedText = stoppedAt ? `stopped at “${STAGE_LABEL[stoppedAt.stage]}”` : "stopped early";
   const synthetic = run.data_origin === "SYNTHETIC";
+  // Assumptions belong to the run; rows written before that carried their own copy.
+  const assumptions = details.assumptions.length > 0 ? details.assumptions : (run.config.evaluation?.assumptions ?? []);
 
   return (
     <div data-evaluation-id={evaluation.id}>
       <nav className="crumbs">
-        <Link href={`/?run=${run.id}`}>← Scanner</Link>
+        <Link href="/watchlist">← Watchlist</Link>
         <span className="muted">
           Run <code>{shortId(run.id)}</code> · evaluation <code>{shortId(evaluation.id)}</code>
         </span>
@@ -107,15 +110,17 @@ export default async function PairDetailPage({ params }: { params: Promise<Param
           </span>
         </div>
         <div className="tile">
-          <span className="tile__label">Position / target</span>
+          <span className="tile__label">{details.sizing === "PROFIT_MAX" ? "Position / cap" : "Position / target"}</span>
           <span className="tile__value">
             <Amount field="position_qty" value={result.position_qty} decimals={0} />
             <span className="tile__unit"> / {formatQty(result.target_qty)}</span>
           </span>
           <span className="tile__note">
-            {details.max_feasible_qty !== null
-              ? `Ask depth on both sides can fill up to ${formatQty(details.max_feasible_qty)}`
-              : "Position sizing was not reached"}
+            {details.max_feasible_qty === null
+              ? "Position sizing was not reached"
+              : details.sizing === "PROFIT_MAX"
+                ? `Largest size worth buying; the books shown hold ${formatQty(details.max_feasible_qty)}`
+                : `Ask depth on both sides can fill up to ${formatQty(details.max_feasible_qty)}`}
           </span>
         </div>
         <div className="tile">
@@ -171,7 +176,11 @@ export default async function PairDetailPage({ params }: { params: Promise<Param
       <section className="card" id="calc">
         <div className="card__head">
           <h2>Calculation</h2>
-          <span className="muted">Asks are bought cheapest first until the position is filled</span>
+          <span className="muted">
+            {details.sizing === "PROFIT_MAX"
+              ? "Asks are bought cheapest first for as long as one more unit still earns more than it costs"
+              : "Asks are bought cheapest first until the position is filled"}
+          </span>
         </div>
         {sized ? (
           <>
@@ -315,9 +324,9 @@ export default async function PairDetailPage({ params }: { params: Promise<Param
         <div className="grid-2">
           <div>
             <h3>Calculation assumptions</h3>
-            {details.assumptions.length > 0 ? (
+            {assumptions.length > 0 ? (
               <ul className="plain-list">
-                {details.assumptions.map((assumption) => (
+                {assumptions.map((assumption) => (
                   <li key={assumption}>{assumption}</li>
                 ))}
               </ul>
@@ -331,11 +340,13 @@ export default async function PairDetailPage({ params }: { params: Promise<Param
                   <strong>{VENUE_LABEL[leg.venue]}</strong>:{" "}
                   {leg.fee_schedule ? (
                     <>
-                      <code>{leg.fee_schedule.model}</code>, {formatPrice(leg.fee_schedule.rate)} per contract (version{" "}
-                      <code>{leg.fee_schedule.version}</code>).{leg.fee_schedule.note ? ` ${leg.fee_schedule.note}` : ""}
+                      {feeFormula(leg.fee_schedule)} (version <code>{leg.fee_schedule.version}</code>).
+                      {leg.fee_schedule.note ? ` ${leg.fee_schedule.note}` : ""}
                     </>
-                  ) : (
+                  ) : sized ? (
                     "fee schedule unknown"
+                  ) : (
+                    "not needed: the evaluation stopped before fees were charged"
                   )}
                 </li>
               ))}
@@ -362,6 +373,12 @@ export default async function PairDetailPage({ params }: { params: Promise<Param
   );
 }
 
+function feeFormula(schedule: FeeSchedule): string {
+  return schedule.model === "QUADRATIC"
+    ? `${formatPrice(schedule.rate)} × quantity × price × (1 − price)`
+    : `${formatPrice(schedule.rate)} per contract`;
+}
+
 function LegFills({ leg }: { leg: LegDetail }) {
   return (
     <div className="panel">
@@ -369,11 +386,7 @@ function LegFills({ leg }: { leg: LegDetail }) {
         <h3>
           {VENUE_LABEL[leg.venue]} · buy {leg.outcome}
         </h3>
-        {leg.fee_schedule && (
-          <span className="muted">
-            Fee: {formatPrice(leg.fee_schedule.rate)} per contract ({leg.fee_schedule.version})
-          </span>
-        )}
+        {leg.fee_schedule && <span className="muted">Fee: {feeFormula(leg.fee_schedule)}</span>}
       </div>
       <div className="table-wrap">
         <table className="table table--tight">
@@ -400,6 +413,12 @@ function LegFills({ leg }: { leg: LegDetail }) {
             ))}
           </tbody>
           <tfoot>
+            {leg.fee_rounding !== null && /[1-9]/.test(leg.fee_rounding) && (
+              <tr className="subtle-row">
+                <td colSpan={5}>Rounding of the whole order up to the venue&apos;s balance grid</td>
+                <td className="right num">{formatMoney(leg.fee_rounding)}</td>
+              </tr>
+            )}
             <tr>
               <td colSpan={3}>Total</td>
               <td className="right num">{formatQty(leg.qty)}</td>
@@ -517,59 +536,6 @@ function BookPanel({ book, leg, idField }: { book: OrderBookSnapshot | null; leg
           </table>
         </div>
       </div>
-    </div>
-  );
-}
-
-function RulesPanel({ detail }: { detail: MarketDetail }) {
-  const market = detail.market;
-  const rules = market.rules;
-  return (
-    <div className="panel">
-      <div className="panel__head">
-        <h3>{VENUE_LABEL[market.venue]}</h3>
-        <OriginBadge origin={rules.data_origin} />
-      </div>
-      <p className="market-title">{market.title}</p>
-      <Meta
-        items={[
-          { label: "Venue contract ID", value: <code className="wrap">{market.external_id}</code> },
-          { label: "Event / series", value: market.event_ref ? <code className="wrap">{market.event_ref}</code> : EMPTY },
-          { label: "Status · quote", value: `${market.status} · ${market.quote_currency}, pays ${formatQty(market.payout_per_contract)} per contract` },
-          { label: "Trading closes", value: formatTime(market.close_at) },
-          { label: "Observed at", value: formatTime(market.observation_at) },
-          { label: "Expected payout", value: formatTime(market.expected_payout_at) },
-          {
-            label: "Outcome mapping",
-            value: (
-              <span className="mono">
-                YES → {market.outcome_tokens.YES} · NO → {market.outcome_tokens.NO}
-              </span>
-            ),
-          },
-        ]}
-      />
-      <h4>Rule text</h4>
-      <div className="rules-text">{rules.raw_rules}</div>
-      <Meta
-        items={[
-          { label: "Resolution source", value: rules.resolution_source ? <Linkified text={rules.resolution_source} /> : EMPTY },
-          {
-            label: "Rule text from",
-            value:
-              rules.source_links.length > 0 ? (
-                <span className="mono">
-                  {rules.source_links.join(", ")}
-                  {rules.data_origin === "SYNTHETIC" ? " (sample file, not a venue page)" : ""}
-                </span>
-              ) : (
-                EMPTY
-              ),
-          },
-          { label: "Rule version (SHA-256)", value: <code className="wrap">{rules.rule_hash}</code> },
-          { label: "Rules captured at", value: formatTime(rules.captured_at) },
-        ]}
-      />
     </div>
   );
 }
