@@ -18,19 +18,19 @@ Beside them, the **trading side** keeps recorded tick-level order books in SQL a
 
 ## What is in this repository
 
-One project, from finding pairs to replaying them:
+One project, from finding pairs to replaying them. `demo/` is what runs, `collectors/` gets order books into SQL, `backtest/` is the research behind it (see [Layout](#layout)):
 
 | Part | Where | What it is |
 | --- | --- | --- |
-| Web app | `web/` | Two pages: **Live** (both venues' L2 order books as they move) and **Watchlist** (the "Ask the Seeker" box, candidates to approve or reject, tracked pairs). A **Daily update** bar under the top bar shows what the Verifier found changed, rule texts first |
-| API, worker, agents | `backend/` | Pricing, storage, live collection, the Verifier, the Seeker, the tick store and the simulated executor (Python, PostgreSQL, FastAPI) |
-| Agents in Langflow | `langflow/` | The rules-reading Seeker (an Agent with the `check_sets` tool), the "Ask the Seeker" desk, the reader; `langflow/setup.py` builds the flows |
-| Collectors | `kalshi/`, `polymarket/` | Stand-alone recorders of each venue's Fed order books into SQL (`make collect-kalshi`, `make collect-polymarket`) |
-| Benchmark | `experiments/baseline300/` | The past project's 300 hand labels; the matcher as a tool-calling agent, titles only and with the rules |
-| Backtests | `experiments/fed_replay/`, `experiments/fed_backtest/`, `scripts/pmxt/`, `scripts/seeker_eval/` | The order-book replay, the full Fed-folder backtest, cutting pmxt's archive, the Seeker's evaluation |
-| Semantic matching | `backend/src/arbscan/semantic_matching/`, `backend/src/arbscan/payoff/`, `scripts/semantic_experiment.py` | Set-based market logic, TF-IDF candidate retrieval, payoff checks ([README-semantic.md](README-semantic.md), [docs/payoff-handoff.md](docs/payoff-handoff.md)) |
+| Web app | `demo/web/` | Two pages: **Live** (both venues' L2 order books as they move) and **Watchlist** (the "Ask the Seeker" box, candidates to approve or reject, tracked pairs). A **Daily update** bar under the top bar shows what the Verifier found changed, rule texts first |
+| API, worker, agents | `demo/backend/` | Pricing, storage, live collection, the Verifier, the Seeker, the tick store and the simulated executor (Python, PostgreSQL, FastAPI) |
+| Agents in Langflow | `demo/langflow/` | The rules-reading Seeker (an Agent with the `check_sets` tool), the "Ask the Seeker" desk, the reader; `demo/langflow/setup.py` builds the flows |
+| Collectors | `collectors/kalshi/`, `collectors/polymarket/`, `collectors/pmxt/` | Stand-alone recorders of each venue's Fed order books into SQL (`make collect-kalshi`, `make collect-polymarket`), and the loader of pmxt's archived books into the tick store |
+| Benchmark | `backtest/baseline300/` | The past project's 300 hand labels; the matcher as a tool-calling agent, titles only and with the rules |
+| Backtests | `backtest/fed_replay/`, `backtest/fed_backtest/`, `backtest/seeker_eval/` | The order-book replay, the full Fed-folder backtest, the Seeker's evaluation |
+| Semantic matching | `demo/backend/src/arbscan/semantic_matching/`, `demo/backend/src/arbscan/payoff/`, `backtest/semantic/semantic_experiment.py` | Set-based market logic, TF-IDF candidate retrieval, payoff checks ([backtest/semantic/README.md](backtest/semantic/README.md), [docs/payoff-handoff.md](docs/payoff-handoff.md)) |
 
-The recorded Fed data (order books and trades of every Fed contract on both venues, 2026-05-14 to 05-22) is not in the repository: it is 421 MB on an external drive, built from pmxt's public archives by `scripts/seeker_eval/fed_folder.py`. Commands that need it take its path as `FED_FOLDER` (default `/Volumes/T7/data/Fed`); everything else runs without it.
+The recorded Fed data (order books and trades of every Fed contract on both venues, 2026-05-14 to 05-22) is not in the repository: it is 421 MB on an external drive, built from pmxt's public archives by `backtest/seeker_eval/fed_folder.py`. Commands that need it take its path as `FED_FOLDER` (default `/Volumes/T7/data/Fed`); everything else runs without it.
 
 ## Run it
 
@@ -122,7 +122,7 @@ At most one task per contract is `PENDING`. A contract that is delisted before a
 
 ### The rules-reading Seeker
 
-The Seeker is the benchmark's tool-calling agent (`experiments/baseline300/agent.py`, the version that reads both rule texts) run as a Langflow Agent - LangChain's tool-calling agent underneath - over the Fed contracts:
+The Seeker is the benchmark's tool-calling agent (`backtest/baseline300/agent.py`, the version that reads both rule texts) run as a Langflow Agent - LangChain's tool-calling agent underneath - over the Fed contracts:
 
 ```bash
 make agent           # Langflow, with the flows (once)
@@ -130,7 +130,7 @@ make seeker-agent    # one conversation per Kalshi contract of the Fed folder
 make seeker-agent SEEKER_AGENT_ARGS="--series KXFEDDECISION --limit 5 --name fed-agent-sample"   # a sample
 ```
 
-For every Kalshi contract the Polymarket candidates are found by TF-IDF over title, event, label and rules (`arbscan.semantic_matching.discovery`), and each hit brings the rest of its Polymarket event along. The agent gets the titles and both sides' rule texts, writes the Kalshi contract and every candidate as a set of outcomes, and calls its one tool, **Check Sets** (`langflow/components/arbscan/check_sets.py`). The tool forwards the call to `POST /api/seeker-agent/check`, where the benchmark's own set arithmetic (`arbscan.agents.rules_seeker.check`, held equal to the experiment's by a test) decides `same`, `complement`, `no_match`, `needs_rules` or `needs_review`, and keeps the call with the run. The verdict of a contract is the one of its last call, never the model's prose. At most three calls per contract; a doubt once raised stays.
+For every Kalshi contract the Polymarket candidates are found by TF-IDF over title, event, label and rules (`arbscan.semantic_matching.discovery`), and each hit brings the rest of its Polymarket event along. The agent gets the titles and both sides' rule texts, writes the Kalshi contract and every candidate as a set of outcomes, and calls its one tool, **Check Sets** (`demo/langflow/components/arbscan/check_sets.py`). The tool forwards the call to `POST /api/seeker-agent/check`, where the benchmark's own set arithmetic (`arbscan.agents.rules_seeker.check`, held equal to the experiment's by a test) decides `same`, `complement`, `no_match`, `needs_rules` or `needs_review`, and keeps the call with the run. The verdict of a contract is the one of its last call, never the model's prose. At most three calls per contract; a doubt once raised stays.
 
 | | all (300) |
 | --- | --- |
@@ -138,7 +138,7 @@ For every Kalshi contract the Polymarket candidates are found by TF-IDF over tit
 | the agent, titles only (gpt-4.1, one repetition) | 270 = 90.0% |
 | the agent with both rule texts (gpt-4.1, one repetition) | 265 = 88.3% |
 
-That is on the past project's 300 hand labels (`experiments/baseline300/`). A finished Fed run is stored as a Seeker run named `fed-agent`; its one-to-one `same` verdicts read from both rule texts are the pairs the "Ask the Seeker" box can add. `GET /api/seeker-agent` shows the newest run contract by contract. A five-contract sample on 2026-12-04 (`gpt-5.6-luna` in Langflow) took 26 s and 63k tokens, about 12.6k per contract, and paired June "hold" and June "hike 25" correctly; it set aside June "cut 25" and July "hold", which the rules do pair, so the model reading matters as much as on the benchmark.
+That is on the past project's 300 hand labels (`backtest/baseline300/`). A finished Fed run is stored as a Seeker run named `fed-agent`; its one-to-one `same` verdicts read from both rule texts are the pairs the "Ask the Seeker" box can add. `GET /api/seeker-agent` shows the newest run contract by contract. A five-contract sample on 2026-12-04 (`gpt-5.6-luna` in Langflow) took 26 s and 63k tokens, about 12.6k per contract, and paired June "hold" and June "hike 25" correctly; it set aside June "cut 25" and July "hold", which the rules do pair, so the model reading matters as much as on the benchmark.
 
 ### Ask the Seeker
 
@@ -160,14 +160,14 @@ The desk covers one topic, the Fed and interest rates: its agent declines anythi
 make seeker-fed
 ```
 
-makes that run. The folder's contract list is piped into the container (Docker needs no access to the drive), the naming rules read the contracts they recognise, and a model reads the rest through the flow `seeker-reader` in Langflow: one question per event, each answer kept under `langflow/answers/fed-folder/`, so a repeat asks nothing again. Then code derives the relations, as on every run. On 2026-12-03 that was 330 contracts read by naming rule and 164 by `gpt-5.6-luna` (25 questions, 91,197 tokens), 854 relations, 43 of them strict equivalences across the two venues - the kind the watchlist takes.
+makes that run. The folder's contract list is piped into the container (Docker needs no access to the drive), the naming rules read the contracts they recognise, and a model reads the rest through the flow `seeker-reader` in Langflow: one question per event, each answer kept under `demo/langflow/answers/fed-folder/`, so a repeat asks nothing again. Then code derives the relations, as on every run. On 2026-12-03 that was 330 contracts read by naming rule and 164 by `gpt-5.6-luna` (25 questions, 91,197 tokens), 854 relations, 43 of them strict equivalences across the two venues - the kind the watchlist takes.
 
 | Piece | Where | What it does |
 | --- | --- | --- |
-| The box | `web/components/seeker-desk.tsx` | Builds the sentence, submits it, asks for the job until it has ended |
+| The box | `demo/web/components/seeker-desk.tsx` | Builds the sentence, submits it, asks for the job until it has ended |
 | The relay | `GET /api/desk`, `POST /api/desk/ask`, `GET /api/desk/jobs/{id}` (`agents/desk.py`) | Checks the blank, submits the sentence to Langflow in background mode, reads the job. The browser never talks to Langflow |
-| The agent | flow `seeker-desk` in Langflow, built by `langflow/setup.py` | A model reads the sentence, picks the tool's arguments, and writes the answer from what the tool returned |
-| The tool | `langflow/components/arbscan/seeker_pairs.py` | `find_pairs` asks `GET /api/agents/seeker` for the relations the Seeker derived; `add_to_watchlist` hands their refs to `POST /api/desk/propose`. No model, no logic of its own |
+| The agent | flow `seeker-desk` in Langflow, built by `demo/langflow/setup.py` | A model reads the sentence, picks the tool's arguments, and writes the answer from what the tool returned |
+| The tool | `demo/langflow/components/arbscan/seeker_pairs.py` | `find_pairs` asks `GET /api/agents/seeker` for the relations the Seeker derived; `add_to_watchlist` hands their refs to `POST /api/desk/propose`. No model, no logic of its own |
 | The gate | `agents/propose.py` | Decides what may be added: only a relation of the run the box works on, only a strict equivalence between one Kalshi and one Polymarket contract, at most five per request, and always as a candidate in PENDING |
 | The reader | flow `seeker-reader` in Langflow; `agents/seeker_llm.py` sends the questions | The Seeker's own model step, used by `make seeker-fed`: reads what a contract pays on from its rule text and returns it as JSON. It derives nothing |
 
@@ -179,7 +179,7 @@ A pair from the data folder may tie contracts that have closed since the window.
 
 A question is submitted and then polled, so no request stays open while the agent works and a run has no time limit. `make agent` also runs a second flow, `seeker-desk-check`, which calls the tool with fixed arguments and no model: it shows that Langflow reaches the API.
 
-The agent and the reader need a model key. Enter it in Langflow itself, under Settings -> Model Providers (<http://localhost:7862/settings/model-providers>), or put it in `.env` with `scripts/set-api-key.sh OPENAI_API_KEY` and run `make agent` again; `make agent` ends by asking the reader one question and says whether the model answered. Without a key the box answers with the agent's own message that the key is missing, and `make seeker-fed` leaves the contracts no naming rule reads unread. The flow is at <http://localhost:7862> (model and instructions are fields of the Agent node); both flows are also saved under `langflow/flows/`.
+The agent and the reader need a model key. Enter it in Langflow itself, under Settings -> Model Providers (<http://localhost:7862/settings/model-providers>), or put it in `.env` with `demo/scripts/set-api-key.sh OPENAI_API_KEY` and run `make agent` again; `make agent` ends by asking the reader one question and says whether the model answered. Without a key the box answers with the agent's own message that the key is missing, and `make seeker-fed` leaves the contracts no naming rule reads unread. The flow is at <http://localhost:7862> (model and instructions are fields of the Agent node); both flows are also saved under `demo/langflow/flows/`.
 
 ## The trading side
 
@@ -198,13 +198,13 @@ The agents and the Watchlist decide which pairs may be traded. The trading side 
 | `tick_quotes` | The best bid and ask after every change that moved them, so that most questions can be asked in SQL alone |
 | `executor_runs`, `executor_trades` | Every run of the executor with its limits and totals, and every decision with what its two orders got |
 
-A stream is one venue's YES book. Kalshi lists bids on both sides, so its NO bids are stored as YES asks at 1 − price; of Polymarket's two tokens only YES is stored, because NO mirrors it level for level. The whole book is written again at every UTC midnight, so a reader can start at any day. Recorded history and a live recorder write the same rows, and the executor reads nothing else (`backend/src/arbscan/ticks.py`).
+A stream is one venue's YES book. Kalshi lists bids on both sides, so its NO bids are stored as YES asks at 1 − price; of Polymarket's two tokens only YES is stored, because NO mirrors it level for level. The whole book is written again at every UTC midnight, so a reader can start at any day. Recorded history and a live recorder write the same rows, and the executor reads nothing else (`demo/backend/src/arbscan/ticks.py`).
 
-Loaded so far: the Fed-decision books of both venues from 2026-05-14 14:00 to 2026-05-23 00:00 UTC, cut from pmxt's archive and cleaned by the tools in `scripts/pmxt/` (their README says how to load them). That is 15 pairs, the June, July and September meetings with five outcomes each, in 30 books and 2.15 million changes. Read back from SQL, Kalshi's best bid and ask at the end of each minute equal Kalshi's own one-minute candlesticks in 16,860 of 16,866 minutes.
+Loaded so far: the Fed-decision books of both venues from 2026-05-14 14:00 to 2026-05-23 00:00 UTC, cut from pmxt's archive and cleaned by the tools in `collectors/pmxt/` (their README says how to load them). That is 15 pairs, the June, July and September meetings with five outcomes each, in 30 books and 2.15 million changes. Read back from SQL, Kalshi's best bid and ask at the end of each minute equal Kalshi's own one-minute candlesticks in 16,860 of 16,866 minutes.
 
 ### The executor
 
-After every change to either book of a pair, `backend/src/arbscan/executor.py` asks the scanner's own pricing whether buying YES on one venue and NO on the other costs less than the $1 a pair pays, both taker fees included. When it does, it buys the size that earns most. What happens then is simulated, by these rules:
+After every change to either book of a pair, `demo/backend/src/arbscan/executor.py` asks the scanner's own pricing whether buying YES on one venue and NO on the other costs less than the $1 a pair pays, both taker fees included. When it does, it buys the size that earns most. What happens then is simulated, by these rules:
 
 - **Orders.** Two immediate-or-cancel orders, each with a limit: the worst price the decision was willing to pay. An order arrives after its venue's delay, takes what rests at or below the limit in the book as it is then, and the rest is cancelled.
 - **No liquidity twice.** What the executor took from a price level stays taken until the venue removes that level.
@@ -283,7 +283,7 @@ How the archive is read: one manifest and one data file per hour (the `economy` 
 
 The archive is free, needs no account and is paid for by donations. Its data is published under CC BY-NC 4.0: non-commercial use with attribution, which covers a course project but not a product. See Credits.
 
-The method is in `backend/src/arbscan/history.py`, the order-book replay in `replay.py`, the archive reader in `archive.py`, and the reading and storing in `backfill.py`.
+The method is in `demo/backend/src/arbscan/history.py`, the order-book replay in `replay.py`, the archive reader in `archive.py`, and the reading and storing in `backfill.py`.
 
 ## What the venues provide
 
@@ -302,7 +302,7 @@ Neither venue serves past order books, so full depth on both venues has to be co
 
 ## The synthetic sample
 
-`fixtures/fomc_synthetic_v1.json` holds one pair of contracts, two rule texts, one manual verdict and four order books, all hand-built. It reproduces the 100-contract example in section 03 of the design document, and `make verify` requires the stored result to match:
+`demo/fixtures/fomc_synthetic_v1.json` holds one pair of contracts, two rule texts, one manual verdict and four order books, all hand-built. It reproduces the 100-contract example in section 03 of the design document, and `make verify` requires the stored result to match:
 
 | Direction | Result |
 | --- | --- |
@@ -313,8 +313,32 @@ Its fee (a flat 0.013 per contract on each leg) is a demo assumption that reprod
 
 ## Layout
 
+The repository is split into three top-level folders. Each one can be used without the others' data:
+
 ```
-backend/     Python: shared contracts, pricing, SQLAlchemy models, Alembic migrations, FastAPI, worker, CLI, tests
+demo/          everything `make demo` / `make live` / `make agent` run: the web app, the API and worker, the agents
+  backend/       Python: shared contracts, pricing, SQLAlchemy models, Alembic migrations, FastAPI, worker, CLI, tests
+  web/           Next.js: Live, Watchlist, pair review with its price-history chart, Pair Detail (the calculation behind one quote)
+  langflow/      the Langflow side: the tool components (Seeker Pairs, Check Sets), the script that builds the flows, the flows as JSON, the reader's answers
+  fixtures/      the synthetic sample
+  scripts/       guard-live-data.sh (used by `make demo`), set-api-key.sh
+collectors/    getting order books into SQL
+  kalshi/        the Kalshi recorder (REST order books -> SQL)
+  polymarket/    the Polymarket recorder (WebSocket L2 books -> SQL)
+  pmxt/          cutting the Fed markets out of pmxt's order-book archive, checking them, loading them into the tick store
+backtest/      research and backtests; none of it is needed to run the demo
+  baseline300/   the 300-label matching benchmark and the rules-reading agent it measured
+  fed_replay/    the order-book replay: episodes at executable prices
+  fed_backtest/  the full Fed-folder backtest behind the presentation
+  seeker_eval/   the relations Seeker's evaluation and the builder of the Fed folder
+  semantic/      the semantic-matching experiment (TF-IDF retrieval, labelling set)
+docs/          design notes (the Seeker, the payoff hand-off)
+Makefile, docker-compose.yml, .env.example   entry points, kept at the root
+```
+
+Inside `demo/backend/`:
+
+```
   src/arbscan/contracts.py     NormalizedMarket · OrderBookSnapshot · MatchVerdict · EvaluationResult · FeeSchedule
   src/arbscan/pricing.py       deterministic pricing: gates, fees, position sizing
   src/arbscan/venues/          Kalshi and Polymarket adapters (read-only)
@@ -335,42 +359,36 @@ backend/     Python: shared contracts, pricing, SQLAlchemy models, Alembic migra
   src/arbscan/verify.py        the consistency check for the sample
   tests/samples/               recorded venue responses used by the adapter tests
   migrations/                  Alembic
-fixtures/    the synthetic sample
-scripts/pmxt/  cutting the Fed markets out of pmxt's order-book archive, checking them, loading them into the tick store
-langflow/    the Langflow side: the tool components (Seeker Pairs, Check Sets), the script that builds the flows, the flows as JSON, the reader's answers
-kalshi/      the Kalshi recorder (REST order books -> SQL)
-polymarket/  the Polymarket recorder (WebSocket L2 books -> SQL)
-experiments/ the benchmark, the replay and the Fed backtest
-web/         Next.js: Live, Watchlist, pair review with its price-history chart, Pair Detail (the calculation behind one quote).
-             One dark theme in the style of a trading terminal; every colour and size is a token at the top of app/globals.css
+  payoff_demo/                 the payoff module's printed walk-through
 ```
+
+The web app's colours and sizes are tokens at the top of `demo/web/app/globals.css` (one dark theme in the style of a trading terminal).
 
 Prices and amounts are `Decimal` in Python, `NUMERIC` in PostgreSQL and strings in JSON; the web app displays them and never computes with them. Every evaluation keeps its direction, both order-book snapshot ids and the full working, and re-evaluating a run overwrites rather than duplicates.
 
-To work on the backend locally: `cd backend && uv sync && uv run pytest`. Dependencies are locked in `backend/uv.lock` and `web/package-lock.json`.
+To work on the backend locally: `cd demo/backend && uv sync && uv run pytest`. Dependencies are locked in `demo/backend/uv.lock` and `demo/web/package-lock.json`.
 
 ## Collectors
 
-`kalshi/` and `polymarket/` are the stand-alone recorders: each reads its venue's public Fed order books and writes them to SQL (SQLite by default, any SQLAlchemy URL with `--db-url`), with their own READMEs and tests.
+`collectors/kalshi/` and `collectors/polymarket/` are the stand-alone recorders: each reads its venue's public Fed order books and writes them to SQL (SQLite by default, any SQLAlchemy URL with `--db-url`), with their own READMEs and tests.
 
 ```bash
 make collect-kalshi COLLECT_ARGS="--duration 15m"   # REST, every second, no key
 make collect-polymarket                              # public WebSocket, full L2 books
 ```
 
-The scanner's own live collection (`make live`) reads both venues itself; these recorders keep the raw books for replays (`experiments/fed_replay/replay.py --db ...` reads their files).
+The scanner's own live collection (`make live`) reads both venues itself; these recorders keep the raw books for replays (`backtest/fed_replay/replay.py --db ...` reads their files).
 
-## Experiments and backtests
+## Backtests and experiments
 
 | Folder | What | Needs |
 | --- | --- | --- |
-| `experiments/baseline300/` | The 300-label matching benchmark: reproduce 2025's numbers, the set check, the agent with and without rules, comparisons | a clone of the past project's repository; a model key for model runs |
-| `experiments/fed_replay/` | The order-book replay: arbitrage episodes at executable prices, against last-trade prices | recorded books |
-| `experiments/fed_backtest/` | The full backtest over the Fed folder: pairs reviewed from the rules, ladders rebuilt, every replay variant, settlement check, slide numbers | `FED_FOLDER` |
-| `scripts/pmxt/` | Cutting the Fed markets out of pmxt's archive, checking them, loading them into the tick store | pmxt's archive |
-| `scripts/seeker_eval/` | The relations Seeker's evaluation and the builder of the Fed folder | the archives |
+| `backtest/baseline300/` | The 300-label matching benchmark: reproduce 2025's numbers, the set check, the agent with and without rules, comparisons | a clone of the past project's repository; a model key for model runs |
+| `backtest/fed_replay/` | The order-book replay: arbitrage episodes at executable prices, against last-trade prices | recorded books |
+| `backtest/fed_backtest/` | The full backtest over the Fed folder: pairs reviewed from the rules, ladders rebuilt, every replay variant, settlement check, slide numbers | `FED_FOLDER` |
+| `backtest/seeker_eval/` | The relations Seeker's evaluation and the builder of the Fed folder | the archives |
 
-Tests that need no data run with `make test` (backend) and `python -m pytest experiments` (benchmark, replay; from `backend/.venv`).
+Tests that need no data run with `make test` (backend) and `python -m pytest backtest` (benchmark, replay; from `demo/backend/.venv`).
 
 ## From a clean clone
 
@@ -387,7 +405,7 @@ make seeker-agent    # the rules-reading Seeker over the Fed folder (needs FED_F
 
 ## Credits
 
-Polymarket order-book history comes from the [Pendulum Flow archive](https://archive.pendulumflow.com), published under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). `backend/tests/samples/polymarket_archive_lean.parquet` is a ten-minute excerpt of it for one market, used by the tests. The tick-level order books the executor runs on come from [pmxt's archive](https://archive.pmxt.dev), published under CC BY 4.0; the data itself is not part of the repository. Everything else is read from Kalshi's and Polymarket's public APIs.
+Polymarket order-book history comes from the [Pendulum Flow archive](https://archive.pendulumflow.com), published under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). `demo/backend/tests/samples/polymarket_archive_lean.parquet` is a ten-minute excerpt of it for one market, used by the tests. The tick-level order books the executor runs on come from [pmxt's archive](https://archive.pmxt.dev), published under CC BY 4.0; the data itself is not part of the repository. Everything else is read from Kalshi's and Polymarket's public APIs.
 
 ## Not built yet
 

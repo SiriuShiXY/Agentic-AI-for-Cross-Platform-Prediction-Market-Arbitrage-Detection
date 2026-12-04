@@ -1,5 +1,9 @@
-# Applies to the backend image, whose build context is this directory.
-web/
+# Applies to the backend image, whose build context is this directory: only demo/backend and
+# demo/fixtures are copied in.
+demo/web/
+collectors/
+backtest/
+docs/
 .env
 .git/
 **/.venv/
@@ -7,3 +11,4 @@ web/
 **/*.pyc
 **/.pytest_cache/
 **/.DS_Store
+**/node_modules/

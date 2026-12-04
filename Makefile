@@ -8,13 +8,13 @@ RUN := $(COMPOSE) --progress quiet run --rm -T api
 FIXTURE := ../fixtures/fomc_synthetic_v1.json
 # Builds the desk's flows in Langflow. It fails when Langflow still runs an older copy of the tool
 # (components are loaded at start), and `make agent` then restarts Langflow and runs it again.
-SETUP := $(COMPOSE) --progress quiet --profile agent run --rm -T --no-deps --volume "$(CURDIR)":/work --workdir /work api python langflow/setup.py --url http://langflow:7860 --check
+SETUP := $(COMPOSE) --progress quiet --profile agent run --rm -T --no-deps --volume "$(CURDIR)":/work --workdir /work api python demo/langflow/setup.py --url http://langflow:7860 --check
 
 -include .env
 WEB_PORT ?= 3000
 API_PORT ?= 8000
 LANGFLOW_PORT ?= 7862
-# The span of stored ticks `make executor` runs over (UTC): the Fed segment loaded by scripts/pmxt/pmxt_to_sql.py.
+# The span of stored ticks `make executor` runs over (UTC): the Fed segment loaded by collectors/pmxt/pmxt_to_sql.py.
 EXECUTOR_START ?= 2026-05-14T14:00
 EXECUTOR_END ?= 2026-05-23T00:00
 # The recorded window `make seeker-fed` works on: the folder with the contracts that have order
@@ -23,7 +23,7 @@ EXECUTOR_END ?= 2026-05-23T00:00
 FED_FOLDER ?= /Volumes/T7/data/Fed
 FED_AS_OF ?= 2026-05-14
 FED_WINDOW ?= 2026-05-14 to 2026-05-22
-SEEKER_ANSWERS ?= $(CURDIR)/langflow/answers/fed-folder
+SEEKER_ANSWERS ?= $(CURDIR)/demo/langflow/answers/fed-folder
 
 .DEFAULT_GOAL := help
 .PHONY: help demo sample live backfill verifier executor agent seeker-fed seeker-agent collect-kalshi collect-polymarket up down reset build migrate seed evaluate verify urls test logs ps psql
@@ -35,7 +35,7 @@ help: ## List the targets
 	cp .env.example .env
 
 demo: .env ## From an EMPTY database: build, migrate, import the synthetic sample, evaluate, start, verify
-	@FORCE=$(FORCE) sh scripts/guard-live-data.sh
+	@FORCE=$(FORCE) sh demo/scripts/guard-live-data.sh
 	$(COMPOSE) --profile live down --volumes --remove-orphans
 	$(COMPOSE) build
 	$(COMPOSE) up --detach --wait postgres
@@ -78,25 +78,25 @@ agent: .env ## Start Langflow and build the flow behind the "Ask the Seeker" box
 	@echo ""
 	@echo "Ask the Seeker  http://localhost:$(WEB_PORT)/watchlist   <- the box at the top of the page"
 	@echo "Langflow        http://localhost:$(LANGFLOW_PORT)        <- the flow \"Seeker Desk\" and its tool"
-	@echo "Model key       http://localhost:$(LANGFLOW_PORT)/settings/model-providers   (or scripts/set-api-key.sh OPENAI_API_KEY, then make agent again)"
+	@echo "Model key       http://localhost:$(LANGFLOW_PORT)/settings/model-providers   (or demo/scripts/set-api-key.sh OPENAI_API_KEY, then make agent again)"
 	@echo "Pairs from      make seeker-agent <- the rules-reading Seeker over the recorded Fed folder; the box finds its pairs in that run"
 
 seeker-fed: .env ## Run the Seeker over the recorded Fed folder: the pairs the "Ask the Seeker" box finds. Its model step goes through Langflow (make agent first)
-	@test -f "$(FED_FOLDER)/contracts.jsonl" || { echo "No contracts.jsonl in $(FED_FOLDER). Set FED_FOLDER, or build the folder with scripts/seeker_eval/fed_folder.py."; exit 1; }
+	@test -f "$(FED_FOLDER)/contracts.jsonl" || { echo "No contracts.jsonl in $(FED_FOLDER). Set FED_FOLDER, or build the folder with backtest/seeker_eval/fed_folder.py."; exit 1; }
 	@mkdir -p "$(SEEKER_ANSWERS)"
 	$(COMPOSE) --progress quiet --profile agent run --rm -T --no-deps --volume "$(SEEKER_ANSWERS)":/data/seeker api \
 		python -m arbscan.agents.seeker --contracts - --folder "$(FED_FOLDER)" --as-of $(FED_AS_OF) --window "$(FED_WINDOW)" --name fed-folder --show 8 < "$(FED_FOLDER)/contracts.jsonl"
 
 seeker-agent: .env ## Run the rules-reading Seeker (Langflow agent + check_sets) over the Fed folder; the box finds its pairs in it. SEEKER_AGENT_ARGS="--series KXFEDDECISION --limit 5" for a sample
-	@test -f "$(FED_FOLDER)/contracts.jsonl" || { echo "No contracts.jsonl in $(FED_FOLDER). Set FED_FOLDER, or build the folder with scripts/seeker_eval/fed_folder.py."; exit 1; }
+	@test -f "$(FED_FOLDER)/contracts.jsonl" || { echo "No contracts.jsonl in $(FED_FOLDER). Set FED_FOLDER, or build the folder with backtest/seeker_eval/fed_folder.py."; exit 1; }
 	$(COMPOSE) --progress quiet --profile agent run --rm -T --no-deps api \
 		python -m arbscan.agents.rules_seeker --contracts - --folder "$(FED_FOLDER)" --as-of $(FED_AS_OF) --window "$(FED_WINDOW)" --name fed-agent $(SEEKER_AGENT_ARGS) < "$(FED_FOLDER)/contracts.jsonl"
 
-collect-kalshi: ## Record Kalshi's Fed order books (1 s REST polling) into SQLite with the kalshi/ recorder; needs uv
-	cd kalshi && uv run --python 3.13 --with-requirements requirements.txt python scripts/run_live.py $(COLLECT_ARGS)
+collect-kalshi: ## Record Kalshi's Fed order books (1 s REST polling) into SQLite with the collectors/kalshi/ recorder; needs uv
+	cd collectors/kalshi && uv run --python 3.13 --with-requirements requirements.txt python scripts/run_live.py $(COLLECT_ARGS)
 
-collect-polymarket: ## Record Polymarket's Fed L2 books (WebSocket) into SQL with the polymarket/ recorder; needs uv
-	cd polymarket && uv run --python 3.13 --with-requirements requirements.txt python main.py $(COLLECT_ARGS)
+collect-polymarket: ## Record Polymarket's Fed L2 books (WebSocket) into SQL with the collectors/polymarket/ recorder; needs uv
+	cd collectors/polymarket && uv run --python 3.13 --with-requirements requirements.txt python main.py $(COLLECT_ARGS)
 
 build: .env ## Build the api and web images
 	$(COMPOSE) build
