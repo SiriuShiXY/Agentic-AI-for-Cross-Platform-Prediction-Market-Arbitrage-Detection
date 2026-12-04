@@ -29,7 +29,7 @@ services:
     image: arb-scanner-backend
     build:
       context: .
-      dockerfile: backend/Dockerfile
+      dockerfile: demo/backend/Dockerfile
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-arbscan}:${POSTGRES_PASSWORD:-arbscan_local_dev}@postgres:5432/${POSTGRES_DB:-arbscan}
       API_URL: http://api:8000
@@ -79,7 +79,7 @@ services:
     image: arb-scanner-backend
     build:
       context: .
-      dockerfile: backend/Dockerfile
+      dockerfile: demo/backend/Dockerfile
     profiles: ["live"]
     command: ["python", "-m", "arbscan", "worker"]
     environment:
@@ -111,7 +111,7 @@ services:
 
   # Next.js. Pages are rendered on the server and read the API over the compose network.
   web:
-    build: ./web
+    build: ./demo/web
     environment:
       API_INTERNAL_URL: http://api:8000
     depends_on:
@@ -126,8 +126,8 @@ services:
       retries: 20
 
   # Langflow: the agent behind the "Ask the Seeker" box on the Watchlist. Its tool is a Python
-  # component in langflow/components that calls the API above; its flow is built by
-  # langflow/setup.py. Only started with the "agent" profile (`make agent`). The agent's model
+  # component in demo/langflow/components that calls the API above; its flow is built by
+  # demo/langflow/setup.py. Only started with the "agent" profile (`make agent`). The agent's model
   # key is read from OPENAI_API_KEY in .env; nothing else in this stack uses that key.
   langflow:
     image: langflowai/langflow:1.11.4
@@ -142,7 +142,7 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     volumes:
       - langflow_data:/app/langflow
-      - ./langflow/components:/app/custom_components:ro
+      - ./demo/langflow/components:/app/custom_components:ro
     depends_on:
       api:
         condition: service_healthy

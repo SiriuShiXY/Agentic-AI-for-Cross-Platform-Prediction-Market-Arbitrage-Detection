@@ -8,13 +8,13 @@ This branch only **adds** files. It does not import or change `contracts.py`, `p
 
 | Path | What it is |
 | --- | --- |
-| `backend/src/arbscan/payoff/core.py` | Pure functions (Decimal, no I/O, no clock, no network, no LLM). Walks ask books level by level, applies venue fee models, evaluates both hedge directions, finds the best trade size, computes net and annualized return. |
-| `backend/src/arbscan/payoff/adapters.py` | Turns the raw Kalshi record and the raw Polymarket order-book and market responses into the one snapshot structure `core` expects. |
-| `backend/tests/test_payoff_core.py` | 30 tests, expected values computed by hand. |
-| `backend/tests/test_payoff_adapters.py` | 30 tests for the adapters and the end-to-end call. One test reads a real Kalshi sample and is skipped unless `KALSHI_SAMPLE=/path/to/kalshi_sample1.json` is set. |
-| `backend/payoff_demo/` | `run_demo.py` plus four made-up JSON files with the same structure as the Kalshi and Polymarket data. Ten scenarios, printed step by step. |
+| `demo/backend/src/arbscan/payoff/core.py` | Pure functions (Decimal, no I/O, no clock, no network, no LLM). Walks ask books level by level, applies venue fee models, evaluates both hedge directions, finds the best trade size, computes net and annualized return. |
+| `demo/backend/src/arbscan/payoff/adapters.py` | Turns the raw Kalshi record and the raw Polymarket order-book and market responses into the one snapshot structure `core` expects. |
+| `demo/backend/tests/test_payoff_core.py` | 30 tests, expected values computed by hand. |
+| `demo/backend/tests/test_payoff_adapters.py` | 30 tests for the adapters and the end-to-end call. One test reads a real Kalshi sample and is skipped unless `KALSHI_SAMPLE=/path/to/kalshi_sample1.json` is set. |
+| `demo/backend/payoff_demo/` | `run_demo.py` plus four made-up JSON files with the same structure as the Kalshi and Polymarket data. Ten scenarios, printed step by step. |
 
-Run from `backend/`:
+Run from `demo/backend/`:
 
 ```bash
 uv run pytest -q                          # whole suite; with this branch: 125 passed, 1 skipped
