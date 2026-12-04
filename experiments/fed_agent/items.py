@@ -13,9 +13,17 @@ title and rules text) and writes
 The benchmark came with the Polymarket markets "of the same event" for every Kalshi market. The
 Fed data has no such list, so the candidates are found the way the team's pipeline finds them:
 arbscan.semantic_matching.discovery ranks every Polymarket market against the Kalshi market by
-TF-IDF on title, event title and outcome label, and the item gets all markets of the first
---events (2) Polymarket events in that ranking. Whole events, because a Kalshi market can equal
-several buckets of one event together. Both ways of running the agent get the same items.
+TF-IDF on title, event title, outcome label and rules text, and the item gets all markets of the
+first --events (2) Polymarket events in that ranking. Whole events, because a Kalshi market can
+equal several buckets of one event together. Both ways of running the agent get the same items:
+the rules text is read here, to choose what is compared, also for the run in which the agent
+itself sees titles only.
+
+Why the ranking reads the rules: on the real file (2026-12-04) a ranking on titles alone put the
+wrong events first. Of the 31 Kalshi markets that the hand-written pair list holds to be the same
+as one Polymarket market, 18 had that market among their candidates; with the rules text in the
+ranking all 31 have it, at a median of 16 candidates. --title-events N adds the first N events of
+the titles-only ranking that are not shown already.
 
 How a market settled (result, settlement value, final prices) is never copied into an item or
 into the rules file.
@@ -79,35 +87,43 @@ def _ranker(repo: str | Path | None = None):
     return candidates
 
 
-def nearest_events(kalshi: list[dict], poly: list[dict], events: int = 2, repo=None, with_rules: bool = False) -> dict[str, list[dict]]:
+def nearest_events(kalshi: list[dict], poly: list[dict], events: int = 2, repo=None, with_rules: bool = True) -> dict[str, list[dict]]:
     """For each Kalshi ticker, the first `events` Polymarket events in the team's TF-IDF ranking of
-    the Polymarket markets: [{event, event_title, score, best}] with the score and question of the
-    event's best market. The ranking reads titles, event titles and outcome labels (and the rules
-    text with with_rules, which the default leaves out so that the candidate step is the same
-    whether or not the agent later reads the rules)."""
+    the Polymarket markets: [{event, event_title, score, best, by}] with the score and question of
+    the event's best market. The ranking reads titles, event titles, outcome labels and, unless
+    with_rules is False, the rules text."""
+    out: dict[str, list[dict]] = {k['ticker']: [] for k in kalshi}
+    if events < 1:
+        return out
     rank = _ranker(repo)
     left = [{'title': k['title'], 'event_title': k['event_title'], 'outcome_label': k['sub'],
              **({'rules': k['rules']} if with_rules else {}), '_': k['ticker']} for k in kalshi]
     right = [{'title': p['question'], 'event_title': p['event_title'], 'outcome_label': p['label'],
               **({'rules': p['rules']} if with_rules else {}), '_': p} for p in poly]
-    out: dict[str, list[dict]] = {k['ticker']: [] for k in kalshi}
+    by = 'titles and rules' if with_rules else 'titles'
     for a, b, score in rank(left, right, top_k=min(100, len(right))):
         chosen, p = out[a['_']], b['_']
         if len(chosen) < events and p['event'] not in {e['event'] for e in chosen}:
-            chosen.append({'event': p['event'], 'event_title': p['event_title'], 'score': round(score, 4), 'best': p['question']})
+            chosen.append({'event': p['event'], 'event_title': p['event_title'], 'score': round(score, 4), 'best': p['question'], 'by': by})
     return out
 
 
-def build(kalshi: list[dict], poly: list[dict], events: int = 2, repo=None, with_rules: bool = False) -> list[dict]:
-    """One item per Kalshi contract. 'candidates' are all Polymarket markets of its nearest events,
-    event by event in ranking order and by id inside an event."""
-    near = nearest_events(kalshi, poly, events, repo, with_rules)
+def build(kalshi: list[dict], poly: list[dict], events: int = 2, repo=None, title_events: int = 0) -> list[dict]:
+    """One item per Kalshi contract. 'candidates' are all Polymarket markets of its nearest events:
+    the first `events` of the ranking on titles and rules, then up to `title_events` more from the
+    ranking on titles alone. Event by event in that order, and by id inside an event."""
+    near = nearest_events(kalshi, poly, events, repo, True)
+    more = nearest_events(kalshi, poly, events + title_events, repo, False) if title_events else {}
     by_event: dict[str, list[dict]] = {}
     for p in poly:
         by_event.setdefault(p['event'], []).append(p)
     items = []
     for k in kalshi:
-        shown = [{**e, 'markets': len(by_event[e['event']])} for e in near[k['ticker']]]
+        chosen = list(near[k['ticker']])
+        for e in more.get(k['ticker'], []):
+            if len(chosen) < len(near[k['ticker']]) + title_events and e['event'] not in {c['event'] for c in chosen}:
+                chosen.append(e)
+        shown = [{**e, 'markets': len(by_event[e['event']])} for e in chosen]
         cands = [{'id': p['id'], 'question': p['question'], 'event': p['event']}
                  for e in shown for p in sorted(by_event[e['event']], key=lambda p: p['id'])]
         items.append({'ticker': k['ticker'], 'series': k['series'], 'title': k['title'], 'sub': k['sub'], 'candidates': cands,
@@ -170,6 +186,26 @@ def coverage(items: list[dict], pairs: list[dict]) -> dict:
     return {k: out[k] for k in sorted(out)}
 
 
+def missed(items: list[dict], pairs: list[dict], poly: list[dict], relations=('equivalent', 'complement', 'group')) -> list[dict]:
+    """The entries of the hand-written list, of the given relations, that the candidates do not
+    cover: which Polymarket events they need and which were shown instead."""
+    shown = {i['ticker']: i for i in items}
+    event = {p['id']: p['event'] for p in poly}
+    out = []
+    for e in pairs:
+        if e['relation'] not in relations:
+            continue
+        for k in e['kalshi']:
+            i = shown.get(k)
+            have = {c['id'] for c in i['candidates']} if i else set()
+            if not set(e['polymarket']) <= have:
+                out.append({'pair_id': e['pair_id'], 'relation': e['relation'], 'rules_match': e['rules_match'], 'kalshi': k,
+                            'title': (i or {}).get('title'), 'sub': (i or {}).get('sub'),
+                            'needs': sorted({event[m] for m in e['polymarket'] if m not in have}),
+                            'shown': [s['event'] for s in (i or {}).get('events_shown', [])]})
+    return out
+
+
 def report(items: list[dict], kalshi: list[dict], poly: list[dict], pairs: list[dict] | None = None) -> dict:
     """What the items are: sizes, how much text a rules run would carry, and the candidate check."""
     rules = {('k', k['ticker']): len(k['rules']) for k in kalshi}
@@ -209,31 +245,34 @@ def main(argv: list[str] | None = None) -> dict:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--contracts', required=True, help="the data set's contracts.jsonl")
     ap.add_argument('--out', default=None, help='directory for fed_items.json and rules.sqlite')
-    ap.add_argument('--events', type=int, default=2, help='Polymarket events per Kalshi market (default 2)')
+    ap.add_argument('--events', type=int, default=2, help='Polymarket events per Kalshi market, ranked on titles and rules (default 2)')
+    ap.add_argument('--title-events', type=int, default=0, help='more events per Kalshi market from the ranking on titles alone (default 0)')
     ap.add_argument('--pairs', default=None, help='the hand-written pair list, to check the candidate step')
     ap.add_argument('--repo', default=None, help='the team repository, when this file is run from outside it')
-    ap.add_argument('--probe', action='store_true', help='write nothing: print the report for 1, 2 and 3 events, '
-                                                         'with and without the rules text in the ranking')
+    ap.add_argument('--probe', action='store_true', help='write nothing: print the report for several choices of '
+                                                         '--events and --title-events, with the listed pairs each one misses')
     a = ap.parse_args(argv)
     kalshi, poly = load(a.contracts)
     pairs = pair_list(a.pairs, poly)
     if a.probe:
         out = {}
-        for with_rules in (False, True):
-            for k in (1, 2, 3):
-                r = report(build(kalshi, poly, k, a.repo, with_rules), kalshi, poly, pairs)
-                out[f"{k} event(s), ranking on titles{' and rules' if with_rules else ''}"] = {
-                    key: r[key] for key in ('candidates_total', 'candidates_per_item', 'items_by_events_shown',
-                                            'rules_characters_per_item', 'polymarket_events_never_shown', 'hand_written_pair_list') if key in r}
+        for k, t in ((2, 0), (2, 1), (2, 2), (1, 1), (1, 2), (3, 0), (3, 1), (0, 2)):
+            its = build(kalshi, poly, k, a.repo, t)
+            r = report(its, kalshi, poly, pairs)
+            out[f'{k} event(s) on titles and rules, {t} more on titles'] = {
+                **{key: r[key] for key in ('candidates_total', 'candidates_per_item', 'items_by_events_shown',
+                                           'rules_characters_per_item', 'polymarket_events_never_shown', 'hand_written_pair_list') if key in r},
+                'missed': missed(its, pairs, poly)}
         out['data'] = {key: r[key] for key in ('kalshi_markets', 'kalshi_series', 'kalshi_events', 'polymarket_markets', 'polymarket_events',
                                                'without_rules_text', 'rules_characters_median', 'rules_characters_max')}
         print(json.dumps(out))
         return out
     if not a.out:
         ap.error('--out is needed (or --probe)')
-    items = build(kalshi, poly, a.events, a.repo)
+    items = build(kalshi, poly, a.events, a.repo, a.title_events)
     r = report(items, kalshi, poly, pairs)
-    path = write(a.out, items, kalshi, poly, {'contracts': str(a.contracts), 'events_per_kalshi_market': a.events, 'report': r})
+    path = write(a.out, items, kalshi, poly, {'contracts': str(a.contracts), 'events_per_kalshi_market': a.events,
+                                              'title_events_per_kalshi_market': a.title_events, 'report': r})
     print(json.dumps(r))
     print(path)
     return r
