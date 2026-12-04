@@ -47,7 +47,7 @@ python -m arbscan.agents.seeker --dry-run  # the same, printed and not stored
 
 - Contracts of the families both venues name alike are read by rule (`agents/seeker_rules.py`).
   The rest need a model, and a run takes the first of these that is there: `OPENAI_API_KEY` in
-  `.env` (`scripts/set-api-key.sh OPENAI_API_KEY`; `SEEKER_MODEL`, default `gpt-4.1`); the flow
+  `.env` (`demo/scripts/set-api-key.sh OPENAI_API_KEY`; `SEEKER_MODEL`, default `gpt-4.1`); the flow
   `seeker-reader` in the project's Langflow (`make agent`), whose model and key are Langflow's
   own, entered under Settings -> Model Providers; the answers already recorded. Without any, the
   contracts wait in the queue.
@@ -260,36 +260,36 @@ per follower and only followers that resolved after June 30, 2026: 12 trades, al
 ## Reproducing it
 
 ```bash
-PY="backend/.venv/bin/python -I"; E=/Volumes/T7/data/seeker_eval; B=/Volumes/T7/data/pmxt_fed_0514_0522
-$PY scripts/seeker_eval/universe.py --out $E/universe            # every Fed contract of the window
-$PY scripts/seeker_eval/fed_history.py --out $E/universe/fed_history.json
-$PY scripts/seeker_eval/reference.py $E/universe                 # claims without a model
-$PY scripts/seeker_eval/relations.py $E/universe                 # relations as of 2026-05-14
+PY="demo/backend/.venv/bin/python -I"; E=/Volumes/T7/data/seeker_eval; B=/Volumes/T7/data/pmxt_fed_0514_0522
+$PY backtest/seeker_eval/universe.py --out $E/universe            # every Fed contract of the window
+$PY backtest/seeker_eval/fed_history.py --out $E/universe/fed_history.json
+$PY backtest/seeker_eval/reference.py $E/universe                 # claims without a model
+$PY backtest/seeker_eval/relations.py $E/universe                 # relations as of 2026-05-14
 
 # order books beyond the decision markets, and Kalshi's own trades and minute quotes
-$PY scripts/seeker_eval/kalshi_extra.py /Volumes/T7/data/pmxt/kalshi_raw --out $E/kalshi_l2
-#   in a browser on https://r2kalshi.pmxt.dev/ : paste scripts/seeker_eval/kalshi_bundle_more.js,
+$PY backtest/seeker_eval/kalshi_extra.py /Volumes/T7/data/pmxt/kalshi_raw --out $E/kalshi_l2
+#   in a browser on https://r2kalshi.pmxt.dev/ : paste backtest/seeker_eval/kalshi_bundle_more.js,
 #   measure, prepare and save the bundles into /Volumes/T7/data/pmxt/kalshi_raw_more, then
-$PY scripts/seeker_eval/kalshi_extra.py /Volumes/T7/data/pmxt/kalshi_raw_more --pattern 'kalshi_more_*.bin' --out $E/kalshi_l2_more \
+$PY backtest/seeker_eval/kalshi_extra.py /Volumes/T7/data/pmxt/kalshi_raw_more --pattern 'kalshi_more_*.bin' --out $E/kalshi_l2_more \
     --prefix FEDHIKE- --prefix KX3MTBILL- --prefix KXBALANCESHEET- --prefix KXCREDITC- --prefix KXDOTPLOT- \
     --prefix KXEMERCUTS- --prefix KXLARGECUT- --prefix KXRATECUT --prefix KXUSTYLD- --prefix KXZERORATE-
-$PY scripts/seeker_eval/polymarket_extra.py $E --have $B/polymarket_fed --out polymarket_l2
-$PY scripts/seeker_eval/kalshi_official.py $E --all-series --all-contracts --all-candles
-$PY scripts/seeker_eval/coverage.py --books $B --eval $E         # what is on disk, per contract
-$PY scripts/seeker_eval/book_check.py --books $B --eval $E       # rebuilt Kalshi books against Kalshi's minute quotes
-$PY scripts/seeker_eval/fed_folder.py --books $B --eval $E --out /Volumes/T7/data/Fed   # one folder, by venue and market
+$PY backtest/seeker_eval/polymarket_extra.py $E --have $B/polymarket_fed --out polymarket_l2
+$PY backtest/seeker_eval/kalshi_official.py $E --all-series --all-contracts --all-candles
+$PY backtest/seeker_eval/coverage.py --books $B --eval $E         # what is on disk, per contract
+$PY backtest/seeker_eval/book_check.py --books $B --eval $E       # rebuilt Kalshi books against Kalshi's minute quotes
+$PY backtest/seeker_eval/fed_folder.py --books $B --eval $E --out /Volumes/T7/data/Fed   # one folder, by venue and market
 
 # the replay: eight processes, then one set of files
-for i in 0 1 2 3 4 5 6 7; do $PY scripts/seeker_eval/backtest.py --books $B --eval $E --shard $i/8 & done; wait
-$PY scripts/seeker_eval/backtest.py --books $B --eval $E --merge 8
-$PY scripts/seeker_eval/report.py $E/backtest_full               # per relation type, with the best examples
+for i in 0 1 2 3 4 5 6 7; do $PY backtest/seeker_eval/backtest.py --books $B --eval $E --shard $i/8 & done; wait
+$PY backtest/seeker_eval/backtest.py --books $B --eval $E --merge 8
+$PY backtest/seeker_eval/report.py $E/backtest_full               # per relation type, with the best examples
 
-$PY scripts/seeker_eval/extract.py fed   --eval $E --run runs/<name>      # the model's claims, scored
-$PY scripts/seeker_eval/extract.py bench --eval $E --run runs/<name> --labels <past project>/data
-$PY scripts/seeker_eval/extract.py rules --eval $E --run runs/<name>      # rule texts compared
-$PY scripts/seeker_eval/evaluate.py settlement --eval $E
-$PY scripts/seeker_eval/evaluate.py leaders --eval $E
-HF_HOME=$E/hf_cache uv run --no-project --python 3.12 --with torch --with transformers python scripts/seeker_eval/nli_baseline.py $E
+$PY backtest/seeker_eval/extract.py fed   --eval $E --run runs/<name>      # the model's claims, scored
+$PY backtest/seeker_eval/extract.py bench --eval $E --run runs/<name> --labels <past project>/data
+$PY backtest/seeker_eval/extract.py rules --eval $E --run runs/<name>      # rule texts compared
+$PY backtest/seeker_eval/evaluate.py settlement --eval $E
+$PY backtest/seeker_eval/evaluate.py leaders --eval $E
+HF_HOME=$E/hf_cache uv run --no-project --python 3.12 --with torch --with transformers python backtest/seeker_eval/nli_baseline.py $E
 ```
 
 `backtest_reference/` holds the first run, on the 310 relations that had books before the rest was
