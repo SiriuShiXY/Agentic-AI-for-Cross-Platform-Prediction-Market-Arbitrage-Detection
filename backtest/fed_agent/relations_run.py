@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """The Seeker on the Fed markets, asked for every relation the backtest prices. Needs SEMANTIC_API_KEY or OPENAI_API_KEY.
 
-    python experiments/fed_agent/relations_run.py --contracts /Volumes/T7/data/Fed/contracts.jsonl --model gpt-4.1 \\
+    python backtest/fed_agent/relations_run.py --contracts /Volumes/T7/data/Fed/contracts.jsonl --model gpt-4.1 \\
         --pairs ../out_b/pairs.json --out out/fed-relations-gpt-4.1
 
 The first Fed run (run.py) asked whether a Kalshi market is the same as, or the opposite of, a
-group of Polymarket markets. The backtest (experiments/fed_replay) also prices one market inside
-another and groups, so this run asks the agent of experiments/baseline300/agent.py in its
+group of Polymarket markets. The backtest (backtest/fed_replay) also prices one market inside
+another and groups, so this run asks the agent of backtest/baseline300/agent.py in its
 relations mode (see relations.py there, and SYSTEM_REL for what the prompt adds):
 
   1. blocks.py chooses what each Kalshi market is compared with: the Polymarket events on the same
@@ -27,12 +27,12 @@ With --pairs FILE (the pair list written by hand from the rules on 2026-12-03) t
 many of its entries the run found, per relation. That list is one reading of the rules, not a
 label: it measures what was found again, never an accuracy. How a market settled is never read.
 
-    python experiments/fed_agent/relations_run.py --contracts ... --pairs ... --out out/fed-rel-check --check
+    python backtest/fed_agent/relations_run.py --contracts ... --pairs ... --out out/fed-rel-check --check
 
 --check asks no model and needs no key: it builds the messages and says how many there are, how
 long they are and whether the candidates include the markets of the hand-written list.
 
-    python experiments/fed_agent/relations_run.py --contracts ... --pairs ... --model gpt-4.1 --out out/fed-relations-gpt-4.1 --peek
+    python backtest/fed_agent/relations_run.py --contracts ... --pairs ... --model gpt-4.1 --out out/fed-relations-gpt-4.1 --peek
 
 --peek asks no model and needs no key either: it reads what a run in OUT has answered so far (the
 run may still be going) and writes the same files for those answers into OUT/peek. It never touches
@@ -479,7 +479,7 @@ def main(argv: list[str] | None = None) -> dict:
         results[mode] = one_mode(mode, its, a, out, into)
         rels = found(results[mode]['rows'])
         (dest / f'seeker_pairs_{mode}.json').write_text(
-            json.dumps({'generated_by': 'experiments/fed_agent/relations_run.py', 'way': mode, 'run_id': run_id,
+            json.dumps({'generated_by': 'backtest/fed_agent/relations_run.py', 'way': mode, 'run_id': run_id,
                         'complete': results[mode]['call']['complete'],
                         'pairs': pair_file(rels, kalshi, poly, listed)}, indent=1, ensure_ascii=False), encoding='utf-8')
         summary = summarise(results, its, kalshi, poly, listed, about)

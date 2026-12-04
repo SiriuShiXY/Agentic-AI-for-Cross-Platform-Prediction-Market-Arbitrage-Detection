@@ -272,7 +272,7 @@ TOOLS_RULES = _tools_rules()
 
 
 # ---------------------------------------------------------------- relations mode (opt-in)
-# The same agent asked for every relation the backtest prices (experiments/fed_replay): not only
+# The same agent asked for every relation the backtest prices (backtest/fed_replay): not only
 # "same" and "complement" but also one market inside another, markets that cannot both be YES,
 # markets of which one must be YES, and groups. SYSTEM, SYSTEM_RULES and TOOLS above are not
 # touched and are what every other run uses. The prompts below are those two texts with the

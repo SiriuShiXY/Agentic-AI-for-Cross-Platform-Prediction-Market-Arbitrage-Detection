@@ -1,6 +1,6 @@
 """Every relation between one Kalshi market and Polymarket markets that a hedge can be built on. Set arithmetic only.
 
-agent.py's check_sets decides "same" and "complement". The backtest (experiments/fed_replay) also
+agent.py's check_sets decides "same" and "complement". The backtest (backtest/fed_replay) also
 prices one-sided relations and groups, so this file finds them from the same sets:
 
     equivalent          the candidate has exactly the Kalshi YES set       NO K + YES P,  YES K + NO P

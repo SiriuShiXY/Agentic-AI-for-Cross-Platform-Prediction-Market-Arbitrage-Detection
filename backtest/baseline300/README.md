@@ -283,7 +283,7 @@ out, and `--limit N` reads the files of a smoke test, which are not results.
 ## Every relation a hedge can be built on (`relations.py`, the agent's relations mode)
 
 The benchmark asks one question: is the Kalshi market the same as, or the opposite of, a group of
-Polymarket markets. The backtest (`experiments/fed_replay`) also prices one market inside another
+Polymarket markets. The backtest (`backtest/fed_replay`) also prices one market inside another
 and groups. In relations mode the same agent returns all of them; the runs above are untouched
 (`SYSTEM`, `SYSTEM_RULES` and the tool keep their hashes, and a test says so).
 
@@ -311,7 +311,7 @@ What the model is asked for on top of the sets, and nothing else:
 Kalshi leg is reported, and a relation that depends on a doubted market is listed as `held`.
 `check_sets` answers `related` when no group matches and a one-sided relation holds.
 `test_relations.py` covers it without a model. The run that uses it is
-`experiments/fed_agent/relations_run.py`.
+`backtest/fed_agent/relations_run.py`.
 
 ## How equivalence is decided
 
