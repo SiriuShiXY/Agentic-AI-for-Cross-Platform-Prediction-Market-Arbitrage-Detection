@@ -280,6 +280,39 @@ how the markets ended, the counts per repetition, and who is right where against
 (exact McNemar). No model and no network; the runs are only read. Either directory may be left
 out, and `--limit N` reads the files of a smoke test, which are not results.
 
+## Every relation a hedge can be built on (`relations.py`, the agent's relations mode)
+
+The benchmark asks one question: is the Kalshi market the same as, or the opposite of, a group of
+Polymarket markets. The backtest (`experiments/fed_replay`) also prices one market inside another
+and groups. In relations mode the same agent returns all of them; the runs above are untouched
+(`SYSTEM`, `SYSTEM_RULES` and the tool keep their hashes, and a test says so).
+
+| relation | what the sets say | what to buy (pays at least 1) |
+|---|---|---|
+| `equivalent` | the candidate has exactly the Kalshi YES set | NO Kalshi + YES it, YES Kalshi + NO it |
+| `complement` | exactly the Kalshi NO set | YES + YES, NO + NO |
+| `kalshi_inside` | Kalshi YES forces the candidate YES | NO Kalshi + YES it |
+| `polymarket_inside` | the candidate YES forces Kalshi YES | YES Kalshi + NO it |
+| `exclusive` | the two cannot both be YES | NO Kalshi + NO it |
+| `exhaustive` | at least one of the two is YES | YES Kalshi + YES it |
+| `cover_yes`, `cover_no` | several candidates, no two both YES, together YES wherever Kalshi is YES (NO) | NO (YES) Kalshi + YES of each |
+
+What the model is asked for on top of the sets, and nothing else:
+
+- `step`: the step of the variable when it only takes values a fixed step apart ("0.25" for a
+  rate set in quarter points). The sets are still written as the markets say; the code compares
+  them as written (basis `exact`) and on the multiples of the step (basis `grid`), and says which.
+- `fit` per candidate: `exact`, or `at_least` (YES for certain on its set, perhaps elsewhere: a
+  wider window) or `at_most` (YES only on its set, perhaps not even there: a narrower window).
+  That is how a market about another window, moment or count is tied to the Kalshi variable.
+
+`agent.REL_CHANGES` lists every sentence of the prompt that differs from the approved one;
+`agent.ONE_SIDED` is the one new section. Within one Polymarket event only the tightest hedge per
+Kalshi leg is reported, and a relation that depends on a doubted market is listed as `held`.
+`check_sets` answers `related` when no group matches and a one-sided relation holds.
+`test_relations.py` covers it without a model. The run that uses it is
+`experiments/fed_agent/relations_run.py`.
+
 ## How equivalence is decided
 
 `bench.solve_one` builds the sets with `arbscan.semantic_matching.logic.sets` and returns, in

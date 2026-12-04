@@ -53,6 +53,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bench    # noqa: E402  (puts demo/backend/src on the path)
 import llm      # noqa: E402
+import relations  # noqa: E402
 import rules as rulebook  # noqa: E402
 import run_all  # noqa: E402
 
@@ -270,6 +271,109 @@ def _tools_rules() -> list[dict]:
 TOOLS_RULES = _tools_rules()
 
 
+# ---------------------------------------------------------------- relations mode (opt-in)
+# The same agent asked for every relation the backtest prices (experiments/fed_replay): not only
+# "same" and "complement" but also one market inside another, markets that cannot both be YES,
+# markets of which one must be YES, and groups. SYSTEM, SYSTEM_RULES and TOOLS above are not
+# touched and are what every other run uses. The prompts below are those two texts with the
+# changes listed in REL_CHANGES, applied one by one; test_relations.py holds them to exactly that.
+VERSION_REL = 'agent-relations-v1'
+
+ONE_SIDED = '''ONE-SIDED MARKETS ("fit")
+Every Polymarket market that has a set has a "fit". Normally it is "exact": the market resolves YES
+on exactly the outcomes in its set. A market about another window, another moment or another count
+can still be tied to the Kalshi variable by logic alone. Then write its set in the Kalshi variable
+and say which way the tie holds:
+- "at_least": whenever the outcome is in the set, this market must resolve YES; it may also resolve
+  YES on other outcomes. Example: the Kalshi variable is the close of an index on June 30.
+  "Will the index hit 5000 before 2027?" is "at_least" with the set [5000, inf): a close of 5000 or
+  more on June 30 forces YES, and a lower close does not rule YES out.
+- "at_most": this market can resolve YES only when the outcome is in the set; it may resolve NO even
+  then. Example: the Kalshi variable is the number of titles a team wins by 2030.
+  "Will the team win a title by 2027?" is "at_most" with the set 1 and up: YES needs a title by 2030,
+  and a first title in 2029 leaves it NO.
+Use "at_least" and "at_most" only when the tie holds in every possible course of events, from the
+titles (and the rules, when the input has them) alone. Never use what is likely, today's values or
+what usually happens; with no such tie, give null. A window or moment that differs in a way the
+fit already states is not a doubt.
+check_sets also reports the one-sided results: a market that is YES whenever Kalshi is YES, a market
+that can be YES only when Kalshi is YES, markets that cannot both be YES, markets of which one must
+be YES, and groups that together cover the Kalshi YES or NO side. Each comes with what to buy.'''
+
+REL_CHANGES = (
+    # (what changes, the text it replaces, the new text, which prompts: 'both' or 'rules')
+    ('INPUT: the candidates may come from several Polymarket events, each named',
+     'One Kalshi market and the Polymarket markets of the same event, as JSON',
+     'One Kalshi market and Polymarket markets that may be related to it, each with the title of its\n'
+     'event ("event.polym"), as JSON', 'both'),
+    ('step 2: the step of the variable',
+     '     the universe is ["yes", "no"].\n3. Write',
+     '     the universe is ["yes", "no"].\n'
+     '   - "step": when the variable can only take values a fixed step apart, give the step: "0.25" for a\n'
+     '     rate that is set in quarter points, 25 for a change that comes in multiples of 25 basis points.\n'
+     '     Give null when there is no such step. Still write every set exactly as the market says:\n'
+     '     check_sets also compares the sets on the multiples of the step and says which results hold only there.\n'
+     '3. Write', 'both'),
+    ('step 3: a market that logic ties to the Kalshi variable is not null',
+     '     cannot be written as a set.\n4. Call check_sets.',
+     '     cannot be written as a set.\n'
+     '   - A Polymarket market about another window, moment or count that logic alone ties to the Kalshi\n'
+     '     variable is not null: give it a set and a "fit" (see ONE-SIDED MARKETS).\n'
+     '4. Call check_sets.', 'both'),
+    ('step 5: one more verdict, "related"',
+     '"same", "complement", "no_match"', '"same", "complement", "related", "no_match"', 'both'),
+    ('a new section after DOUBTS',
+     'and boundary questions (use the reading rules).',
+     'and boundary questions (use the reading rules).\n\n' + ONE_SIDED, 'both'),
+    ('RULES 2: rules that differ only by a window may still give a one-sided market',
+     'another data source: give null for that Polymarket market.',
+     'another data source: give null for that Polymarket market, unless ONE-SIDED MARKETS applies.', 'rules'),
+)
+
+
+def _system_rel(base: str, with_rules: bool) -> str:
+    for what, old, new, where in REL_CHANGES:
+        if where == 'rules' and not with_rules:
+            continue
+        if base.count(old) != 1:
+            raise RuntimeError(f'relations prompt: {what!r} does not apply exactly once')
+        base = base.replace(old, new)
+    return base
+
+
+SYSTEM_REL = _system_rel(SYSTEM, False)
+SYSTEM_RULES_REL = _system_rel(SYSTEM_RULES, True)
+
+
+def _tools_rel(tools: list[dict]) -> list[dict]:
+    """The tool in relations mode: the same tool with two more inputs, "step" and a "fit" per
+    candidate, and a description that names the verdict "related" and the list "relations"."""
+    tools = json.loads(json.dumps(tools))
+    fn = tools[0]['function']
+    old = '"no_match": no group does. '
+    if fn['description'].count(old) != 1:
+        raise RuntimeError('relations tool: the description changed')
+    fn['description'] = fn['description'].replace(
+        old, '"related": no group does, but a one-sided relation holds. "no_match": nothing holds. ') + (
+        ' The result also lists under "relations" every relation found, with what to buy.')
+    props = fn['parameters']['properties']
+    props['step'] = {'type': ['string', 'number', 'null'],
+                     'description': 'The step of the variable when it can only take values a fixed step apart '
+                                    '("0.25", 25); null when there is no such step.'}
+    cand = props['candidates']['items']
+    cand['properties']['fit'] = {'type': 'string', 'enum': list(relations.FITS),
+                                 'description': '"exact": YES on exactly the outcomes of the set. "at_least": YES whenever the '
+                                                'outcome is in the set, perhaps on others too. "at_most": YES only when the '
+                                                'outcome is in the set, perhaps not even then.'}
+    cand['required'] = ['id', 'set', 'fit', 'doubt']
+    fn['parameters']['required'] = ['variable', 'domain', 'universe', 'step', 'kalshi', 'candidates', 'revision']
+    return tools
+
+
+TOOLS_REL = _tools_rel(TOOLS)
+TOOLS_RULES_REL = _tools_rel(TOOLS_RULES)
+
+
 # ---------------------------------------------------------------- the tool
 class Bad(ValueError):
     """Input that breaks a rule. The text goes back to the model, so it says what to fix."""
@@ -297,10 +401,14 @@ def stored_rules(db, item: dict) -> dict:
     return out
 
 
-def record(item: dict, texts: dict | None = None) -> dict:
+def record(item: dict, texts: dict | None = None, rel: bool = False) -> dict:
     """The user message. Without rules (`texts` is None) it is the record of llm.py, titles only.
-    With them, the Kalshi market and every Polymarket market also carry their stored rules, or null."""
+    With them, the Kalshi market and every Polymarket market also carry their stored rules, or null.
+    In relations mode every Polymarket market also names its event ("event.polym")."""
     base = llm.record(item)
+    if rel:
+        base = {**base, 'markets.polym': [{**m, 'event.polym': c.get('event_title') or c.get('event') or None}
+                                          for m, c in zip(base['markets.polym'], item['candidates'])]}
     if texts is None:
         return base
     markets = [{**m, 'rules.polym': texts.get(c['id'])} for m, c in zip(base['markets.polym'], item['candidates'])]
@@ -457,24 +565,40 @@ def _doubt(d, item: dict, question: str, ours_rules: dict | None = None, theirs_
     return {'kind': d['kind'], 'kalshi_words': ours.strip(), 'polymarket_words': theirs.strip()}
 
 
-def _cover(target, cands: dict) -> tuple[list[int], object]:
+def _cover(target, cands: dict, none=empty) -> tuple[list[int], object]:
     """The candidates inside `target` that are not strictly inside another one, and their union
-    (nested thresholds such as "at least 80" and "at least 82" are not a partition)."""
-    inside = {i: b for i, b in cands.items() if empty(b - target)}
+    (nested thresholds such as "at least 80" and "at least 82" are not a partition). `none` says
+    when a set holds nothing: `empty`, or in relations mode "no multiple of the step"."""
+    inside = {i: b for i, b in cands.items() if none(b - target)}
     top = sorted(i for i, b in inside.items()
-                 if not any(j != i and empty(b - c) and not empty(c - b) for j, c in inside.items()))
+                 if not any(j != i and none(b - c) and not none(c - b) for j, c in inside.items()))
     return top, (s.Union(*(inside[i] for i in top)) if top else s.EmptySet)
 
 
-def _decide(a, rest, cands: dict) -> dict:
+def _decide(a, rest, cands: dict, none=empty) -> dict:
     """bench.solve_one's order: the same YES set first, then the exact complement, else nothing."""
-    yes = _cover(a, cands)
-    if yes[0] and empty(a - yes[1]):           # the union lies inside the target, so this is equality
+    yes = _cover(a, cands, none)
+    if yes[0] and none(a - yes[1]):            # the union lies inside the target, so this is equality
         return {'verdict': 'same', 'ids': yes[0], 'yes': yes, 'no': None}
-    no = _cover(rest, cands)
-    if no[0] and empty(rest - no[1]):
+    no = _cover(rest, cands, none)
+    if no[0] and none(rest - no[1]):
         return {'verdict': 'complement', 'ids': no[0], 'yes': yes, 'no': no}
     return {'verdict': 'no_match', 'ids': [], 'yes': yes, 'no': no}
+
+
+def _step(x, domain: str):
+    """The step of the variable as a sympy number, or None. Named outcomes have no step."""
+    if x is None or domain == 'categorical':
+        return None
+    try:
+        step = s.Rational(str(x).strip())
+    except (TypeError, ValueError):
+        raise Bad('"step" is a number such as "0.25" or 25, or null') from None
+    if not step.is_finite or step <= 0:
+        raise Bad('"step" must be greater than 0, or null')
+    if domain == 'integer' and step.q != 1:
+        raise Bad('in the integer domain "step" is a whole number, or null')
+    return step
 
 
 def _side(name: str, target, cover: tuple, show) -> str:
@@ -493,7 +617,7 @@ def _invalid(problems: list[str], doubts: dict | None = None) -> dict:
             '_log': {'problems': problems, 'doubts': {str(i): d for i, d in (doubts or {}).items()}}}
 
 
-def check_sets(args, item: dict, standing: dict | None = None, texts: dict | None = None) -> dict:
+def check_sets(args, item: dict, standing: dict | None = None, texts: dict | None = None, rel: bool = False) -> dict:
     """The tool. `args` is the model's call, `item` the benchmark market it is about.
 
     Returns {verdict, polymarket_ids, detail} for the model, plus '_log' for the record only.
@@ -515,14 +639,20 @@ def check_sets(args, item: dict, standing: dict | None = None, texts: dict | Non
         needs_review  a group fits only with doubted candidates, and the model had the rules of both
                       sides for each of them; or the Kalshi market has no set although its rules
                       were there. More rules text cannot settle it: a person has to look.
+
+    `rel` is the relations mode (see relations.py and SYSTEM_REL). The call then also carries a
+    "step" and a "fit" per candidate, "same" and "complement" are also looked for on the multiples
+    of the step, and the result lists every relation found under 'relations':
+        related       no group is the same or the complement, but a one-sided relation or a group
+                      holds without any doubted candidate
     """
     try:
-        return _check(args, item, standing or {}, texts)
+        return _check(args, item, standing or {}, texts, rel)
     except Exception as exc:                   # the arithmetic itself failed: never guess
         return _invalid([f'the sets could not be compared ({type(exc).__name__}: {str(exc)[:120]})'])
 
 
-def _check(args, item: dict, standing: dict, texts: dict | None = None) -> dict:
+def _check(args, item: dict, standing: dict, texts: dict | None = None, rel: bool = False) -> dict:
     have = texts or {}                         # the rules in the input, per market; empty for a titles-only run
     both = lambda i: bool(have.get('kalshi') and have.get(i))   # noqa: E731  (the model had the rules of both sides)
     if not isinstance(args, dict):
@@ -548,6 +678,12 @@ def _check(args, item: dict, standing: dict, texts: dict | None = None) -> dict:
     except Bad as exc:
         return _invalid([f'universe: {exc}'])
     show = lambda x: _show(x, domain, names)   # noqa: E731
+    step, fits = None, {}
+    if rel:
+        try:
+            step = _step(args.get('step'), domain)
+        except Bad as exc:
+            return _invalid([f'step: {exc}'])
 
     problems, notes, kept, sets, doubts, seen, a = [], [], [], {}, {}, set(), None
     try:
@@ -584,6 +720,10 @@ def _check(args, item: dict, standing: dict, texts: dict | None = None) -> dict:
             if empty(b):
                 notes.append(f'{cid} has an empty set and is treated as null')
                 continue
+            if rel:
+                fits[cid] = 'exact' if c.get('fit') is None else c.get('fit')
+                if fits[cid] not in relations.FITS:
+                    raise Bad('"fit" is "exact", "at_least" or "at_most"')
             sets[cid] = b
             if c.get('doubt') is not None:
                 doubts[cid] = _doubt(c['doubt'], item, questions[cid], have.get('kalshi'), have.get(cid))
@@ -600,11 +740,23 @@ def _check(args, item: dict, standing: dict, texts: dict | None = None) -> dict:
         return _invalid(problems, doubts)
 
     rest = u - a
-    full = _decide(a, rest, sets)
-    clean = _decide(a, rest, {i: b for i, b in sets.items() if i not in doubts}) if doubts else full
+    pool = {i: b for i, b in sets.items() if fits[i] == 'exact'} if rel else sets   # only an exact set can equal a side
+    full = _decide(a, rest, pool)
+    clean = _decide(a, rest, {i: b for i, b in pool.items() if i not in doubts}) if doubts else full
+    on_grid = ''
+    if step is not None and clean['verdict'] not in MATCH:
+        # the same question on the multiples of the step: a rate that moves in quarter points is
+        # "above 3.50" exactly when it is 3.75 or more
+        none = lambda x: relations.no_point(x, step)   # noqa: E731
+        if not none(a) and not none(rest):
+            gpool = {i: b for i, b in pool.items() if not none(b)}
+            gfull = _decide(a, rest, gpool, none)
+            gclean = _decide(a, rest, {i: b for i, b in gpool.items() if i not in doubts}, none) if doubts else gfull
+            if gclean['verdict'] in MATCH or (full['verdict'] not in MATCH and gfull['verdict'] in MATCH):
+                full, clean, on_grid = gfull, gclean, f' on the multiples of {_num(step)}'
     group = lambda ids: ('Candidate ' if len(ids) == 1 else 'Candidates ') + _listing(ids) + (' has' if len(ids) == 1 else ' together have')  # noqa: E731
-    side = {'same': f'the Kalshi YES set ({show(a)})',
-            'complement': f'the Kalshi NO set ({show(rest)}), the opposite side of the same question'}
+    side = {'same': f'the Kalshi YES set ({show(a)}){on_grid}',
+            'complement': f'the Kalshi NO set ({show(rest)}){on_grid}, the opposite side of the same question'}
     chosen, held, used = [], [], []
     if clean['verdict'] in MATCH:
         verdict, chosen = clean['verdict'], clean['ids']
@@ -623,9 +775,11 @@ def _check(args, item: dict, standing: dict, texts: dict | None = None) -> dict:
                       'The rules do not settle that, so the match is held back for a person to review.')
     elif not sets:
         verdict, detail = 'no_match', 'Every Polymarket market is null, so no group can equal the Kalshi market.'
+    elif not pool:
+        verdict, detail = 'no_match', 'No Polymarket market has an exact set, so no group can equal the Kalshi market.'
     else:
         verdict = 'no_match'
-        across = [f'{i} ({show(b)})' for i, b in sorted(sets.items())
+        across = [f'{i} ({show(b)})' for i, b in sorted(pool.items())
                   if not empty(b.intersect(a)) and not empty(b.intersect(rest))]
         detail = (f'No group of candidates equals the Kalshi YES set ({show(a)}) or its complement ({show(rest)}). '
                   + _side('YES', a, full['yes'], show) + ' ' + _side('NO', rest, full['no'], show)
@@ -637,6 +791,37 @@ def _check(args, item: dict, standing: dict, texts: dict | None = None) -> dict:
     for i, j in shared:
         if (i, j) not in twins:
             notes.append(f'Note that {i} and {j} both contain {show(sets[i].intersect(sets[j]))}')
+    listed_rel = None
+    if rel:
+        # every relation a hedge can be built on (relations.py): first without the doubted candidates,
+        # which is what is returned, then with them, which is what a doubt holds back
+        events = {c['id']: c.get('event') for c in item['candidates']}
+        cset = {i: (b, fits[i]) for i, b in sets.items()}
+        every = relations.find(a, u, cset, events, step)
+        free = relations.find(a, u, {i: v for i, v in cset.items() if i not in doubts}, events, step) if doubts else list(every)
+        if verdict in MATCH and len(chosen) > 1:           # a group that equals a side, also where its members overlap
+            name = 'cover_yes' if verdict == 'same' else 'cover_no'
+            if not any(r['relation'] == name and r['ids'] == chosen for r in free):
+                free.append({'relation': name, 'ids': chosen, 'exactly': True, 'basis': 'grid' if on_grid else 'exact'})
+        got = {(r['relation'], tuple(r['ids'])) for r in free}
+        waiting = [r for r in every if (r['relation'], tuple(r['ids'])) not in got and any(i in doubts for i in r['ids'])]
+        told = lambda rs: '; '.join(relations.say(r['relation'], r['ids'])   # noqa: E731
+                                    + (f', on the multiples of {_num(step)} only' if r['basis'] == 'grid' else '')
+                                    for r in rs[:8]) + (f'; and {len(rs) - 8} more' if len(rs) > 8 else '')
+        if verdict not in MATCH and free:
+            verdict, held = 'related', []
+            detail = (f'No group of candidates equals the Kalshi YES set ({show(a)}) or its complement ({show(rest)}), '
+                      f'but: {told(free)}.')
+        elif verdict == 'no_match' and waiting:
+            held = sorted({i for r in waiting for i in r['ids'] if i in doubts})
+            verdict = 'needs_review' if all(both(i) for i in held) else 'needs_rules'
+            detail = (f'Only with a doubted market: {told(waiting)}. '
+                      + ('The rules do not settle the doubt, so this is held back for a person to review.'
+                         if verdict == 'needs_review' else 'The titles do not settle the doubt, so this is held back.'))
+        elif free:
+            detail += f' Also: {told(free)}.'
+        listed_rel = ([{'relation': r['relation'], 'polymarket_ids': r['ids'], 'basis': r['basis'], 'status': 'returned'} for r in free]
+                      + [{'relation': r['relation'], 'polymarket_ids': r['ids'], 'basis': r['basis'], 'status': 'held'} for r in waiting])
     if notes:
         detail += ' ' + '. '.join(notes) + '.'
     out = {'verdict': verdict, 'polymarket_ids': chosen, 'detail': detail,
@@ -644,6 +829,10 @@ def _check(args, item: dict, standing: dict, texts: dict | None = None) -> dict:
                     'doubts_kept_by_code': kept,
                     'if_doubts_ignored': {'verdict': full['verdict'], 'polymarket_ids': full['ids']},
                     'overlaps': [list(p) for p in shared if p not in twins], 'same_set': [list(p) for p in twins]}}
+    if rel:
+        out['relations'] = listed_rel
+        out['_log'].update({'step': None if step is None else _num(step), 'fits': {str(i): f for i, f in fits.items()},
+                            'match_basis': ('grid' if on_grid else 'exact') if verdict in MATCH else None})
     if texts is not None and chosen:           # what a returned match rests on: did the model have both rules for it?
         read = [i for i in chosen if both(i)]
         out['_log']['basis'] = 'rules' if len(read) == len(chosen) else 'mixed' if read else 'titles'
@@ -651,7 +840,8 @@ def _check(args, item: dict, standing: dict, texts: dict | None = None) -> dict:
 
 
 # ---------------------------------------------------------------- the conversation
-def converse(item: dict, chat, max_calls: int = MAX_CALLS, first: str = 'forced', texts: dict | None = None) -> dict:
+def converse(item: dict, chat, max_calls: int = MAX_CALLS, first: str = 'forced', texts: dict | None = None,
+             rel: bool = False) -> dict:
     """One market: the model, the tool, and the verdict of the last check_sets call.
 
     chat(messages, tool_choice) -> the assistant message as a dict. The first request must call
@@ -659,10 +849,12 @@ def converse(item: dict, chat, max_calls: int = MAX_CALLS, first: str = 'forced'
     sentence. After `max_calls` checks nothing more is asked. Returns the row for agent.json:
     the verdict, the ids ("same" and "complement" only) and every call with its result.
     With `texts` (see stored_rules) the message carries the rules and the prompt is SYSTEM_RULES;
-    the loop is the same.
+    the loop is the same. With `rel` the prompt is SYSTEM_REL or SYSTEM_RULES_REL, the caller's chat
+    carries TOOLS_REL or TOOLS_RULES_REL, and the row also lists the relations of the last call.
     """
-    messages = [{'role': 'system', 'content': SYSTEM if texts is None else SYSTEM_RULES},
-                {'role': 'user', 'content': json.dumps(record(item, texts), ensure_ascii=False)}]
+    system = (SYSTEM_REL if texts is None else SYSTEM_RULES_REL) if rel else (SYSTEM if texts is None else SYSTEM_RULES)
+    messages = [{'role': 'system', 'content': system},
+                {'role': 'user', 'content': json.dumps(record(item, texts, rel), ensure_ascii=False)}]
     trace, standing, requests, nudged, text = [], {}, 0, False, None
     used, models = Counter(), []
     while len(trace) < max_calls and requests < max_calls + 2:
@@ -696,7 +888,7 @@ def converse(item: dict, chat, max_calls: int = MAX_CALLS, first: str = 'forced'
                     args, garbled = json.loads(c['function']['arguments']), None
                 except ValueError:
                     args, garbled = None, c['function']['arguments'][:2000]
-                result = _GARBLED() if garbled is not None else check_sets(args, item, standing, texts)
+                result = _GARBLED() if garbled is not None else check_sets(args, item, standing, texts, rel)
                 standing = {**standing, **_doubts(result)}
                 trace.append({'arguments': args, **({'unparsed': garbled} if garbled is not None else {}), 'result': result})
                 shown = {k: v for k, v in result.items() if not k.startswith('_')}
@@ -706,6 +898,8 @@ def converse(item: dict, chat, max_calls: int = MAX_CALLS, first: str = 'forced'
            'ids': final['polymarket_ids'] if final['verdict'] in MATCH else [],
            'checks': len(trace), 'requests': requests, 'nudged': nudged, 'trace': trace,
            'text': (text or '')[:500], 'model': '+'.join(models) or None, **used}
+    if rel:
+        row['relations'] = final.get('relations') or []
     if texts is not None:                      # what of the rules the model had for this market
         row['basis'] = (final.get('_log') or {}).get('basis') if final['verdict'] in MATCH else None
         row['rules_in_input'] = {'kalshi': bool(texts.get('kalshi')), 'candidates': len(item['candidates']),
@@ -722,18 +916,18 @@ def _doubts(result: dict) -> dict:
     return {int(i): d for i, d in result['_log'].get('doubts', {}).items()}
 
 
-def replay(row: dict, item: dict, texts: dict | None = None) -> dict | None:
+def replay(row: dict, item: dict, texts: dict | None = None, rel: bool = False) -> dict | None:
     """A stored conversation with every verdict computed again from the stored calls, by check_sets
     as it is now. None when what the model was told would differ: that conversation was held with
     other code, and the market is asked again instead of being scored on a stale verdict."""
     trace, standing = [], {}
     for c in row.get('trace') or []:
-        now = _GARBLED() if 'unparsed' in c else check_sets(c['arguments'], item, standing, texts)
-        if any(now[k] != c['result'].get(k) for k in ('verdict', 'polymarket_ids', 'detail')):
+        now = _GARBLED() if 'unparsed' in c else check_sets(c['arguments'], item, standing, texts, rel)
+        if any(now.get(k) != c['result'].get(k) for k in ('verdict', 'polymarket_ids', 'detail', 'relations')):
             return None
         standing = {**standing, **_doubts(now)}
         trace.append({**c, 'result': now})
-    return {**row, 'trace': trace}
+    return {**row, 'trace': trace, **({'relations': trace[-1]['result'].get('relations') or []} if rel and trace else {})}
 
 
 class Chat:

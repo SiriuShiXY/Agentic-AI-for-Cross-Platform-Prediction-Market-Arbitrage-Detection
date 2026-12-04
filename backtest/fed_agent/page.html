@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fed 市场：Agent 的答案，手工判定</title>
+<style>
+:root {
+  --bg: #f6f6f3; --card: #fff; --ink: #1c1c1a; --muted: #6b6b66; --line: #dcdcd4; --soft: #f0f0ea;
+  --green: #1f7a45; --green-bg: #e3f3e8; --red: #b3261e; --red-bg: #fbe6e4; --amber: #8a5a00; --amber-bg: #fbf0d4;
+  --blue: #1d5a96; --blue-bg: #e2edf8; --grey-bg: #e9e9e3;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #171715; --card: #20201d; --ink: #ecece6; --muted: #a3a39b; --line: #3a3a34; --soft: #2a2a26;
+    --green: #6fcf97; --green-bg: #1d3327; --red: #f28b82; --red-bg: #3b1f1d; --amber: #f2c14e; --amber-bg: #3a2f14;
+    --blue: #8ab4f8; --blue-bg: #1c2a3d; --grey-bg: #2e2e29; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, "PingFang SC", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--blue); }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 22px; margin: 8px 0 6px; }
+.intro p, .intro li { margin: 4px 0; }
+.intro ul { margin: 4px 0 4px 20px; padding: 0; }
+.muted { color: var(--muted); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 8px 0 6px; overflow-x: auto; }
+.tools { border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+table.tally { border-collapse: collapse; width: 100%; font-size: 14px; background: var(--card); }
+table.tally th, table.tally td { border: 1px solid var(--line); padding: 4px 8px; text-align: right; white-space: nowrap; }
+table.tally th:first-child, table.tally td:first-child { text-align: left; }
+table.tally th { background: var(--soft); font-weight: 600; }
+table.tally td.big { font-weight: 700; }
+.kinds { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+button, select, input[type=text], input[type=search] { font: inherit; color: inherit; }
+button { border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+select, input[type=search], input[type=text] { border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: 4px 8px; }
+.count { font-size: 13px; color: var(--muted); margin-left: 4px; }
+.warn { background: var(--amber-bg); color: var(--amber); border-radius: 6px; padding: 6px 10px; margin-top: 8px; font-size: 14px; }
+textarea#summary { width: 100%; height: 170px; margin-top: 8px; font: 13px/1.4 ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 6px; padding: 8px; background: var(--card); color: var(--ink); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+.card.done { border-left: 5px solid var(--green); }
+.card.haswrong { border-left: 5px solid var(--red); }
+.khead { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; font-size: 13px; color: var(--muted); }
+.khead .tick { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+.chip { border-radius: 10px; padding: 1px 8px; font-size: 12px; background: var(--grey-bg); color: var(--ink); }
+.chip.flag { background: var(--amber-bg); color: var(--amber); }
+.card h2 { font-size: 17px; margin: 4px 0 2px; }
+.sub { margin: 0 0 6px; }
+details { margin: 6px 0; }
+details > summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.rules { white-space: pre-wrap; background: var(--soft); border-radius: 6px; padding: 8px 10px; margin: 4px 0 0; font-size: 13.5px; }
+.ans { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
+.ans.k-same { border-left: 5px solid var(--green); }
+.ans.k-complement { border-left: 5px solid var(--blue); }
+.ans.k-held { border-left: 5px solid var(--amber); }
+.ans.k-no_match { border-left: 5px solid var(--line); }
+.ans.k-other { border-left: 5px solid var(--red); }
+.ahead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 4px; }
+.mode { font-weight: 700; }
+.badge { border-radius: 4px; padding: 1px 8px; font: 600 13px ui-monospace, Menlo, monospace; }
+.badge.k-same { background: var(--green-bg); color: var(--green); }
+.badge.k-complement { background: var(--blue-bg); color: var(--blue); }
+.badge.k-held { background: var(--amber-bg); color: var(--amber); }
+.badge.k-no_match { background: var(--grey-bg); color: var(--ink); }
+.badge.k-other { background: var(--red-bg); color: var(--red); }
+.ans p { margin: 4px 0; }
+.detail { font-size: 13.5px; color: var(--muted); }
+.lab { font-weight: 600; color: var(--ink); }
+ul.mk { list-style: none; margin: 6px 0; padding: 0; }
+ul.mk > li { border-top: 1px dashed var(--line); padding: 6px 0; }
+ul.mk > li:first-child { border-top: 0; }
+.mq { font-weight: 600; }
+.mmeta { font-size: 12.5px; color: var(--muted); }
+table.sets { border-collapse: collapse; font-size: 13px; margin-top: 6px; width: 100%; }
+table.sets td, table.sets th { border: 1px solid var(--line); padding: 3px 6px; text-align: left; vertical-align: top; }
+table.sets th { background: var(--soft); }
+.cand { font-size: 13.5px; }
+.cand h4 { margin: 8px 0 2px; font-size: 13.5px; }
+.cand ul { margin: 2px 0 2px 18px; padding: 0; }
+.cand .ret { color: var(--green); font-weight: 600; }
+.judge { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+.jrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0; }
+.jlab { min-width: 9.5em; font-weight: 600; }
+.jb { padding: 5px 16px; }
+.jb.sel.j-right { background: var(--green); border-color: var(--green); color: #fff; }
+.jb.sel.j-wrong { background: var(--red); border-color: var(--red); color: #fff; }
+.jb.sel.j-unsure { background: var(--amber); border-color: var(--amber); color: #fff; }
+.hint { font-size: 12.5px; color: var(--muted); margin: 2px 0; }
+.note { width: 100%; margin-top: 6px; }
+.bulk { font-size: 12px; color: var(--muted); }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="intro">
+    <h1>Fed 市场：Agent 的答案，手工判定</h1>
+    <p id="what"></p>
+    <ul>
+      <li><b>怎么判：</b>每个答案点「对」「不对」或「不确定」，再点一次同一个按钮可以取消。两种跑法答案相同时只要判一次。</li>
+      <li><b>什么算对：</b><code>same</code> = 返回的这组 Polymarket 市场合起来和 Kalshi 市场的 YES 完全等价；<code>complement</code> = 合起来正好是 Kalshi 市场的 NO；<code>no_match</code> = Agent 看到的候选里确实没有这样的一组。</li>
+      <li><b>留给人看的（<code>needs_rules</code>、<code>needs_review</code>）：</b>和 300 条基准的算法一样，按「没有给出匹配」计。被留下的那个匹配如果其实成立，这个答案算不对；确实不成立，算对。</li>
+      <li><b>判定只存在这个浏览器里。</b>判了一部分想保险，点「下载判定文件」；换浏览器或清了缓存，用「导入判定文件」读回来。判完点「复制结果摘要」，贴回对话就行。</li>
+      <li id="listnote" hidden><b>手写清单只是参考：</b>它是 12 月 3 日 Claude 读两边规则写的，没有人核对过，不是标准答案。页面上只在折叠块里显示，并标出 Agent 和它不一致的市场，方便你优先看。</li>
+    </ul>
+  </div>
+  <div class="bar"><div id="tally"></div></div>
+  <div class="tools">
+    <div id="kinds"></div>
+    <div class="row" id="filters"></div>
+    <div class="row">
+      <select id="series" aria-label="系列"></select>
+      <input type="search" id="q" placeholder="搜索代码或标题" size="22">
+      <span class="count" id="count"></span>
+      <button type="button" id="bulk"></button>
+    </div>
+    <div class="row">
+      <button type="button" id="copy">复制结果摘要</button>
+      <button type="button" id="save">下载判定文件</button>
+      <button type="button" id="load">导入判定文件</button>
+      <input type="file" id="file" accept="application/json,.json" hidden>
+      <span class="count" id="state"></span>
+    </div>
+    <div class="warn" id="warn" hidden></div>
+    <textarea id="summary" readonly hidden></textarea>
+  </div>
+  <main id="cards"></main>
+</div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+'use strict';
+var D = JSON.parse(document.getElementById('data').textContent);
+var MODES = D.run.modes;
+var NAME = {titles: '只看标题', rules: '带规则'};
+var KINDS = ['same', 'complement', 'no_match', 'held back', 'other'];
+var KIND_NAME = {same: 'same', complement: 'complement', no_match: 'no_match', 'held back': '留给人看', other: '没有答案'};
+var JUDGE = [['right', '对'], ['wrong', '不对'], ['unsure', '不确定']];
+var DISAGREE = {'other set': 1, 'not listed': 1, 'nothing': 1, 'held back': 1};
+var KEY = 'fed-agent-review:' + D.run.id;
+var marks = {};
+var storageOk = true;
+var filter = 'all';
+var cards = {};
+
+function h(tag, props) {
+  var e = document.createElement(tag), k, v, i;
+  props = props || {};
+  for (k in props) {
+    v = props[k];
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (i = 2; i < arguments.length; i++) add(e, arguments[i]);
+  return e;
+}
+function add(e, kid) {
+  if (kid === null || kid === undefined || kid === false) return;
+  if (Array.isArray(kid)) { kid.forEach(function (x) { add(e, x); }); return; }
+  e.appendChild(typeof kid === 'string' || typeof kid === 'number' ? document.createTextNode(String(kid)) : kid);
+}
+function link(url, text) {
+  return typeof url === 'string' && /^https:\/\//.test(url) ? h('a', {href: url, target: '_blank', rel: 'noopener noreferrer', text: text}) : h('span', {text: text});
+}
+function cls(kind) { return kind === 'held back' ? 'held' : kind; }
+function pct(a, b) { return b ? (100 * a / b).toFixed(1) + '%' : '–'; }
+function lazy(title, build, open) {
+  var d = h('details', {}, h('summary', {text: title})), built = false;
+  function fill() { if (!built) { built = true; add(d, build()); } }
+  d.addEventListener('toggle', function () { if (d.open) fill(); });
+  if (open) { fill(); d.open = true; }
+  return d;
+}
+function rulesBox(title, text, open) {
+  return lazy(title, function () { return h('div', {class: 'rules', text: text || '（数据里没有规则原文）'}); }, open);
+}
+
+// ---------------------------------------------------------------- the marks
+function readMarks() {
+  try { marks = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { marks = {}; storageOk = false; }
+  if (typeof marks !== 'object' || Array.isArray(marks)) marks = {};
+}
+function writeMarks() {
+  try { localStorage.setItem(KEY, JSON.stringify(marks)); storageOk = true; } catch (e) { storageOk = false; }
+  showState();
+}
+function markOf(t, m) { return (marks[t] || {})[m] || null; }
+function setMark(it, modes, val, bulk) {
+  var rec = marks[it.ticker] || (marks[it.ticker] = {});
+  var same = modes.every(function (m) { return rec[m] === val; });
+  modes.forEach(function (m) {
+    if (same && !bulk) delete rec[m]; else rec[m] = val;
+    var b = (rec.bulk || []).filter(function (x) { return x !== m; });
+    if (bulk) b.push(m);
+    if (b.length) rec.bulk = b; else delete rec.bulk;
+  });
+  if (!MODES.some(function (m) { return rec[m]; }) && !rec.note) delete marks[it.ticker];
+}
+function groupsOf(it) {
+  var have = MODES.filter(function (m) { return it.answers[m]; });
+  return it.same_answer ? [have] : have.map(function (m) { return [m]; });
+}
+
+// ---------------------------------------------------------------- one card
+function marketList(ids, openRules) {
+  return h('ul', {class: 'mk'}, ids.map(function (id) {
+    var p = D.poly[String(id)];
+    if (!p) return h('li', {text: 'Polymarket ' + id + '（不在数据里）'});
+    return h('li', {},
+      h('div', {class: 'mq'}, link(p.url, p.question)),
+      h('div', {class: 'mmeta', text: 'Polymarket ' + id + ' · 事件：' + (p.event_title || p.event) + (p.label ? ' · 选项：' + p.label : '')}),
+      rulesBox('Polymarket 规则', p.rules, openRules));
+  }));
+}
+function fmtSet(s) {
+  if (s === null || s === undefined) return 'null（Agent 认为是另一回事）';
+  if (Array.isArray(s)) return s.join(', ');
+  if (Array.isArray(s.values)) return s.values.join(', ');
+  if (Array.isArray(s.ranges)) return s.ranges.map(function (r) { return (r.lo === null ? '−∞' : r.lo) + '..' + (r.hi === null ? '∞' : r.hi); }).join(', ');
+  if (Array.isArray(s.intervals)) return s.intervals.map(function (i) {
+    return (i.left_closed ? '[' : '(') + (i.lo === null ? '−∞' : i.lo) + ', ' + (i.hi === null ? '∞' : i.hi) + (i.right_closed ? ']' : ')');
+  }).join(' ∪ ');
+  return JSON.stringify(s);
+}
+function setsTable(a) {
+  var s = a.sets || {};
+  var t = h('table', {class: 'sets'},
+    h('tr', {}, h('th', {text: '变量'}), h('td', {colspan: 2, text: s.variable || '–'})),
+    h('tr', {}, h('th', {text: '类型和全集'}), h('td', {colspan: 2, text: (s.domain || '–') + '：' + fmtSet(s.universe)})),
+    h('tr', {}, h('th', {text: 'Kalshi 的 YES'}), h('td', {colspan: 2, text: s.kalshi === null ? 'null（写不成集合）' : fmtSet(s.kalshi)})));
+  (s.candidates || []).forEach(function (c) {
+    var p = D.poly[String(c.id)] || {};
+    var d = c.doubt ? '疑问（' + c.doubt.kind + '）：Kalshi「' + c.doubt.kalshi_words + '」对 Polymarket「' + c.doubt.polymarket_words + '」' : '';
+    t.appendChild(h('tr', {}, h('th', {text: String(c.id)}), h('td', {text: p.question || ''}), h('td', {text: fmtSet(c.set) + (d ? '　' + d : '')})));
+  });
+  if (s.revision) t.appendChild(h('tr', {}, h('th', {text: '改动说明'}), h('td', {colspan: 2, text: s.revision})));
+  return t;
+}
+function modeLines(it, m, showName) {
+  var a = it.answers[m], out = [], hd = a.held || {};
+  var name = showName ? NAME[m] + '：' : '';
+  if (a.kind === 'held back' && hd.doubts) {
+    Object.keys(hd.doubts).forEach(function (id) {
+      var d = hd.doubts[id];
+      out.push(h('p', {}, h('span', {class: 'lab', text: name + '疑问（' + d.kind + '，市场 ' + id + '）：'}),
+        'Kalshi 写的是「' + d.kalshi_words + '」，Polymarket 写的是「' + d.polymarket_words + '」'));
+    });
+  }
+  if (a.detail) out.push(h('p', {class: 'detail'}, h('span', {class: 'lab', text: name + '工具的原话：'}), a.detail));
+  var meta = [];
+  (a.twins || []).forEach(function (pair) { meta.push('市场 ' + pair[0] + ' 和 ' + pair[1] + ' 写出来的集合完全一样，各自都等于这一侧，不是拼起来的'); });
+  if (a.path && a.path.length > 1) meta.push('调用了 ' + a.path.length + ' 次 check_sets（' + a.path.join(' > ') + '）');
+  if (a.basis) meta.push('匹配依据：' + ({rules: '两边的规则都在输入里', mixed: '部分市场有规则', titles: '只有标题'}[a.basis] || a.basis));
+  if (a.text) meta.push('Agent 最后说：' + a.text);
+  if (meta.length) out.push(h('p', {class: 'detail', text: name + meta.join('；')}));
+  out.push(lazy(name + 'Agent 写的集合', function () { return setsTable(a); }));
+  return out;
+}
+function answerBox(it, modes) {
+  var a = it.answers[modes[0]];
+  var box = h('div', {class: 'ans k-' + cls(a.kind)});
+  var head = h('div', {class: 'ahead'}, h('span', {class: 'mode', text: modes.map(function (m) { return NAME[m]; }).join(' 和 ') + (modes.length > 1 ? '：答案相同' : '')}));
+  var seen = {};
+  modes.forEach(function (m) {
+    var v = it.answers[m].verdict;
+    if (!seen[v]) { seen[v] = 1; head.appendChild(h('span', {class: 'badge k-' + cls(it.answers[m].kind), text: v})); }
+  });
+  box.appendChild(head);
+  var hd = a.held || {};
+  if (a.kind === 'same' || a.kind === 'complement') {
+    box.appendChild(h('p', {text: a.kind === 'same' ? '下面这 ' + a.ids.length + ' 个 Polymarket 市场合起来 = 这个 Kalshi 市场的 YES：'
+      : '下面这 ' + a.ids.length + ' 个 Polymarket 市场合起来 = 这个 Kalshi 市场的 NO（正好相反）：'}));
+    box.appendChild(marketList(a.ids, a.ids.length <= 2));
+  } else if (a.kind === 'held back') {
+    if (hd.cause || !hd.ids || !hd.ids.length) box.appendChild(h('p', {text: 'Agent 没能把这个 Kalshi 市场写成集合，所以什么都没比，留给人看。'}));
+    else {
+      box.appendChild(h('p', {text: '按集合算是 ' + hd.would_be + '（' + (hd.would_be === 'same' ? '等于 YES' : '等于 NO') + '），但要靠带疑问的市场才成立，所以这个匹配被留下，没有给出：'}));
+      box.appendChild(marketList(hd.ids, hd.ids.length <= 2));
+    }
+  } else if (a.kind === 'no_match') {
+    box.appendChild(h('p', {text: '候选里没有哪一组市场正好等于这个 Kalshi 市场的 YES 或 NO。'}));
+  } else {
+    box.appendChild(h('p', {text: a.error ? '请求失败，没有答案：' + a.error : '没有得到有效的答案（' + a.verdict + '）。'}));
+  }
+  modes.forEach(function (m) { add(box, modeLines(it, m, modes.length > 1)); });
+  return box;
+}
+function candidatesBlock(it) {
+  var returned = {};
+  MODES.forEach(function (m) { var a = it.answers[m]; if (a) a.ids.forEach(function (i) { returned[i] = 1; }); });
+  var wrap = h('div', {class: 'cand'});
+  it.events_shown.forEach(function (e) {
+    wrap.appendChild(h('h4', {text: '事件：' + (e.event_title || e.event) + '（' + e.markets + ' 个市场，相似度 ' + e.score + '）'}));
+    var ul = h('ul');
+    it.candidates.forEach(function (id) {
+      var p = D.poly[String(id)];
+      if (!p || p.event !== e.event) return;
+      ul.appendChild(h('li', {}, link(p.url, p.question), h('span', {class: 'mmeta', text: '　' + id}), returned[id] ? h('span', {class: 'ret', text: '　← Agent 返回了这个'}) : null));
+    });
+    wrap.appendChild(ul);
+  });
+  return wrap;
+}
+var REL = {equivalent: '等价', complement: '相反', subset: '一方成立则另一方成立', group: '几个市场合起来的关系'};
+function listedBlock(it) {
+  var wrap = h('div', {class: 'cand'}, h('p', {class: 'muted', text: '12 月 3 日 Claude 读两边规则写的配对清单里，涉及这个 Kalshi 市场的条目。没有人核对过，只作参考，不是标准答案。'}));
+  it.listed.forEach(function (e) {
+    wrap.appendChild(h('h4', {text: (REL[e.relation] || e.relation) + ' · ' + (e.rules_match === 'yes' ? '清单认为规则保证' : '清单认为不确定') + ' · ' + e.pair_id
+      + (e.among_candidates ? '' : ' · 对应市场不全在候选里')}));
+    wrap.appendChild(h('ul', {}, e.polymarket.map(function (id) {
+      var p = D.poly[String(id)] || {};
+      return h('li', {}, link(p.url, p.question || String(id)), h('span', {class: 'mmeta', text: '　' + id}));
+    })));
+  });
+  return wrap;
+}
+function flags(it) {
+  var out = [];
+  if (!D.run.has_pair_list) return out;
+  var states = MODES.map(function (m) { return it.against_list[m]; });
+  if (states.some(function (s) { return DISAGREE[s]; })) out.push(h('span', {class: 'chip flag', text: '和手写清单不一致'}));
+  else if (states.some(function (s) { return s === 'not a candidate'; })) out.push(h('span', {class: 'chip flag', text: '清单里的对应市场没进候选'}));
+  return out;
+}
+function card(it) {
+  var k = D.kalshi[it.ticker];
+  var open = it.group !== 'no_match';
+  var root = h('section', {class: 'card', id: 'c-' + it.ticker},
+    h('div', {class: 'khead'}, h('span', {class: 'tick'}, link(k.url, it.ticker)), h('span', {class: 'chip', text: k.series}),
+      k.event_title ? h('span', {text: k.event_title}) : null, flags(it)),
+    h('h2', {text: k.title}),
+    k.sub ? h('p', {class: 'sub'}, 'YES 指的是：', h('b', {text: k.sub})) : null,
+    rulesBox('Kalshi 规则', k.rules, open));
+  var groups = groupsOf(it);
+  if (!groups.length || !groups[0].length) root.appendChild(h('p', {class: 'muted', text: '这个市场还没有答案。'}));
+  groups.forEach(function (ms) { if (ms.length) root.appendChild(answerBox(it, ms)); });
+  MODES.forEach(function (m) { if (!it.answers[m]) root.appendChild(h('p', {class: 'muted', text: NAME[m] + '：这一遍没有跑到这个市场。'})); });
+  root.appendChild(lazy('Agent 看到的候选：' + it.candidates.length + ' 个 Polymarket 市场，来自 ' + it.events_shown.length + ' 个事件', function () { return candidatesBlock(it); }));
+  if (it.listed.length) root.appendChild(lazy('手写清单里的条目（参考，没有人核对过）', function () { return listedBlock(it); }));
+  var judge = h('div', {class: 'judge'});
+  groups.forEach(function (ms) {
+    if (!ms.length) return;
+    var row = h('div', {class: 'jrow', 'data-modes': ms.join(',')}, h('span', {class: 'jlab', text: (groups.length > 1 ? NAME[ms[0]] : '这个答案') + '：'}));
+    JUDGE.forEach(function (j) {
+      row.appendChild(h('button', {type: 'button', class: 'jb j-' + j[0], 'data-val': j[0], text: j[1], onclick: function () {
+        setMark(it, ms, j[0], false); writeMarks(); paint(it); renderTally(); applyFilter(true);
+      }}));
+    });
+    row.appendChild(h('span', {class: 'bulk', hidden: true, text: '（批量标的）'}));
+    judge.appendChild(row);
+    if (it.answers[ms[0]].kind === 'held back') judge.appendChild(h('p', {class: 'hint', text: '留给人看按「没有给出匹配」计：被留下的匹配其实成立就判不对，确实不成立就判对。'}));
+  });
+  var note = h('input', {type: 'text', class: 'note', placeholder: '备注（可不填）', 'aria-label': '备注'});
+  note.value = (marks[it.ticker] || {}).note || '';
+  note.addEventListener('change', function () {
+    var rec = marks[it.ticker] || (marks[it.ticker] = {});
+    if (note.value.trim()) rec.note = note.value.trim(); else delete rec.note;
+    if (!MODES.some(function (m) { return rec[m]; }) && !rec.note) delete marks[it.ticker];
+    writeMarks();
+  });
+  if (groups.length && groups[0].length) judge.appendChild(note);
+  root.appendChild(judge);
+  return root;
+}
+function paint(it) {
+  var root = cards[it.ticker], rec = marks[it.ticker] || {};
+  var have = MODES.filter(function (m) { return it.answers[m]; });
+  Array.prototype.forEach.call(root.querySelectorAll('.jrow'), function (row) {
+    var ms = row.getAttribute('data-modes').split(',');
+    var val = rec[ms[0]] || null;
+    Array.prototype.forEach.call(row.querySelectorAll('.jb'), function (b) { b.classList.toggle('sel', b.getAttribute('data-val') === val); });
+    row.querySelector('.bulk').hidden = !((rec.bulk || []).indexOf(ms[0]) >= 0 && val);
+  });
+  root.classList.toggle('done', have.length > 0 && have.every(function (m) { return rec[m]; }) && !have.some(function (m) { return rec[m] === 'wrong'; }));
+  root.classList.toggle('haswrong', have.some(function (m) { return rec[m] === 'wrong'; }));
+  var note = root.querySelector('.note');
+  if (note && document.activeElement !== note) note.value = rec.note || '';
+}
+
+// ---------------------------------------------------------------- counting
+function tally() {
+  var t = {};
+  MODES.forEach(function (m) {
+    var row = t[m] = {n: 0, judged: 0, right: 0, wrong: 0, unsure: 0, bulk: 0, match: {n: 0, judged: 0, right: 0, wrong: 0, unsure: 0}, kinds: {}};
+    KINDS.forEach(function (k) { row.kinds[k] = {n: 0, right: 0, wrong: 0, unsure: 0}; });
+    D.items.forEach(function (it) {
+      var a = it.answers[m];
+      if (!a) return;
+      var v = markOf(it.ticker, m), isMatch = a.kind === 'same' || a.kind === 'complement';
+      row.n++; row.kinds[a.kind].n++;
+      if (isMatch) row.match.n++;
+      if (!v) return;
+      row.judged++; row[v]++; row.kinds[a.kind][v]++;
+      if (((marks[it.ticker] || {}).bulk || []).indexOf(m) >= 0) row.bulk++;
+      if (isMatch) { row.match.judged++; row.match[v]++; }
+    });
+  });
+  return t;
+}
+function renderTally() {
+  var t = tally(), box = document.getElementById('tally');
+  box.textContent = '';
+  if (!MODES.length) { box.appendChild(h('p', {class: 'muted', text: '这个页面里还没有 Agent 的答案。'})); return; }
+  var tab = h('table', {class: 'tally'}, h('tr', {}, ['', '已判 / 市场数', '对', '不对', '不确定', 'Accuracy = 对 ÷ (对 + 不对)', '返回的匹配', '其中已判', '对', 'Precision'].map(function (x) { return h('th', {text: x}); })));
+  MODES.forEach(function (m) {
+    var r = t[m], d = r.right + r.wrong, md = r.match.right + r.match.wrong;
+    tab.appendChild(h('tr', {id: 'tally-' + m}, [NAME[m], r.judged + ' / ' + r.n, r.right, r.wrong, r.unsure].map(function (x) { return h('td', {text: String(x)}); }),
+      h('td', {class: 'big', text: d ? r.right + ' / ' + d + ' = ' + pct(r.right, d) : '–'}),
+      [r.match.n, r.match.judged, r.match.right].map(function (x) { return h('td', {text: String(x)}); }),
+      h('td', {class: 'big', text: md ? r.match.right + ' / ' + md + ' = ' + pct(r.match.right, md) : '–'})));
+  });
+  box.appendChild(tab);
+  var kbox = document.getElementById('kinds');
+  kbox.textContent = '';
+  MODES.forEach(function (m) {
+    var r = t[m];
+    kbox.appendChild(h('p', {class: 'kinds', text: NAME[m] + ' 的答案：' + KINDS.filter(function (k) { return r.kinds[k].n; }).map(function (k) {
+      var c = r.kinds[k];
+      return KIND_NAME[k] + ' ' + c.n + '（对 ' + c.right + '，不对 ' + c.wrong + '，不确定 ' + c.unsure + '，没判 ' + (c.n - c.right - c.wrong - c.unsure) + '）';
+    }).join(' · ') + (r.bulk ? ' · 其中批量标对 ' + r.bulk : '')}));
+  });
+}
+function summaryText() {
+  var t = tally(), lines = [];
+  lines.push('Fed 手工判定 · ' + (D.run.model || '') + ' · ' + D.items.length + ' 个 Kalshi 市场 · run ' + D.run.id);
+  MODES.forEach(function (m) {
+    var r = t[m], d = r.right + r.wrong, md = r.match.right + r.match.wrong;
+    lines.push(NAME[m] + '：已判 ' + r.judged + '/' + r.n + '；对 ' + r.right + '，不对 ' + r.wrong + '，不确定 ' + r.unsure
+      + '；accuracy ' + (d ? r.right + '/' + d + ' = ' + pct(r.right, d) : '–')
+      + '；返回的匹配 ' + r.match.n + ' 个，已判 ' + r.match.judged + '，对 ' + r.match.right + '，不对 ' + r.match.wrong
+      + '，precision ' + (md ? r.match.right + '/' + md + ' = ' + pct(r.match.right, md) : '–')
+      + (r.bulk ? '；批量标对 ' + r.bulk : ''));
+    lines.push('  按答案（对/不对/不确定/没判）：' + KINDS.filter(function (k) { return r.kinds[k].n; }).map(function (k) {
+      var c = r.kinds[k];
+      return KIND_NAME[k] + ' ' + c.right + '/' + c.wrong + '/' + c.unsure + '/' + (c.n - c.right - c.wrong - c.unsure);
+    }).join('，'));
+  });
+  var bad = [];
+  D.items.forEach(function (it) {
+    MODES.forEach(function (m) {
+      var v = markOf(it.ticker, m), a = it.answers[m];
+      if (a && (v === 'wrong' || v === 'unsure')) bad.push((v === 'wrong' ? '不对 ' : '不确定 ') + it.ticker + ' [' + NAME[m] + ' ' + a.verdict + (a.ids.length ? ' ' + a.ids.join('+') : '') + ']'
+        + ((marks[it.ticker] || {}).note ? ' ' + marks[it.ticker].note : ''));
+    });
+  });
+  if (bad.length) lines.push('判为不对或不确定的：');
+  bad.slice(0, 80).forEach(function (b) { lines.push('  ' + b); });
+  if (bad.length > 80) lines.push('  ……还有 ' + (bad.length - 80) + ' 条，见判定文件');
+  return lines.join('\n');
+}
+
+// ---------------------------------------------------------------- filters
+var FILTERS = [['all', '全部'], ['match', '有匹配'], ['held', '留给人看'], ['nomatch', '都是 no_match'], ['differ', '两种跑法答案不同'],
+               ['todo', '还没判'], ['wrong', '判了不对'], ['list', '和手写清单不一致']];
+function passes(it, f) {
+  var have = MODES.filter(function (m) { return it.answers[m]; });
+  if (f === 'match') return it.group === 'match';
+  if (f === 'held') return have.some(function (m) { return it.answers[m].kind === 'held back'; });
+  if (f === 'nomatch') return it.group === 'no_match';
+  if (f === 'differ') return have.length === 2 && !it.same_answer;
+  if (f === 'todo') return have.some(function (m) { return !markOf(it.ticker, m); });
+  if (f === 'wrong') return have.some(function (m) { return markOf(it.ticker, m) === 'wrong'; });
+  if (f === 'list') return MODES.some(function (m) { return DISAGREE[it.against_list[m]]; });
+  return true;
+}
+var shownNow = [];
+function applyFilter(keep) {
+  // keep: after a click on a mark the list is left as it is, so a card does not vanish under the cursor
+  var series = document.getElementById('series').value, q = document.getElementById('q').value.trim().toLowerCase();
+  if (!keep) {
+    shownNow = D.items.filter(function (it) {
+      var k = D.kalshi[it.ticker];
+      return passes(it, filter) && (!series || it.series === series)
+        && (!q || (it.ticker + ' ' + k.title + ' ' + (k.sub || '')).toLowerCase().indexOf(q) >= 0);
+    });
+    var on = {};
+    shownNow.forEach(function (it) { on[it.ticker] = 1; });
+    D.items.forEach(function (it) { cards[it.ticker].hidden = !on[it.ticker]; });
+  }
+  document.getElementById('count').textContent = '显示 ' + shownNow.length + ' / ' + D.items.length + ' 个市场';
+  var n = bulkTargets().length, b = document.getElementById('bulk');
+  b.hidden = !n; b.textContent = '把显示出来的、' + (MODES.length > 1 ? '两种跑法都答' : '答') + ' no_match、还没判的市场标为对（' + n + ' 个答案）'; b.removeAttribute('data-armed');
+  Array.prototype.forEach.call(document.querySelectorAll('#filters button'), function (x) { x.classList.toggle('on', x.getAttribute('data-f') === filter); });
+}
+function bulkTargets() {
+  var out = [];
+  shownNow.forEach(function (it) {
+    if (it.group !== 'no_match') return;      // only markets where every answer is no_match: a mixed one deserves a look
+    MODES.forEach(function (m) { var a = it.answers[m]; if (a && a.kind === 'no_match' && !markOf(it.ticker, m)) out.push([it, m]); });
+  });
+  return out;
+}
+function showState() {
+  var n = 0;
+  D.items.forEach(function (it) { MODES.forEach(function (m) { if (it.answers[m] && markOf(it.ticker, m)) n++; }); });
+  document.getElementById('state').textContent = '已存 ' + n + ' 个判定';
+  var w = document.getElementById('warn');
+  w.hidden = storageOk;
+  w.textContent = storageOk ? '' : '这个浏览器不让页面存东西，判定关掉页面就没了。请判完马上点「下载判定文件」。';
+}
+
+// ---------------------------------------------------------------- start
+function start() {
+  readMarks();
+  var a = D.summary || {}, what = document.getElementById('what');
+  var parts = [D.items.length + ' 个 Kalshi 的 Fed 市场，模型 ' + (D.run.model || '?') + '。每个市场给 Agent 看最接近的 '
+    + (D.run.events_per_kalshi_market || '?') + ' 个 Polymarket 事件里的全部市场（候选），Agent 分别只看标题、看标题加两边规则各答一遍，提示词、工具和流程与 300 条基准上用的完全一样。'];
+  MODES.forEach(function (m) {
+    var s = (a.modes || {})[m];
+    if (s) parts.push(NAME[m] + '：' + KINDS.filter(function (k) { return s.answers[k]; }).map(function (k) { return KIND_NAME[k] + ' ' + s.answers[k]; }).join('，') + (s.complete ? '。' : '（这一遍没有跑完）。'));
+  });
+  what.textContent = parts.join(' ');
+  document.getElementById('listnote').hidden = !D.run.has_pair_list;
+  var fbox = document.getElementById('filters');
+  FILTERS.forEach(function (f) {
+    if ((f[0] === 'differ' && MODES.length < 2) || (f[0] === 'list' && !D.run.has_pair_list)) return;
+    fbox.appendChild(h('button', {type: 'button', 'data-f': f[0], text: f[1], onclick: function () { filter = f[0]; applyFilter(false); }}));
+  });
+  var sel = document.getElementById('series'), counts = {};
+  D.items.forEach(function (it) { counts[it.series] = (counts[it.series] || 0) + 1; });
+  sel.appendChild(h('option', {value: '', text: '所有系列'}));
+  Object.keys(counts).sort().forEach(function (s) { sel.appendChild(h('option', {value: s, text: s + '（' + counts[s] + '）'})); });
+  sel.addEventListener('change', function () { applyFilter(false); });
+  document.getElementById('q').addEventListener('input', function () { applyFilter(false); });
+  var main = document.getElementById('cards'), frag = document.createDocumentFragment();
+  D.items.forEach(function (it) { cards[it.ticker] = card(it); frag.appendChild(cards[it.ticker]); });
+  main.appendChild(frag);
+  D.items.forEach(paint);
+  document.getElementById('bulk').addEventListener('click', function () {
+    var b = this, targets = bulkTargets();
+    if (!b.getAttribute('data-armed')) { b.setAttribute('data-armed', '1'); b.textContent = '再点一次确认：把这 ' + targets.length + ' 个 no_match 答案标为对（会记成批量标的）'; return; }
+    var touched = {};
+    targets.forEach(function (x) { setMark(x[0], [x[1]], 'right', true); touched[x[0].ticker] = x[0]; });
+    writeMarks();
+    Object.keys(touched).forEach(function (t) { paint(touched[t]); });
+    renderTally(); applyFilter(true);
+  });
+  document.getElementById('copy').addEventListener('click', function () {
+    var box = document.getElementById('summary'), text = summaryText(), btn = this;
+    box.hidden = false; box.value = text; box.focus(); box.select();
+    var done = function (ok) { btn.textContent = ok ? '已复制，贴回对话即可' : '已选中，按 ⌘C 复制'; setTimeout(function () { btn.textContent = '复制结果摘要'; }, 4000); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} done(ok); });
+    else { var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} done(ok); }
+  });
+  document.getElementById('save').addEventListener('click', function () {
+    var doc = {what: 'fed agent review marks', run: D.run.id, model: D.run.model, saved_at: new Date().toISOString(), summary: summaryText(), marks: marks};
+    var url = URL.createObjectURL(new Blob([JSON.stringify(doc, null, 1)], {type: 'application/json'}));
+    var a2 = h('a', {href: url, download: 'fed_review_marks_' + D.run.id + '.json'});
+    document.body.appendChild(a2); a2.click(); a2.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  });
+  document.getElementById('load').addEventListener('click', function () { document.getElementById('file').click(); });
+  document.getElementById('file').addEventListener('change', function () {
+    var f = this.files && this.files[0], input = this;
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var n = 0;
+      try {
+        var doc = JSON.parse(String(rd.result)), got = doc && doc.marks;
+        if (!got || typeof got !== 'object') throw new Error('no marks');
+        D.items.forEach(function (it) {
+          var r = got[it.ticker];
+          if (!r || typeof r !== 'object') return;
+          var rec = {};
+          MODES.forEach(function (m) { if (it.answers[m] && (r[m] === 'right' || r[m] === 'wrong' || r[m] === 'unsure')) { rec[m] = r[m]; n++; } });
+          if (Array.isArray(r.bulk)) { var b = r.bulk.filter(function (m) { return rec[m]; }); if (b.length) rec.bulk = b; }
+          if (typeof r.note === 'string' && r.note.trim()) rec.note = r.note.trim().slice(0, 500);
+          if (Object.keys(rec).length) marks[it.ticker] = rec;
+        });
+        writeMarks(); D.items.forEach(paint); renderTally(); applyFilter(false);
+        document.getElementById('state').textContent = '读回 ' + n + ' 个判定' + (doc.run && doc.run !== D.run.id ? '（这个文件来自另一次运行，只读回了代码相同的市场）' : '');
+      } catch (e) {
+        document.getElementById('state').textContent = '这个文件读不出判定';
+      }
+      input.value = '';
+    };
+    rd.readAsText(f);
+  });
+  renderTally(); applyFilter(false); showState();
+}
+start();
+</script>
+</body>
+</html>
