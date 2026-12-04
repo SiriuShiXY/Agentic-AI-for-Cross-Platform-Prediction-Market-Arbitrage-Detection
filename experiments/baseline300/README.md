@@ -207,6 +207,65 @@ checking labels later; `rules.text` is the only way a model gets at the file and
 Whether these markets, most of them settled in 2025, are still served has not been tried yet:
 the cloud session cannot reach either venue.
 
+## The agent with the rules in its input (`agent.py --rules`)
+
+With `--rules FILE` (the file `rules.py` wrote) the same agent reads the rules. There is no tool
+for that and no second stage: the rules text is part of the message, and the prompt tells the
+model how to judge it.
+
+* **The message** carries, next to the titles, `rules.kalshi` and for every Polymarket market
+  `rules.polym`: the stored rules text (Kalshi `rules_primary`, `rules_secondary`,
+  `early_close_condition`; Polymarket `description`, `resolutionSource`), or `null` when the
+  market is not stored or has no rules text. A field longer than 4,000 characters is cut and
+  marked `[cut]`, and the result counts those. The scheduled closing times (`close_time`,
+  `endDate`) are left out: they say when trading ends, not which deadline the rules name, and
+  the two venues set them differently. How a market settled is never in the message.
+* **The prompt** (`agent.SYSTEM_RULES`) is the titles prompt with three changes, and a test holds
+  it to exactly these: the INPUT lines name the rules, step 5 lists one more verdict, and a
+  section RULES is added. That section says: read the rules before writing a set, and where they
+  are more precise than the title write the set as the rules say; where both sides have rules,
+  judge entity, deadline, source and event from the two rules (clearly different: `null` for
+  that market; the same: no doubt; cannot tell: a doubt that quotes the two rules); a market
+  without rules is judged from its title.
+* **The tool** is `check_sets` with the same parameters. A doubt may quote the rules of a side as
+  well as its title. One verdict is new: `needs_review`, a match held back although the model
+  had the rules of both sides for every doubted market the match needs (or a Kalshi market
+  without a set although its rules were there). More rules text cannot settle those, so a
+  person has to look. `needs_rules` keeps its meaning: rules are missing on a side.
+
+Whether two rules mean the same is the model's judgement. The code decides the sets, as before;
+it does not check what the model made of the rules.
+
+```bash
+python experiments/baseline300/agent.py --past-repo ../past --model gpt-4.1 --rules out/rules.sqlite --out out/agent-rules-gpt-4.1 --limit 10 --runs 1   # smoke test
+python experiments/baseline300/agent.py --past-repo ../past --model gpt-4.1 --rules out/rules.sqlite --out out/agent-rules-gpt-4.1 \
+    --compare out/gpt-4.1 --titles-run out/agent-gpt-4.1
+```
+
+Without `--rules` the command is the titles-only agent: prompt, tool, cache and file names are
+what they were, and a cache written before this option existed is still used. With it the files
+are named `agent_rules*` (`agent_rules_results.json`, `run<k>/agent_rules.json`, ...).
+`--titles-run` names the directory of a finished titles-only run: it is scored on the same
+markets and paired with this run. The rules file is opened read-only. The cache key covers the
+rules text, so a market whose stored rules changed is asked again. An input without rules is
+handled either way: a market that has none in the file is sent with `null` and judged from its
+title, and with a file that has no rules at all the verdicts are those of the titles-only tool.
+
+`agent_rules_results.json` adds, under `loop.rules` of each repetition:
+
+* `rules_in_the_input`: for how many Kalshi markets and candidates the model had rules, for how
+  many items it had them for the Kalshi market and every candidate, and how many fields were cut.
+* `matches_by_basis`: the returned matches by whether the model had both rules for every chosen
+  market (`rules`), for some (`mixed`) or for none (`titles`), with how many equal the label.
+* `labelled_markets_given_null_with_both_rules`: the labelled markets the model set aside
+  although it had the rules of both sides.
+
+Read that last list before quoting the accuracy. The 300 labels were made from titles. A model
+that reads the rules can find that two markets with matching titles settle differently; the
+labelled match then comes back empty and counts as wrong. Each entry is either a real difference
+in the rules (the label is loose) or a misreading by the model, and only a person who reads the
+two rules can say which. This is one more method: one more row, next to the titles-only agent.
+
 ## How equivalence is decided
 
 `bench.solve_one` builds the sets with `arbscan.semantic_matching.logic.sets` and returns, in
