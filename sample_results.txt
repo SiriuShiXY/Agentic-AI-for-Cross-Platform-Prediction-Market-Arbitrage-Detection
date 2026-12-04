@@ -1,0 +1,10 @@
+/mnt/data/kalshi_sample.json 100
+/mnt/data/response_1796158896258.json 1
+/mnt/data/response_1796159012985.json 1
+Unique records: {'kalshi': 101, 'polymarket': 1}
+Retrieved candidates: 101 (not verified matches)
+KXINXPOS-26DEC31H1900-T6845.5 1005343 0.5575
+KXBTC2026200-27JAN01-200000 1005343 0.5551
+KXBTCMAXY-26DEC31-99999.99 1005343 0.5535
+KXBTC2026250-27JAN01-250000 1005343 0.5529
+KXBTCMAX100-26-DEC 1005343 0.5481

@@ -1,0 +1,51 @@
+{
+  "status": "success",
+  "platform": "polymarket",
+  "market_id": "9000001",
+  "outcome_id": "YES",
+  "mode": "monitoring",
+  "source": "api",
+  "snapshot": {
+    "platform": "polymarket",
+    "market_id": "9000001",
+    "outcome_id": "YES",
+    "token_id": "1111111111111111111111111111111111111111111111111111111111111111111111111111",
+    "bids": [
+      {
+        "price": 0.45,
+        "size": 200
+      },
+      {
+        "price": 0.44,
+        "size": 300
+      }
+    ],
+    "asks": [
+      {
+        "price": 0.47,
+        "size": 120
+      },
+      {
+        "price": 0.48,
+        "size": 200
+      },
+      {
+        "price": 0.5,
+        "size": 500
+      }
+    ],
+    "collected_at": "2026-12-01T23:00:02.000000Z",
+    "source_timestamp": "2026-12-01T23:00:02.000000Z"
+  },
+  "monitoring": {
+    "is_fresh": true,
+    "reason": "fresh"
+  },
+  "execution": {
+    "is_fresh": true,
+    "reason": "fresh"
+  },
+  "execution_timestamp_valid": true,
+  "execution_ready": false,
+  "execution_ready_reason": "Liquidity, fees, slippage and market eligibility have not been validated"
+}
