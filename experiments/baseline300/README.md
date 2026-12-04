@@ -266,6 +266,20 @@ labelled match then comes back empty and counts as wrong. Each entry is either a
 in the rules (the label is loose) or a misreading by the model, and only a person who reads the
 two rules can say which. This is one more method: one more row, next to the titles-only agent.
 
+### The rows side by side (`compare.py`)
+
+```bash
+python experiments/baseline300/compare.py --titles out/agent-gpt-4.1 --rules out/agent-rules-gpt-4.1
+```
+
+Reads the result files of the two agent runs and prints one table for repetition 1 (`--run K`
+for another): always "no match", the stored 2025 answers, the rows of the earlier `run_all.py`
+run when the agent runs were given `--compare`, and the agent titles-only and with rules, each
+with correct by group, false matches, matches found, empty answers and abstentions. Under it:
+how the markets ended, the counts per repetition, and who is right where against the other rows
+(exact McNemar). No model and no network; the runs are only read. Either directory may be left
+out, and `--limit N` reads the files of a smoke test, which are not results.
+
 ## How equivalence is decided
 
 `bench.solve_one` builds the sets with `arbscan.semantic_matching.logic.sets` and returns, in
