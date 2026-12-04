@@ -173,6 +173,7 @@ FEE_TYPE_ALIASES = {
     "polymarket": "polymarket",
     "crypto_fees_v2": "polymarket",
     "politics_fees": "polymarket",
+    "economics_fees": "polymarket",  # same price-dependent form assumed, rate comes from the data
 }
 
 
@@ -282,6 +283,7 @@ def leg_from_snapshot(snap: dict, side: str, depth_haircut=1) -> Leg:
     if trunc is None:
         trunc = snap.get("book_truncated", False)
     warns = list(warns) + [str(w) for w in (snap.get("adapter_warnings") or [])]
+    warns += [f"quality_flag: {flag}" for flag in (snap.get("quality_flags") or [])]
     return Leg(
         platform=str(_first(snap, ALIASES["platform"], "?")),
         market_id=str(snap.get("market_id", "?")),
