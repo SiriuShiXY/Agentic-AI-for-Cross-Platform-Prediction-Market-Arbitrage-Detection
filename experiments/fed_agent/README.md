@@ -53,6 +53,44 @@ person (`needs_rules`, `needs_review`) counts as on the benchmark, as no match r
 shows accuracy over the judged answers and the precision of the returned matches, keeps the marks
 in the browser, and saves or loads them as a file. Marks set in bulk are counted as such.
 
+## The relations run (`relations_run.py`)
+
+The run above asks for "the same" and "the opposite". The backtest also prices one market inside
+another and groups, so a second run asks the agent in its relations mode (`experiments/baseline300`,
+"Every relation a hedge can be built on") and writes what it finds as a pair file the backtest reads.
+
+```bash
+export OPENAI_API_KEY=...        # read from the environment, never written
+python experiments/fed_agent/relations_run.py --contracts /Volumes/T7/data/Fed/contracts.jsonl \
+    --pairs ../out_b/pairs.json --model gpt-4.1 --out out/fed-relations-gpt-4.1
+```
+
+`mac_run_relations.sh` is this command with the paths of the Mac that holds the data. `--check`
+asks no model and needs no key; `--peek`, with the options of a run, writes what that run has
+answered so far into `OUT/peek` without touching the run.
+
+**Which markets are compared (`blocks.py`).** Two nearest events are enough for "the same", but a
+one-sided relation ties markets with different wording: a decision at one meeting and "a cut by
+that meeting". Here a Polymarket event is a candidate when it is on the same subject (policy rate,
+Treasury yield of one maturity, dissent, ...) and the two markets can be about the same time: two
+moments in the same month, a moment inside a window, two windows that overlap. Whole events are
+shown, in messages of at most 20 candidates, so one Kalshi market can take several messages. Only
+titles, event titles, labels and ticker dates are read, and the rules for a year a title leaves out.
+
+**What is written to `--out`.**
+
+| file | what it is |
+|---|---|
+| `relations_items.json`, `rules.sqlite` | the messages and the rules text |
+| `relations_rules.json`, `relations_titles.json` | every conversation, call and relation, with rules and titles only |
+| `seeker_pairs_rules.json`, `seeker_pairs_titles.json` | the relations returned without a doubt, as pairs for `fed_replay/replay.py`: `rules_match` is `yes` when the relation holds on the sets as written and `unclear` when it holds only on the grid of the step |
+| `relations_summary.json` | counts per relation, and how much of the hand-written list was found again |
+| `relations_export.txt` | a compact copy of every answer for judging, each line with the start of its checksum |
+| `COMPLETE` | written when every message of every way was answered |
+
+The hand-written list (`--pairs`) is one reading of the rules: the summary says how many of its
+entries the run found again, per relation, and never calls that an accuracy.
+
 ## Limits
 
 One repetition and one model. The candidates come from a retrieval step, so a true match outside
