@@ -28,6 +28,17 @@ if [ ! -f "$CONTRACTS" ]; then
   echo "no contracts.jsonl at $CONTRACTS: nothing was run" | tee -a "$LOG"
   exit 1
 fi
+# before any request: the tests of the new code on this machine, and the messages built from the real file
+if ! "$PY" -m pytest -q -p no:cacheprovider experiments/baseline300/test_relations.py experiments/fed_agent/test_relations_run.py >> "$LOG" 2>&1; then
+  echo "the tests of the relations code fail on this machine (see $LOG): nothing was run" | tee -a "$LOG"
+  exit 1
+fi
+if ! "$PY" experiments/fed_agent/relations_run.py --contracts "$CONTRACTS" --pairs ../out_b/pairs.json \
+      --out "$OUT" --check >> "$LOG" 2>&1; then
+  echo "the messages could not be built from $CONTRACTS (see $LOG): nothing was run" | tee -a "$LOG"
+  exit 1
+fi
+echo "tests passed and the messages are built; asking gpt-4.1 now (a line every 25 messages)" | tee -a "$LOG"
 for attempt in 1 2 3 4 5 6; do
   echo "--- attempt $attempt, $(date) ---" | tee -a "$LOG"
   "$PY" -u experiments/fed_agent/relations_run.py --contracts "$CONTRACTS" --pairs ../out_b/pairs.json \
