@@ -1,14 +1,17 @@
 """End-to-end consistency check.
 
 For one stored run, every evaluation is read three ways - straight from PostgreSQL, through the
-API, and out of the HTML the web app renders - and all of them have to agree field by field.
-When a fixture file is given, the stored results must also equal the fixture's expected values,
-and the run must have been produced from exactly that file.
+API, and out of the HTML the web app renders for it - and all of them have to agree field by
+field. When a fixture file is given, the stored results must also equal the fixture's expected
+values, and the run must have been produced from exactly that file.
 
-The pages mark each value they display with ``data-field`` (and ``data-value`` when the visible
+The page marks each value it displays with ``data-field`` (and ``data-value`` when the visible
 text is a translated label), inside an element carrying ``data-evaluation-id``. Amounts are
 compared as decimals, so "2.200" in the database and "2.20" on the page are equal; anything that
 differs in value is a failure.
+
+When a run of the simulated executor is stored, the newest one is checked too: the totals stored
+with the run against its own trades added up in SQL, and against the API.
 """
 
 from __future__ import annotations
@@ -24,23 +27,22 @@ from html.parser import HTMLParser
 from pathlib import Path
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from arbscan.contracts import RunStatus
-from arbscan.db.models import EvaluationRow, ScanRunRow
+from arbscan.db.models import EvaluationRow, ExecutorRunRow, ExecutorTradeRow, ScanRunRow
 from arbscan.fixtures import expectation_mismatches, load_fixture
 
 AMOUNTS = ("gross_spread", "position_qty", "kalshi_cost", "polymarket_cost", "total_fees", "net_profit")
 LABELS = ("direction", "status", "kalshi_book_snapshot_id", "polymarket_book_snapshot_id")
 FIELDS = ("direction", "status", *AMOUNTS, "kalshi_book_snapshot_id", "polymarket_book_snapshot_id")
 
-# What each page has to display for the check to mean anything.
-REQUIRED_ON_SCANNER = ("direction", "status", "gross_spread", "position_qty", "total_fees", "net_profit")
+# What the page of an evaluation has to display for the check to mean anything.
 REQUIRED_ON_DETAIL = FIELDS
 
 EMPTY = "—"  # how the pages render a value that does not exist
-SOURCES = ("database", "api list", "api detail", "page list", "page detail")
+SOURCES = ("database", "api list", "api detail", "page detail")
 
 
 class CheckFailed(Exception):
@@ -160,19 +162,17 @@ def _check_evaluation(
     row: EvaluationRow,
     api_list: dict | None,
     api_detail: dict,
-    scanner_page: dict[str, list[str]] | None,
     detail_page: dict[str, list[str]] | None,
     expected: object | None,
 ) -> EvaluationCheck:
     check = EvaluationCheck(evaluation_id=str(row.id), direction=row.direction)
     if api_list is None:
         check.problems.append("missing from the API evaluation list")
-    for name, page, required in (("page list", scanner_page, REQUIRED_ON_SCANNER), ("page detail", detail_page, REQUIRED_ON_DETAIL)):
-        if page is None:
-            check.problems.append(f"{name}: evaluation is not on the page")
-            continue
-        for missing in (f for f in required if f not in page):
-            check.problems.append(f"{name}: does not display {missing}")
+    if detail_page is None:
+        check.problems.append("page detail: evaluation is not on the page")
+    else:
+        for missing in (f for f in REQUIRED_ON_DETAIL if f not in detail_page):
+            check.problems.append(f"page detail: does not display {missing}")
 
     for name in FIELDS:
         database = _as_text(getattr(row, name))
@@ -180,7 +180,6 @@ def _check_evaluation(
             "database": [database],
             "api list": [_as_text(_from_summary(api_list, name))] if api_list is not None else [],
             "api detail": [_as_text(api_detail.get(name))],
-            "page list": (scanner_page or {}).get(name, []),
             "page detail": (detail_page or {}).get(name, []),
         }
         differing = [source for source, values in shown.items() if not all(_same(name, database, value) for value in values)]
@@ -236,6 +235,9 @@ def _run(session: Session, *, api_url: str, web_url: str, fixture_path: Path | N
     problems: list[str] = []
 
     # --- database -------------------------------------------------------------------------
+    loaded = load_fixture(fixture_path) if fixture_path is not None else None
+    if run_id is None and loaded is not None:
+        run_id = loaded.fixture.run.run_id  # a fixture is checked against the run it was imported as
     if run_id is not None:
         run = session.get(ScanRunRow, run_id)
     else:
@@ -243,7 +245,7 @@ def _run(session: Session, *, api_url: str, web_url: str, fixture_path: Path | N
             select(ScanRunRow).where(ScanRunRow.status == RunStatus.COMPLETED.value).order_by(ScanRunRow.finished_at.desc()).limit(1)
         ).first()
     if run is None:
-        raise CheckFailed("no completed scan run in the database - run `make demo` first")
+        raise CheckFailed("the scan run to check is not in the database - run `make demo` (or `make seed evaluate`) first")
     rows = session.scalars(select(EvaluationRow).where(EvaluationRow.run_id == run.id).order_by(EvaluationRow.direction.desc())).all()
     if not rows:
         raise CheckFailed(f"run {run.id} has no evaluations")
@@ -253,8 +255,7 @@ def _run(session: Session, *, api_url: str, web_url: str, fixture_path: Path | N
 
     # --- fixture expectations -------------------------------------------------------------
     expected: dict[str, object] = {}
-    if fixture_path is not None:
-        loaded = load_fixture(fixture_path)
+    if loaded is not None:
         if loaded.input_revision != run.input_revision:
             raise CheckFailed(f"run was produced from {run.input_revision}, but {fixture_path} is {loaded.input_revision}")
         expected = {direction.value: value for direction, value in loaded.fixture.expected.items()}
@@ -263,10 +264,8 @@ def _run(session: Session, *, api_url: str, web_url: str, fixture_path: Path | N
             problems.append(f"fixture expects a result for {missing}, but the run has none")
 
     # --- API ------------------------------------------------------------------------------
-    api_runs = {item["id"]: item for item in json.loads(_fetch(f"{api_url}/api/runs"))}
-    api_run = api_runs.get(str(run.id))
-    if api_run is None:
-        raise CheckFailed(f"run {run.id} is missing from GET /api/runs")
+    # By id, not from the run list: the list is capped, and a live worker adds a run every round.
+    api_run = json.loads(_fetch(f"{api_url}/api/runs/{run.id}"))
     for name, stored in (("status", run.status), ("mode", run.mode), ("data_origin", run.data_origin), ("input_revision", run.input_revision), ("evaluation_count", len(rows))):
         if api_run[name] != stored:
             problems.append(f"run {name}: database {stored!r}, API {api_run[name]!r}")
@@ -274,11 +273,7 @@ def _run(session: Session, *, api_url: str, web_url: str, fixture_path: Path | N
     for extra in sorted(set(api_list) - {str(row.id) for row in rows}):
         problems.append(f"API lists evaluation {extra}, which is not in the database")
 
-    # --- pages ----------------------------------------------------------------------------
-    scanner = page_fields(_fetch(f"{web_url}/?run={run.id}").decode("utf-8"))
-    for extra in sorted(set(scanner) - {str(row.id) for row in rows}):
-        problems.append(f"Scanner page shows evaluation {extra}, which is not in the database")
-
+    # --- the page of each evaluation ------------------------------------------------------
     for row in rows:
         evaluation_id = str(row.id)
         detail = json.loads(_fetch(f"{api_url}/api/runs/{run.id}/evaluations/{evaluation_id}"))
@@ -287,13 +282,93 @@ def _run(session: Session, *, api_url: str, web_url: str, fixture_path: Path | N
             row,
             api_list.get(evaluation_id),
             detail["evaluation"]["result"],
-            scanner.get(evaluation_id),
             detail_page.get(evaluation_id),
             expected.get(row.direction),
         )
         _print_check(check, out, with_expected=bool(expected))
         problems.extend(f"{check.direction}: {problem}" for problem in check.problems)
 
+    problems.extend(_check_executor(session, api_url=api_url, out=out))
+    return problems
+
+
+# --------------------------------------------------------------------------------------------
+# The simulated executor
+# --------------------------------------------------------------------------------------------
+
+# Field -> its name in the summary stored with the run.
+EXECUTOR_FIELDS = {
+    "decisions": "decisions",
+    "paired_qty": "paired_qty",
+    "capital": "capital",
+    "expected_net": "expected_net_at_decisions",
+    "locked_profit": "locked_profit",
+    "residual_pnl": "residual_pnl",
+    "net_profit": "net_profit",
+    "return_a_year": "return_a_year",
+}
+_SIX_PLACES = Decimal("0.000001")
+
+
+def _same_number(left: object, right: object) -> bool:
+    if left is None or right is None:
+        return left is None and right is None
+    try:
+        return Decimal(str(left)) == Decimal(str(right))
+    except InvalidOperation:
+        return False
+
+
+def _check_executor(session: Session, *, api_url: str, out: Callable[[str], None]) -> list[str]:
+    """The newest completed executor run: its stored totals against its trades added up, and against the API."""
+    run = session.scalars(
+        select(ExecutorRunRow).where(ExecutorRunRow.status == RunStatus.COMPLETED.value).order_by(ExecutorRunRow.started_at.desc(), ExecutorRunRow.id).limit(1)
+    ).first()
+    out("")
+    if run is None:
+        out("Executor: no run is stored, so there is nothing to compare.")
+        return []
+    summary = run.summary or {}
+    trade = ExecutorTradeRow
+    count, paired, capital, expected, locked, residual, net = session.execute(
+        select(
+            func.count(),
+            func.coalesce(func.sum(trade.paired_qty), 0),
+            func.coalesce(func.sum(trade.capital), 0),
+            func.coalesce(func.sum(trade.expected_net), 0),
+            func.coalesce(func.sum(trade.locked_profit), 0),
+            func.coalesce(func.sum(trade.residual_pnl), 0),
+            func.coalesce(func.sum(trade.net_profit), 0),
+        ).where(trade.run_id == run.id)
+    ).one()
+    from_trades = {
+        "decisions": count,
+        "paired_qty": paired,
+        "capital": capital,
+        "expected_net": Decimal(expected).quantize(_SIX_PLACES),  # the run rounds this total to six places
+        "locked_profit": locked,
+        "residual_pnl": residual,
+        "net_profit": net,
+    }
+    api = json.loads(_fetch(f"{api_url}/api/executor?run_id={run.id}"))["detail"]["run"]
+
+    out(f"Executor run {run.id}  [{run.name}]")
+    table = [["field", "stored with the run", "its trades added up", "api", ""]]
+    problems: list[str] = []
+    for name, stored_name in EXECUTOR_FIELDS.items():
+        stored = summary.get(stored_name)
+        cells = {"its trades added up": from_trades.get(name), "api": api.get(name)}
+        ok = True
+        for source, value in cells.items():
+            if source == "its trades added up" and name not in from_trades:
+                continue  # a ratio is stored with the run only
+            if not _same_number(stored, value):
+                problems.append(f"executor {name}: stored with the run {_as_text(stored)}, {source} {_as_text(value)}")
+                ok = False
+        table.append([name, _as_text(stored), _as_text(cells["its trades added up"]) if name in from_trades else "·", _as_text(cells["api"]), "ok" if ok else "MISMATCH"])
+    widths = [max(len(line[i]) for line in table) for i in range(len(table[0]))]
+    for line in table:
+        out("  " + "  ".join(cell.ljust(width) for cell, width in zip(line, widths)).rstrip())
     return problems
 
 

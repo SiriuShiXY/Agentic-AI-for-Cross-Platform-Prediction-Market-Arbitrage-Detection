@@ -1,0 +1,88 @@
+[
+  {
+    "venue": "kalshi",
+    "market_id": "KXDEMO-26DEC",
+    "event_id": "KXDEMO-26DEC",
+    "series_id": "KXDEMO",
+    "title": "DEMO: Will the demo event happen before 2027?",
+    "subtitle": "Before Jan 1, 2027",
+    "event_title": "Will the demo event happen?",
+    "rules_primary": "DEMO ONLY. Resolves Yes if the demo event happens.",
+    "rules_secondary": "",
+    "rules_text": "DEMO ONLY.",
+    "resolution_source": [
+      {
+        "name": "Demo source",
+        "url": "https://example.com/"
+      }
+    ],
+    "category": "Demo",
+    "tags": [
+      "Demo"
+    ],
+    "close_time_utc": "2027-01-01T15:00:00Z",
+    "expected_expiration_utc": "2027-01-01T15:00:00Z",
+    "can_close_early": true,
+    "status": "active",
+    "market_type": "binary",
+    "yes_bid": 0.38,
+    "yes_ask": 0.4,
+    "no_bid": 0.6,
+    "no_ask": 0.62,
+    "orderbook_yes": [
+      [
+        0.38,
+        150.0
+      ],
+      [
+        0.37,
+        250.0
+      ]
+    ],
+    "orderbook_no": [
+      [
+        0.6,
+        100.0
+      ],
+      [
+        0.59,
+        200.0
+      ],
+      [
+        0.57,
+        300.0
+      ]
+    ],
+    "asks_yes": [
+      [
+        0.4,
+        100.0
+      ],
+      [
+        0.41,
+        200.0
+      ],
+      [
+        0.43,
+        300.0
+      ]
+    ],
+    "asks_no": [
+      [
+        0.62,
+        150.0
+      ],
+      [
+        0.63,
+        250.0
+      ]
+    ],
+    "last_price": 0.4,
+    "volume": 50000.0,
+    "volume_24h": 1000.0,
+    "open_interest": 8000.0,
+    "fee_type": "quadratic",
+    "fee_multiplier": 1,
+    "fetched_at_utc": "2026-12-01T23:00:00+00:00"
+  }
+]

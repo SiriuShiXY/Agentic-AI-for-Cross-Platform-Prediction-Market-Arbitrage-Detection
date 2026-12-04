@@ -1,0 +1,24 @@
+{
+ "contracts": [
+  {
+   "id": "0xab240d7ccb3f17b741221725229b1812a9732b5bc6af8454adb274474128dc7a",
+   "claim": {
+    "kind": "deadline",
+    "event": "The DOJ reopens its criminal investigation of Jerome Powell, opens a new criminal investigation of Jerome Powell, or the United States federal government formally charges or announces a criminal indictment of Jerome Powell",
+    "by": "2026-05-15"
+   },
+   "quote": "Title: DOJ reopens Powell investigation by May 15?",
+   "note": null
+  },
+  {
+   "id": "0xeaf7739a409df6c318d72ae693c7d560e75bb446066a6477882d8270a83ccaf0",
+   "claim": {
+    "kind": "deadline",
+    "event": "The DOJ reopens its criminal investigation of Jerome Powell, opens a new criminal investigation of Jerome Powell, or the United States federal government formally charges or announces a criminal indictment of Jerome Powell",
+    "by": "2026-06-30"
+   },
+   "quote": "Title: DOJ reopens Powell investigation by June 30?",
+   "note": null
+  }
+ ]
+}

@@ -36,3 +36,12 @@ def verdict_id(pair: UUID, kalshi_rule_version: UUID, polymarket_rule_version: U
 
 def evaluation_id(run: UUID, pair: UUID, direction: str, method: str) -> UUID:
     return _derive("evaluation", run, pair, direction, method)
+
+
+def history_episode_id(pair: UUID, direction: str, started_at: object) -> UUID:
+    """Stable across refreshes: an estimated episode is identified by where and when it began."""
+    return _derive("history-episode", pair, direction, started_at)
+
+
+def topic_contract_id(topic: str, venue: str, external_id: str) -> UUID:
+    return _derive("topic-contract", topic, venue, external_id)

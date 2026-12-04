@@ -1,0 +1,209 @@
+{
+  "_recorded": {
+    "captured_at": "2026-12-01T16:14:07Z",
+    "source": "GET https://api.elections.kalshi.com/trade-api/v2/series/KXFEDDECISION and GET https://api.elections.kalshi.com/trade-api/v2/events?series_ticker=KXFEDDECISION&with_nested_markets=true",
+    "note": "Real responses, trimmed to the fields the adapter reads. Frozen for tests; not current prices."
+  },
+  "series": {
+    "ticker": "KXFEDDECISION",
+    "title": "Fed meeting",
+    "category": "Economics",
+    "fee_type": "quadratic_with_maker_fees",
+    "fee_multiplier": 1,
+    "contract_terms_url": "https://assets.kalshi.com/contract_terms/FEDDECISION.pdf",
+    "contract_url": "https://assets.kalshi.com/regulatory/product-certifications/FEDDECISION.pdf",
+    "settlement_sources": [
+      {
+        "name": "Federal Reserve",
+        "url": "https://www.federalreserve.gov"
+      }
+    ]
+  },
+  "event": {
+    "event_ticker": "KXFEDDECISION-27JAN",
+    "series_ticker": "KXFEDDECISION",
+    "title": "Fed decision in Jan 2027?",
+    "sub_title": "On Jan 27, 2027",
+    "category": "Economics",
+    "strike_date": "2027-01-27T19:00:00Z",
+    "mutually_exclusive": true,
+    "settlement_sources": [
+      {
+        "name": "Federal Reserve",
+        "url": "https://www.federalreserve.gov"
+      }
+    ],
+    "markets": [
+      {
+        "ticker": "KXFEDDECISION-27JAN-C26",
+        "event_ticker": "KXFEDDECISION-27JAN",
+        "market_type": "binary",
+        "title": "Will the Federal Reserve Cut rates by >25bps at their January 2027 meeting?",
+        "subtitle": "Cut >25bps",
+        "yes_sub_title": "Cut >25bps",
+        "no_sub_title": "Cut >25bps",
+        "status": "active",
+        "open_time": "2025-09-29T14:00:00Z",
+        "close_time": "2027-01-27T18:59:00Z",
+        "expected_expiration_time": "2027-01-27T19:05:00Z",
+        "latest_expiration_time": "2027-04-28T19:01:00Z",
+        "notional_value_dollars": "1.0000",
+        "price_level_structure": "linear_cent",
+        "price_ranges": [
+          {
+            "end": "1.0000",
+            "start": "0.0000",
+            "step": "0.0100"
+          }
+        ],
+        "rules_primary": "If the Federal Reserve does a Cut of   25bps on January 27, 2027, then the market resolves to Yes.",
+        "rules_secondary": "The outcomes are mutually exclusive: at most one can resolve to Yes. For example, a 50-basis-point hike resolves \u201cHike   25 bps\u201d to Yes and \u201cHike 25 bps\u201d to No.\n\nIf the scheduled FOMC meeting is canceled and does not occur on its scheduled date, \u201cFed maintains rate\u201d resolves to Yes and all other outcomes resolve to No.",
+        "custom_strike": {
+          "Cut": ">25"
+        },
+        "strike_type": "custom",
+        "can_close_early": true,
+        "yes_bid_dollars": "0.0100",
+        "yes_ask_dollars": "0.0200",
+        "no_bid_dollars": "0.9800",
+        "no_ask_dollars": "0.9900"
+      },
+      {
+        "ticker": "KXFEDDECISION-27JAN-C25",
+        "event_ticker": "KXFEDDECISION-27JAN",
+        "market_type": "binary",
+        "title": "Will the Federal Reserve Cut rates by 25bps at their January 2027 meeting?",
+        "subtitle": "Cut 25bps",
+        "yes_sub_title": "Cut 25bps",
+        "no_sub_title": "Cut 25bps",
+        "status": "active",
+        "open_time": "2025-09-29T14:00:00Z",
+        "close_time": "2027-01-27T18:59:00Z",
+        "expected_expiration_time": "2027-01-27T19:05:00Z",
+        "latest_expiration_time": "2027-04-28T19:01:00Z",
+        "notional_value_dollars": "1.0000",
+        "price_level_structure": "linear_cent",
+        "price_ranges": [
+          {
+            "end": "1.0000",
+            "start": "0.0000",
+            "step": "0.0100"
+          }
+        ],
+        "rules_primary": "If the Federal Reserve does a Cut of 25bps on January 27, 2027, then the market resolves to Yes.",
+        "rules_secondary": "The outcomes are mutually exclusive: at most one can resolve to Yes. For example, a 50-basis-point hike resolves \u201cHike   25 bps\u201d to Yes and \u201cHike 25 bps\u201d to No.\n\nIf the scheduled FOMC meeting is canceled and does not occur on its scheduled date, \u201cFed maintains rate\u201d resolves to Yes and all other outcomes resolve to No.",
+        "custom_strike": {
+          "Cut": "25"
+        },
+        "strike_type": "custom",
+        "can_close_early": true,
+        "yes_bid_dollars": "0.0200",
+        "yes_ask_dollars": "0.0300",
+        "no_bid_dollars": "0.9700",
+        "no_ask_dollars": "0.9800"
+      },
+      {
+        "ticker": "KXFEDDECISION-27JAN-H0",
+        "event_ticker": "KXFEDDECISION-27JAN",
+        "market_type": "binary",
+        "title": "Will the Federal Reserve Hike rates by 0bps at their January 2027 meeting?",
+        "subtitle": "Hike 0bps",
+        "yes_sub_title": "Fed maintains rate",
+        "no_sub_title": "Fed maintains rate",
+        "status": "active",
+        "open_time": "2025-09-29T14:00:00Z",
+        "close_time": "2027-01-27T18:59:00Z",
+        "expected_expiration_time": "2027-01-27T19:05:00Z",
+        "latest_expiration_time": "2027-04-28T19:01:00Z",
+        "notional_value_dollars": "1.0000",
+        "price_level_structure": "linear_cent",
+        "price_ranges": [
+          {
+            "end": "1.0000",
+            "start": "0.0000",
+            "step": "0.0100"
+          }
+        ],
+        "rules_primary": "If the Federal Reserve does a Hike of 0bps on January 27, 2027, then the market resolves to Yes.",
+        "rules_secondary": "The outcomes are mutually exclusive: at most one can resolve to Yes. For example, a 50-basis-point hike resolves \u201cHike   25 bps\u201d to Yes and \u201cHike 25 bps\u201d to No.\n\nIf the scheduled FOMC meeting is canceled and does not occur on its scheduled date, \u201cFed maintains rate\u201d resolves to Yes and all other outcomes resolve to No.",
+        "custom_strike": {
+          "Hike": "0"
+        },
+        "strike_type": "custom",
+        "can_close_early": true,
+        "yes_bid_dollars": "0.4200",
+        "yes_ask_dollars": "0.4300",
+        "no_bid_dollars": "0.5700",
+        "no_ask_dollars": "0.5800"
+      },
+      {
+        "ticker": "KXFEDDECISION-27JAN-H25",
+        "event_ticker": "KXFEDDECISION-27JAN",
+        "market_type": "binary",
+        "title": "Will the Federal Reserve Hike rates by 25bps at their January 2027 meeting?",
+        "subtitle": "Hike 25bps",
+        "yes_sub_title": "Hike 25bps",
+        "no_sub_title": "Hike 25bps",
+        "status": "active",
+        "open_time": "2025-09-29T14:00:00Z",
+        "close_time": "2027-01-27T18:59:00Z",
+        "expected_expiration_time": "2027-01-27T19:05:00Z",
+        "latest_expiration_time": "2027-04-28T19:01:00Z",
+        "notional_value_dollars": "1.0000",
+        "price_level_structure": "linear_cent",
+        "price_ranges": [
+          {
+            "end": "1.0000",
+            "start": "0.0000",
+            "step": "0.0100"
+          }
+        ],
+        "rules_primary": "If the Federal Reserve does a Hike of 25bps on January 27, 2027, then the market resolves to Yes.",
+        "rules_secondary": "The outcomes are mutually exclusive: at most one can resolve to Yes. For example, a 50-basis-point hike resolves \u201cHike   25 bps\u201d to Yes and \u201cHike 25 bps\u201d to No.\n\nIf the scheduled FOMC meeting is canceled and does not occur on its scheduled date, \u201cFed maintains rate\u201d resolves to Yes and all other outcomes resolve to No.",
+        "custom_strike": {
+          "Hike": "25"
+        },
+        "strike_type": "custom",
+        "can_close_early": true,
+        "yes_bid_dollars": "0.5400",
+        "yes_ask_dollars": "0.5500",
+        "no_bid_dollars": "0.4500",
+        "no_ask_dollars": "0.4600"
+      },
+      {
+        "ticker": "KXFEDDECISION-27JAN-H26",
+        "event_ticker": "KXFEDDECISION-27JAN",
+        "market_type": "binary",
+        "title": "Will the Federal Reserve Hike rates by >25bps at their January 2027 meeting?",
+        "subtitle": "Hike >25bps",
+        "yes_sub_title": "Hike >25bps",
+        "no_sub_title": "Hike >25bps",
+        "status": "active",
+        "open_time": "2025-09-29T14:00:00Z",
+        "close_time": "2027-01-27T18:59:00Z",
+        "expected_expiration_time": "2027-01-27T19:05:00Z",
+        "latest_expiration_time": "2027-04-28T19:01:00Z",
+        "notional_value_dollars": "1.0000",
+        "price_level_structure": "linear_cent",
+        "price_ranges": [
+          {
+            "end": "1.0000",
+            "start": "0.0000",
+            "step": "0.0100"
+          }
+        ],
+        "rules_primary": "If the Federal Reserve does a Hike of   25bps on January 27, 2027, then the market resolves to Yes.",
+        "rules_secondary": "The outcomes are mutually exclusive: at most one can resolve to Yes. For example, a 50-basis-point hike resolves \u201cHike   25 bps\u201d to Yes and \u201cHike 25 bps\u201d to No.\n\nIf the scheduled FOMC meeting is canceled and does not occur on its scheduled date, \u201cFed maintains rate\u201d resolves to Yes and all other outcomes resolve to No.",
+        "custom_strike": {
+          "Hike": ">25"
+        },
+        "strike_type": "custom",
+        "can_close_early": true,
+        "yes_bid_dollars": "0.0100",
+        "yes_ask_dollars": "0.0200",
+        "no_bid_dollars": "0.9800",
+        "no_ask_dollars": "0.9900"
+      }
+    ]
+  }
+}

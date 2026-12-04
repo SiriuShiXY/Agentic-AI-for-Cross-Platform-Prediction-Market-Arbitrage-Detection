@@ -1,0 +1,76 @@
+{
+ "contracts": [
+  {
+   "id": "KXFEDREFORM-27-DPLO",
+   "claim": {
+    "kind": "category",
+    "variable": "any Source Agency reports after 2026-05-05 10:00 ET and before 2027-01-01 that a Summary of Economic Projections omits individual participants’ federal-funds-rate projections",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "a Summary of Economic Projections omits individual participants’ federal-funds-rate projections",
+   "note": "The rules require qualifying Source Agency reporting after May 05 10:00 AM ET and before Jan 1, 2027; the clarification requires omission of the individual projections as a whole."
+  },
+  {
+   "id": "KXFEDREFORM-27-FGUI",
+   "claim": {
+    "kind": "category",
+    "variable": "any Source Agency reports after 2026-05-05 10:00 ET and before 2027-01-01 that a Federal Open Market Committee post-meeting statement contains no forward-looking guidance regarding the likely future path of the federal funds rate",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "a Federal Open Market Committee post-meeting statement contains no forward-looking guidance regarding the likely future path of the federal funds rate",
+   "note": "The rules require qualifying Source Agency reporting after May 05 10:00 AM ET and before Jan 1, 2027."
+  },
+  {
+   "id": "KXFEDREFORM-27-PRES",
+   "claim": {
+    "kind": "category",
+    "variable": "any Source Agency reports after 2026-05-05 10:00 ET and before 2027-01-01 that the Federal Reserve Chair does not hold a press conference following a regularly scheduled Federal Open Market Committee meeting",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "the Federal Reserve Chair does not hold a press conference following a regularly scheduled Federal Open Market Committee meeting",
+   "note": "The rules require qualifying Source Agency reporting after May 05 10:00 AM ET and before Jan 1, 2027."
+  },
+  {
+   "id": "KXFEDREFORM-27-REJE",
+   "claim": {
+    "kind": "category",
+    "variable": "any Source Agency reports after 2026-05-05 10:00 ET and before 2027-01-01 that the Board of Governors does not approve the reappointment of a Federal Reserve Bank president",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "the Board of Governors does not approve the reappointment of a Federal Reserve Bank president",
+   "note": "The rules require qualifying Source Agency reporting after May 05 10:00 AM ET and before Jan 1, 2027."
+  },
+  {
+   "id": "KXFEDREFORM-27-REMO",
+   "claim": {
+    "kind": "category",
+    "variable": "any Source Agency reports after 2026-05-05 10:00 ET and before 2027-01-01 that the Board of Governors removes a Federal Reserve Bank president from office",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "the Board of Governors removes a Federal Reserve Bank president from office",
+   "note": "The rules require qualifying Source Agency reporting after May 05 10:00 AM ET and before Jan 1, 2027."
+  },
+  {
+   "id": "KXFEDREFORM-27-TMEA",
+   "claim": {
+    "kind": "category",
+    "variable": "any Source Agency reports after 2026-05-05 10:00 ET and before 2027-01-01 that a Federal Open Market Committee post-meeting statement emphasizes trimmed-mean or median inflation measures",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "a Federal Open Market Committee post-meeting statement emphasizes trimmed-mean or median inflation measures",
+   "note": "The rules require qualifying Source Agency reporting after May 05 10:00 AM ET and before Jan 1, 2027."
+  }
+ ]
+}

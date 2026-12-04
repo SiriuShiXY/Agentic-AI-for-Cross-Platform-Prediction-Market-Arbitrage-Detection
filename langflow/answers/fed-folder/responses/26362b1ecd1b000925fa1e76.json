@@ -1,0 +1,46 @@
+{
+ "contracts": [
+  {
+   "id": "KXCREDITC-26JUL01-T3.75",
+   "claim": {
+    "kind": "numeric",
+    "variable": "SOFR first published value corresponding to the final U.S. business-day SOFR reference date for Q2 2026",
+    "values": {
+     "min": 3.75,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the first published SOFR value corresponding to the final U.S. business-day SOFR reference date for Q2 2026 is above 3.75%, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXCREDITC-26JUL01-T4.25",
+   "claim": {
+    "kind": "numeric",
+    "variable": "SOFR first published value corresponding to the final U.S. business-day SOFR reference date for Q2 2026",
+    "values": {
+     "min": 4.25,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the first published SOFR value corresponding to the final U.S. business-day SOFR reference date for Q2 2026 is above 4.25%, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXCREDITC-26JUL01-T5.00",
+   "claim": {
+    "kind": "numeric",
+    "variable": "SOFR first published value corresponding to the final U.S. business-day SOFR reference date for Q2 2026",
+    "values": {
+     "min": 5,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the first published SOFR value corresponding to the final U.S. business-day SOFR reference date for Q2 2026 is above 5.00%, then the market resolves to Yes.",
+   "note": null
+  }
+ ]
+}

@@ -1,0 +1,116 @@
+{
+ "contracts": [
+  {
+   "id": "KXDOTPLOT-26JUN-3.0",
+   "claim": {
+    "kind": "numeric",
+    "variable": "Fed median dot plot for 2026 at the Jun 17, 2026 meeting",
+    "values": {
+     "min": 3.0,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the median dot plot for 2026 is above 3.0% at the Fed's Jun 17, 2026 meeting, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXDOTPLOT-26JUN-3.1",
+   "claim": {
+    "kind": "numeric",
+    "variable": "Fed median dot plot for 2026 at the Jun 17, 2026 meeting",
+    "values": {
+     "min": 3.1,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the median dot plot for 2026 is above 3.1% at the Fed's Jun 17, 2026 meeting, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXDOTPLOT-26JUN-3.2",
+   "claim": {
+    "kind": "numeric",
+    "variable": "Fed median dot plot for 2026 at the Jun 17, 2026 meeting",
+    "values": {
+     "min": 3.2,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the median dot plot for 2026 is above 3.2% at the Fed's Jun 17, 2026 meeting, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXDOTPLOT-26JUN-3.3",
+   "claim": {
+    "kind": "numeric",
+    "variable": "Fed median dot plot for 2026 at the Jun 17, 2026 meeting",
+    "values": {
+     "min": 3.3,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the median dot plot for 2026 is above 3.3% at the Fed's Jun 17, 2026 meeting, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXDOTPLOT-26JUN-3.4",
+   "claim": {
+    "kind": "numeric",
+    "variable": "Fed median dot plot for 2026 at the Jun 17, 2026 meeting",
+    "values": {
+     "min": 3.4,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the median dot plot for 2026 is above 3.4% at the Fed's Jun 17, 2026 meeting, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXDOTPLOT-26JUN-3.5",
+   "claim": {
+    "kind": "numeric",
+    "variable": "Fed median dot plot for 2026 at the Jun 17, 2026 meeting",
+    "values": {
+     "min": 3.5,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the median dot plot for 2026 is above 3.5% at the Fed's Jun 17, 2026 meeting, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXDOTPLOT-26JUN-3.6",
+   "claim": {
+    "kind": "numeric",
+    "variable": "Fed median dot plot for 2026 at the Jun 17, 2026 meeting",
+    "values": {
+     "min": 3.6,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the median dot plot for 2026 is above 3.6% at the Fed's Jun 17, 2026 meeting, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXDOTPLOT-26JUN-3.7",
+   "claim": {
+    "kind": "numeric",
+    "variable": "Fed median dot plot for 2026 at the Jun 17, 2026 meeting",
+    "values": {
+     "min": 3.7,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the median dot plot for 2026 is above 3.7% at the Fed's Jun 17, 2026 meeting, then the market resolves to Yes.",
+   "note": null
+  }
+ ]
+}

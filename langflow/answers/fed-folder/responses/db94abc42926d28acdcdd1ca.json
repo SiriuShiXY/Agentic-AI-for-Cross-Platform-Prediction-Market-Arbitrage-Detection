@@ -1,0 +1,116 @@
+{
+ "contracts": [
+  {
+   "id": "0x06666ece9c22b1b22e19462794328d3846de26e7ca9d9f824eedb1fc9cb6b1a5",
+   "claim": {
+    "kind": "numeric",
+    "variable": "maximum daily U.S. Treasury 10-year yield reported by the Department of the Treasury from 2025-11-11 through 2026-12-31",
+    "values": {
+     "min": 4.8,
+     "min_inclusive": true
+    },
+    "integer": false
+   },
+   "quote": "Will the 10-year Treasury yield hit 4.8% before 2027?",
+   "note": null
+  },
+  {
+   "id": "0x0e159c0d672526d1d65f524b1c512185924aac8f781b6c68549c2a17dec953e0",
+   "claim": {
+    "kind": "numeric",
+    "variable": "maximum daily U.S. Treasury 10-year yield reported by the Department of the Treasury from 2025-11-11 through 2026-12-31",
+    "values": {
+     "min": 5.0,
+     "min_inclusive": true
+    },
+    "integer": false
+   },
+   "quote": "Will the 10-year Treasury yield hit 5.0% before 2027?",
+   "note": null
+  },
+  {
+   "id": "0x1f10b1f557ab254487c22a6b7cd4b4a3b14e561c0017bc6fc58bb81f306ad558",
+   "claim": {
+    "kind": "numeric",
+    "variable": "maximum daily U.S. Treasury 10-year yield reported by the Department of the Treasury from 2025-11-11 through 2026-12-31",
+    "values": {
+     "min": 5.5,
+     "min_inclusive": true
+    },
+    "integer": false
+   },
+   "quote": "Will the 10-year Treasury yield hit 5.5% before 2027?",
+   "note": null
+  },
+  {
+   "id": "0x29ab857c87a22182c1ebb51c80f4ad5110c11676f78fac95af1942bceccbfed1",
+   "claim": {
+    "kind": "numeric",
+    "variable": "maximum daily U.S. Treasury 10-year yield reported by the Department of the Treasury from 2025-11-11 through 2026-12-31",
+    "values": {
+     "min": 5.2,
+     "min_inclusive": true
+    },
+    "integer": false
+   },
+   "quote": "Will the 10-year Treasury yield hit 5.2% before 2027?",
+   "note": null
+  },
+  {
+   "id": "0x443e8c0d2a031fd499f0385b2ea73294fd95bad0cda220b05f6bfb20275b57e9",
+   "claim": {
+    "kind": "numeric",
+    "variable": "maximum daily U.S. Treasury 10-year yield reported by the Department of the Treasury from 2025-11-11 through 2026-12-31",
+    "values": {
+     "min": 4.5,
+     "min_inclusive": true
+    },
+    "integer": false
+   },
+   "quote": "Will the 10-year Treasury yield hit 4.5% before 2027?",
+   "note": null
+  },
+  {
+   "id": "0x48480ff60b7cff52809bd2a60cf87879f474f9eb3036647e35e0c2362dfb74e7",
+   "claim": {
+    "kind": "numeric",
+    "variable": "maximum daily U.S. Treasury 10-year yield reported by the Department of the Treasury from 2025-11-11 through 2026-12-31",
+    "values": {
+     "min": 5.7,
+     "min_inclusive": true
+    },
+    "integer": false
+   },
+   "quote": "Will the 10-year Treasury yield hit 5.7% before 2027?",
+   "note": null
+  },
+  {
+   "id": "0x9d98999001bd1128b5ed4a4d7e1b1db0a11ace2926fb64f5ae5e21bef6b7e6b4",
+   "claim": {
+    "kind": "numeric",
+    "variable": "maximum daily U.S. Treasury 10-year yield reported by the Department of the Treasury from 2025-11-11 through 2026-12-31",
+    "values": {
+     "min": 4.6,
+     "min_inclusive": true
+    },
+    "integer": false
+   },
+   "quote": "Will the 10-year Treasury yield hit 4.6% before 2027?",
+   "note": null
+  },
+  {
+   "id": "0xb969b9e6e74080c23b5c707826db02ecf4325beddc8b6f3f4c1fb8e569ab4e18",
+   "claim": {
+    "kind": "numeric",
+    "variable": "maximum daily U.S. Treasury 10-year yield reported by the Department of the Treasury from 2025-11-11 through 2026-12-31",
+    "values": {
+     "min": 6.0,
+     "min_inclusive": true
+    },
+    "integer": false
+   },
+   "quote": "Will the 10-year Treasury yield hit 6.0% before 2027?",
+   "note": null
+  }
+ ]
+}

@@ -1,0 +1,160 @@
+{
+ "contracts": [
+  {
+   "id": "KXFEDDISSENT-26JUN-ANNA",
+   "claim": {
+    "kind": "category",
+    "variable": "whether Anna Paulson formally dissented at the June 2026 FOMC meeting",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "If Anna Paulson formally dissented at the June 2026 FOMC meeting, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXFEDDISSENT-26JUN-BETH",
+   "claim": {
+    "kind": "category",
+    "variable": "whether Beth Hammack formally dissented at the June 2026 FOMC meeting",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "If Beth Hammack formally dissented at the June 2026 FOMC meeting, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXFEDDISSENT-26JUN-CHRI",
+   "claim": {
+    "kind": "category",
+    "variable": "whether Christopher Waller formally dissented at the June 2026 FOMC meeting",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "If Christopher Waller formally dissented at the June 2026 FOMC meeting, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXFEDDISSENT-26JUN-JERO",
+   "claim": {
+    "kind": "category",
+    "variable": "whether Jerome Powell formally dissented at the June 2026 FOMC meeting",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "If Jerome Powell formally dissented at the June 2026 FOMC meeting, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXFEDDISSENT-26JUN-JOHN",
+   "claim": {
+    "kind": "category",
+    "variable": "whether John Williams formally dissented at the June 2026 FOMC meeting",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "If John Williams formally dissented at the June 2026 FOMC meeting, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXFEDDISSENT-26JUN-KEVI",
+   "claim": {
+    "kind": "category",
+    "variable": "whether Kevin Warsh formally dissented at the June 2026 FOMC meeting",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "If Kevin Warsh formally dissented at the June 2026 FOMC meeting, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXFEDDISSENT-26JUN-LISA",
+   "claim": {
+    "kind": "category",
+    "variable": "whether Lisa Cook formally dissented at the June 2026 FOMC meeting",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "If Lisa Cook formally dissented at the June 2026 FOMC meeting, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXFEDDISSENT-26JUN-LORI",
+   "claim": {
+    "kind": "category",
+    "variable": "whether Lorie Logan formally dissented at the June 2026 FOMC meeting",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "If Lorie Logan formally dissented at the June 2026 FOMC meeting, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXFEDDISSENT-26JUN-MBAR",
+   "claim": {
+    "kind": "category",
+    "variable": "whether Michael Barr formally dissented at the June 2026 FOMC meeting",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "If Michael Barr formally dissented at the June 2026 FOMC meeting, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXFEDDISSENT-26JUN-MICH",
+   "claim": {
+    "kind": "category",
+    "variable": "whether Michelle Bowman formally dissented at the June 2026 FOMC meeting",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "If Michelle Bowman formally dissented at the June 2026 FOMC meeting, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXFEDDISSENT-26JUN-NEEL",
+   "claim": {
+    "kind": "category",
+    "variable": "whether Neel Kashkari formally dissented at the June 2026 FOMC meeting",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "If Neel Kashkari formally dissented at the June 2026 FOMC meeting, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXFEDDISSENT-26JUN-PHIL",
+   "claim": {
+    "kind": "category",
+    "variable": "whether Philip Jefferson formally dissented at the June 2026 FOMC meeting",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "If Philip Jefferson formally dissented at the June 2026 FOMC meeting, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXFEDDISSENT-26JUN-STEP",
+   "claim": {
+    "kind": "category",
+    "variable": "whether Stephen Miran formally dissented at the June 2026 FOMC meeting",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "If Stephen Miran formally dissented at the June 2026 FOMC meeting, then the market resolves to Yes.",
+   "note": null
+  }
+ ]
+}

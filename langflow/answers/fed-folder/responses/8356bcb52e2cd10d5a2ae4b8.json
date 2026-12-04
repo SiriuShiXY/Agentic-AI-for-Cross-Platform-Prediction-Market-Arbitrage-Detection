@@ -1,0 +1,16 @@
+{
+ "contracts": [
+  {
+   "id": "KXFEDMEET-27-JAN01",
+   "claim": {
+    "kind": "category",
+    "variable": "the Federal Open Market Committee has an unscheduled meeting after 2026-01-01 and before 2027-01-01",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "If the Federal Open market Committee has an unscheduled meeting after Issuance and before Jan 1, 2027, then the market resolves to Yes.",
+   "note": "\"Issuance\" is taken as the listed date, 2026-01-01."
+  }
+ ]
+}

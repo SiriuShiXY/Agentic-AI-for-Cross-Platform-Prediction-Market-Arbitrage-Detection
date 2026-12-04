@@ -1,0 +1,266 @@
+{
+  "note": "Download list for scripts/pmxt/pmxt_fed.py: the Fed-decision markets listed on both venues inside pmxt's Kalshi window (2026-05-14 to 2026-06-11). It only selects what to fetch; it is not an approval of any pair. Polymarket ids, tokens and fee settings, and Kalshi's series fee settings, were read from gamma-api.polymarket.com on 2026-12-02 (events fed-decision-in-june-825, fed-decision-in-july-181, fed-decision-in-september-762).",
+  "kalshi_ticker_prefix": "KXFEDDECISION-",
+  "pairs": [
+    {
+      "meeting": "2026-06-17",
+      "outcome": "cut more than 25 bp",
+      "kalshi_ticker": "KXFEDDECISION-26JUN-C26",
+      "polymarket_outcome": "50+ bps decrease",
+      "polymarket_condition_id": "0x4e4a7df876b0c04f0b8b29b9073eddfbaf5c787192da825ae7ca1031bc8cfd15",
+      "polymarket_yes_token": "110884561568299698460551977852169332756450294345019257864587852438060900499251",
+      "polymarket_no_token": "43657246144121396803720838555832481461017693669899677632500878505194847879265",
+      "polymarket_fees_enabled": true,
+      "polymarket_fee_schedule": {
+        "exponent": 1,
+        "rate": 0.01,
+        "takerOnly": true,
+        "rebateRate": 0.25
+      },
+      "polymarket_min_order": "5"
+    },
+    {
+      "meeting": "2026-06-17",
+      "outcome": "cut 25 bp",
+      "kalshi_ticker": "KXFEDDECISION-26JUN-C25",
+      "polymarket_outcome": "25 bps decrease",
+      "polymarket_condition_id": "0xdde06286a7b9464d344f410ab0b3d2ebc6469904e72c27fd982f65fdbf78768d",
+      "polymarket_yes_token": "65193234666628291664907888364936366210889305490897648116746073820519263548476",
+      "polymarket_no_token": "28290293140018107764072370767749010110409017615323596573647425138985988593200",
+      "polymarket_fees_enabled": true,
+      "polymarket_fee_schedule": {
+        "exponent": 1,
+        "rate": 0.01,
+        "takerOnly": true,
+        "rebateRate": 0.25
+      },
+      "polymarket_min_order": "5"
+    },
+    {
+      "meeting": "2026-06-17",
+      "outcome": "hold",
+      "kalshi_ticker": "KXFEDDECISION-26JUN-H0",
+      "polymarket_outcome": "No change",
+      "polymarket_condition_id": "0xde04b189b3f19eaccda02529a3ea67abfc46bff5c0c8fc42d8a2d0ed7b8f0d41",
+      "polymarket_yes_token": "30767812841387255642892182147223249245545002662653079696958384408588201824258",
+      "polymarket_no_token": "40302938956091099752849867077837976978448552504757012372843872340644441002059",
+      "polymarket_fees_enabled": true,
+      "polymarket_fee_schedule": {
+        "exponent": 1,
+        "rate": 0.01,
+        "takerOnly": true,
+        "rebateRate": 0.25
+      },
+      "polymarket_min_order": "5"
+    },
+    {
+      "meeting": "2026-06-17",
+      "outcome": "hike 25 bp",
+      "kalshi_ticker": "KXFEDDECISION-26JUN-H25",
+      "polymarket_outcome": "25 bps increase",
+      "polymarket_condition_id": "0xa7cb4135c6d9c36da0e343874dd5b455de739c6d1b9f9f5583dd9320aacf5db2",
+      "polymarket_yes_token": "54688507565884542490190759171719899637342914252863057837926715255559077706253",
+      "polymarket_no_token": "11860607772349332991076953711276491732463246158502547301609855788223626456599",
+      "polymarket_fees_enabled": true,
+      "polymarket_fee_schedule": {
+        "exponent": 1,
+        "rate": 0.01,
+        "takerOnly": true,
+        "rebateRate": 0.25
+      },
+      "polymarket_min_order": "5"
+    },
+    {
+      "meeting": "2026-06-17",
+      "outcome": "hike more than 25 bp",
+      "kalshi_ticker": "KXFEDDECISION-26JUN-H26",
+      "polymarket_outcome": "50+ bps increase",
+      "polymarket_condition_id": "0xb01e70a56199a6d5467f47a2b94e75e7c7218c128c8d0b8beb6dafed2f0d15c2",
+      "polymarket_yes_token": "11019686559003253359318459636510036787281809199165975947920974072245914352862",
+      "polymarket_no_token": "58879299945592013948525261328444396601397408171613924748929269227017026499887",
+      "polymarket_fees_enabled": true,
+      "polymarket_fee_schedule": {
+        "exponent": 1,
+        "rate": 0.01,
+        "takerOnly": true,
+        "rebateRate": 0.25
+      },
+      "polymarket_min_order": "5"
+    },
+    {
+      "meeting": "2026-07-29",
+      "outcome": "cut more than 25 bp",
+      "kalshi_ticker": "KXFEDDECISION-26JUL-C26",
+      "polymarket_outcome": "50+ bps decrease",
+      "polymarket_condition_id": "0x3d675f1c88099a57c12abca632cf926be1bf430125168321de06234e9930fe1a",
+      "polymarket_yes_token": "34352156398446436078106018571351437965469399998092625112032289774684767742814",
+      "polymarket_no_token": "81718924566344342339932153243056822500865643754622838691875214933560980686588",
+      "polymarket_fees_enabled": true,
+      "polymarket_fee_schedule": {
+        "exponent": 1,
+        "rate": 0.01,
+        "takerOnly": true,
+        "rebateRate": 0.25
+      },
+      "polymarket_min_order": "5"
+    },
+    {
+      "meeting": "2026-07-29",
+      "outcome": "cut 25 bp",
+      "kalshi_ticker": "KXFEDDECISION-26JUL-C25",
+      "polymarket_outcome": "25 bps decrease",
+      "polymarket_condition_id": "0x4ede078cae84a5877ac32d7fb48811e5c23549a1904b7df06ff7935c6d79d831",
+      "polymarket_yes_token": "107111506004559425167535337910569809007100298896139468418632748246491535011700",
+      "polymarket_no_token": "90713175285238837229141362456380660699457701142142655731293716395090014512187",
+      "polymarket_fees_enabled": true,
+      "polymarket_fee_schedule": {
+        "exponent": 1,
+        "rate": 0.01,
+        "takerOnly": true,
+        "rebateRate": 0.25
+      },
+      "polymarket_min_order": "5"
+    },
+    {
+      "meeting": "2026-07-29",
+      "outcome": "hold",
+      "kalshi_ticker": "KXFEDDECISION-26JUL-H0",
+      "polymarket_outcome": "No change",
+      "polymarket_condition_id": "0x8bf1c1536ecb1c08fe13c6b71e8ab1f58bf3461c4cb79f5f1679f869a06aef86",
+      "polymarket_yes_token": "111604417349377875799825956621596386269673370070912696668140891647145772186047",
+      "polymarket_no_token": "36015050921127306245266044699797268780268172446856063291868548314968920497494",
+      "polymarket_fees_enabled": true,
+      "polymarket_fee_schedule": {
+        "exponent": 1,
+        "rate": 0.01,
+        "takerOnly": true,
+        "rebateRate": 0.25
+      },
+      "polymarket_min_order": "5"
+    },
+    {
+      "meeting": "2026-07-29",
+      "outcome": "hike 25 bp",
+      "kalshi_ticker": "KXFEDDECISION-26JUL-H25",
+      "polymarket_outcome": "25 bps increase",
+      "polymarket_condition_id": "0xb5c0abeecb5502e6e8d83155c27819174d8317af3c425c3afc5a8c45257a3793",
+      "polymarket_yes_token": "10547381015916960267379463101229159185405356924982461726471550099674011526491",
+      "polymarket_no_token": "102979714187432523726496609637889951679226430871494531752837414533106422105296",
+      "polymarket_fees_enabled": true,
+      "polymarket_fee_schedule": {
+        "exponent": 1,
+        "rate": 0.01,
+        "takerOnly": true,
+        "rebateRate": 0.25
+      },
+      "polymarket_min_order": "5"
+    },
+    {
+      "meeting": "2026-07-29",
+      "outcome": "hike more than 25 bp",
+      "kalshi_ticker": "KXFEDDECISION-26JUL-H26",
+      "polymarket_outcome": "50+ bps increase",
+      "polymarket_condition_id": "0x2a28cc33492516116690a20d290f9922acbe0ed367ff52a6082154474c7f2971",
+      "polymarket_yes_token": "55547507942649396203839937021705347989082320770224485499197798791654376614809",
+      "polymarket_no_token": "82752177927542167404038816431416174971863195141383694610771473564093425601859",
+      "polymarket_fees_enabled": true,
+      "polymarket_fee_schedule": {
+        "exponent": 1,
+        "rate": 0.01,
+        "takerOnly": true,
+        "rebateRate": 0.25
+      },
+      "polymarket_min_order": "5"
+    },
+    {
+      "meeting": "2026-09-16",
+      "outcome": "cut more than 25 bp",
+      "kalshi_ticker": "KXFEDDECISION-26SEP-C26",
+      "polymarket_outcome": "50+ bps decrease",
+      "polymarket_condition_id": "0x5e464d85eb49f22d876f3ed6168a7db5e2288e9ae1eb91effd2758e994676f86",
+      "polymarket_yes_token": "97186030785608128217926542396950266594898339988989015155120280107165449433603",
+      "polymarket_no_token": "81470465080656150088482886298356783621062802919110096763062861781139262816347",
+      "polymarket_fees_enabled": true,
+      "polymarket_fee_schedule": {
+        "exponent": 1,
+        "rate": 0.01,
+        "takerOnly": true,
+        "rebateRate": 0.25
+      },
+      "polymarket_min_order": "5"
+    },
+    {
+      "meeting": "2026-09-16",
+      "outcome": "cut 25 bp",
+      "kalshi_ticker": "KXFEDDECISION-26SEP-C25",
+      "polymarket_outcome": "25 bps decrease",
+      "polymarket_condition_id": "0xac02cbb049e46d6a3627c0fdf52fa554982a9025d45968207b362acb6ca4b830",
+      "polymarket_yes_token": "57748138085022719760345772310040703848567377822400132842014290209986511882046",
+      "polymarket_no_token": "28239418772633645184924651434956000849078365566842629564562475378531350731731",
+      "polymarket_fees_enabled": true,
+      "polymarket_fee_schedule": {
+        "exponent": 1,
+        "rate": 0.01,
+        "takerOnly": true,
+        "rebateRate": 0.25
+      },
+      "polymarket_min_order": "5"
+    },
+    {
+      "meeting": "2026-09-16",
+      "outcome": "hold",
+      "kalshi_ticker": "KXFEDDECISION-26SEP-H0",
+      "polymarket_outcome": "No change",
+      "polymarket_condition_id": "0xa3b36b2d6104d34af4e6c6215fc818e43352e78a748fbfb0b85e3a35f71dec9a",
+      "polymarket_yes_token": "5615282760875985231868508008056959876238536896643315063916840237042205273721",
+      "polymarket_no_token": "97050921740416192996389806693742575608111328819185493163189880975611314813724",
+      "polymarket_fees_enabled": true,
+      "polymarket_fee_schedule": {
+        "exponent": 1,
+        "rate": 0.01,
+        "takerOnly": true,
+        "rebateRate": 0.25
+      },
+      "polymarket_min_order": "5"
+    },
+    {
+      "meeting": "2026-09-16",
+      "outcome": "hike 25 bp",
+      "kalshi_ticker": "KXFEDDECISION-26SEP-H25",
+      "polymarket_outcome": "25 bps increase",
+      "polymarket_condition_id": "0x876506d8b2bd7a0d3fa4fe18c024eee6e1dd81ee24c26795dadd6cfe4a7b5d0d",
+      "polymarket_yes_token": "63842529068710005716169325380315470359047749786610778647370693404952498013178",
+      "polymarket_no_token": "2881957189963819690709899387312951271986076905757701114514025622922000576600",
+      "polymarket_fees_enabled": true,
+      "polymarket_fee_schedule": {
+        "exponent": 1,
+        "rate": 0.01,
+        "takerOnly": true,
+        "rebateRate": 0.25
+      },
+      "polymarket_min_order": "5"
+    },
+    {
+      "meeting": "2026-09-16",
+      "outcome": "hike more than 25 bp",
+      "kalshi_ticker": "KXFEDDECISION-26SEP-H26",
+      "polymarket_outcome": "50+ bps increase",
+      "polymarket_condition_id": "0x2e4b58fc18dbffd74d5275d89fb076943f21992763c45dcadd81391b83bde13c",
+      "polymarket_yes_token": "88912926533493988427719291698947688154042720958310632316541141466409683822293",
+      "polymarket_no_token": "74195220586129237349258803179082634542284503538320000637909015632982564961602",
+      "polymarket_fees_enabled": true,
+      "polymarket_fee_schedule": {
+        "exponent": 1,
+        "rate": 0.01,
+        "takerOnly": true,
+        "rebateRate": 0.25
+      },
+      "polymarket_min_order": "5"
+    }
+  ],
+  "kalshi_series": {
+    "ticker": "KXFEDDECISION",
+    "fee_type": "quadratic_with_maker_fees",
+    "fee_multiplier": 1
+  }
+}

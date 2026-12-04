@@ -44,8 +44,10 @@ from arbscan.db.models import (
     MarketRow,
     MarketRuleVersionRow,
     MatchVerdictRow,
+    RunSnapshotRow,
     ScanRunRow,
 )
+from arbscan.store import book_content_hash
 from arbscan.pricing import evaluate_pair
 
 
@@ -210,9 +212,10 @@ def seed_fixture(session: Session, path: Path) -> SeedReport:
         input_revision=loaded.input_revision,
     )
 
-    def add(row_type: type, values: dict, **conflict: object) -> None:
+    def add(row_type: type, values: dict, returning: object = None, **conflict: object) -> None:
         # RETURNING yields a row only when the insert happened, which is how additions are counted.
-        statement = insert(row_type).values(**values).on_conflict_do_nothing(**conflict).returning(row_type.id)
+        column = returning if returning is not None else row_type.id
+        statement = insert(row_type).values(**values).on_conflict_do_nothing(**conflict).returning(column)
         added = len(session.execute(statement).all())
         table = row_type.__tablename__
         report.inserted[table] = report.inserted.get(table, 0) + added
@@ -234,8 +237,11 @@ def seed_fixture(session: Session, path: Path) -> SeedReport:
                 expected_payout_at=market.expected_payout_at,
                 outcome_tokens={outcome.value: token for outcome, token in market.outcome_tokens.items()},
                 event_ref=market.event_ref,
+                event_title=market.event_title,
+                outcome_label=market.outcome_label,
                 quote_currency=market.quote_currency,
                 payout_per_contract=market.payout_per_contract,
+                fee_schedule=market.fee_schedule.model_dump(mode="json") if market.fee_schedule is not None else None,
                 data_origin=market.data_origin.value,
                 raw_payload=market.raw_payload,
             ),
@@ -308,7 +314,7 @@ def seed_fixture(session: Session, path: Path) -> SeedReport:
                 decided_at=verdict.decided_at,
                 notes=verdict.notes,
             ),
-            constraint="uq_match_verdicts_cache_key",
+            index_elements=["id"],
         )
 
     existing_run = session.get(ScanRunRow, fixture.run.run_id)
@@ -353,8 +359,16 @@ def seed_fixture(session: Session, path: Path) -> SeedReport:
                 quote_currency=snapshot.quote_currency,
                 data_origin=snapshot.data_origin.value,
                 raw_payload=snapshot.raw_payload,
+                content_hash=book_content_hash(snapshot),
             ),
             index_elements=["id"],
+        )
+        # The run's input list: it priced exactly these snapshots.
+        add(
+            RunSnapshotRow,
+            dict(run_id=fixture.run.run_id, snapshot_id=snapshot.snapshot_id, observed_at=snapshot.captured_at),
+            returning=RunSnapshotRow.snapshot_id,
+            index_elements=["run_id", "snapshot_id"],
         )
 
     return report
