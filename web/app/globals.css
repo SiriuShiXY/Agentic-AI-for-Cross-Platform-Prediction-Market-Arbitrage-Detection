@@ -2045,3 +2045,211 @@ details[open] > summary {
     animation: none !important;
   }
 }
+
+/* ---------------------------------------------------------------------------------------------
+   The "Daily update" bar: what the Verifier's latest daily run found changed. Amber edge always;
+   red when a watchlist contract's rule text changed.
+   --------------------------------------------------------------------------------------------- */
+
+.daily {
+  background: var(--accent-bg);
+  border-bottom: 1px solid var(--accent-ring);
+  border-left: 3px solid var(--accent);
+}
+
+.daily--alert {
+  background: var(--bad-bg);
+  border-bottom-color: var(--bad);
+  border-left-color: var(--bad);
+}
+
+.daily summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.daily summary::-webkit-details-marker {
+  display: none;
+}
+
+.daily__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 8px 0;
+  font-size: 12.5px;
+}
+
+.daily__tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #000;
+  background: var(--accent);
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+}
+
+.daily--alert .daily__tag {
+  background: var(--bad);
+}
+
+.daily__item {
+  font-family: var(--mono);
+  color: var(--text);
+}
+
+.daily__item--good {
+  color: var(--good);
+}
+
+.daily__item--warn {
+  color: var(--warn);
+}
+
+.daily__item--bad {
+  color: var(--bad);
+  font-weight: 700;
+}
+
+.daily__muted {
+  color: var(--muted);
+}
+
+.daily__more {
+  margin-left: auto;
+  color: var(--accent);
+  font-family: var(--mono);
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.daily__more::after {
+  content: " ▾";
+}
+
+.daily details[open] .daily__more::after {
+  content: " ▴";
+}
+
+.daily__body {
+  padding: 4px 0 14px;
+  font-size: 13px;
+}
+
+.daily__headline {
+  color: var(--text);
+}
+
+.daily__h {
+  margin: 14px 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.daily__list,
+.daily__findings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.daily__change {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+}
+
+.daily__change-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  font-size: 12px;
+}
+
+.daily__venue {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: var(--radius-xs);
+}
+
+.daily__venue--kalshi {
+  color: var(--kalshi);
+  background: var(--kalshi-bg);
+}
+
+.daily__venue--polymarket {
+  color: var(--polymarket);
+  background: var(--polymarket-bg);
+}
+
+.daily__flag {
+  color: var(--bad);
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.daily__link {
+  margin-left: auto;
+  color: var(--link);
+}
+
+.daily__pair {
+  margin: 4px 0;
+  color: var(--text);
+}
+
+.daily__label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--faint);
+}
+
+.daily__texts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.daily__text {
+  margin: 2px 0 0;
+  white-space: pre-wrap;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.daily__gone {
+  color: var(--bad);
+  background: var(--bad-bg);
+}
+
+.daily__new {
+  color: var(--good);
+  background: var(--good-bg);
+  text-decoration: none;
+}
+
+.desk__scope {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid var(--accent-ring);
+  padding: 1px 6px;
+  border-radius: var(--radius-xs);
+}

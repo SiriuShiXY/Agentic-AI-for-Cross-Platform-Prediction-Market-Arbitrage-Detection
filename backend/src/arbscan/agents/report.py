@@ -62,7 +62,7 @@ class SourceState(StrEnum):
 
 class Finding(Model):
     severity: Severity
-    area: Literal["FEES", "CONTRACTS", "SOURCES", "AGENT"]
+    area: Literal["FEES", "CONTRACTS", "RULES", "SOURCES", "AGENT"]
     venue: Venue | None = None
     title: str
     detail: str | None = None
@@ -133,6 +133,8 @@ class ContractBrief(Model):
     close_at: datetime | None = None
     url: str | None = None
     paired: bool = False  # already part of a candidate pair in the scanner
+    rules_before: str | None = None  # for a changed rule text: what it said before, and now (capped)
+    rules_after: str | None = None
 
 
 class ListingReport(Model):
@@ -195,6 +197,32 @@ class LlmReview(Model):
     covered: dict[str, str] = Field(default_factory=dict)  # source key -> content hash it read
 
 
+class RuleChange(Model):
+    """A watchlist contract whose rule text is not what it was at the previous Verifier run."""
+
+    pair_id: str
+    pair: str  # the pair in words
+    venue: Venue
+    external_id: str
+    title: str
+    captured_at: datetime
+    before: str | None = None  # None: the first rule text stored for it
+    after: str
+    review_status: str  # where the pair stands now; a changed text puts an approved pair back to PENDING
+    was_approved: bool = False  # approved under the text before
+
+
+class WatchlistRules(Model):
+    """The Verifier's daily reading of every watchlist contract's rules, straight from its venue."""
+
+    since: datetime | None = None  # changes are counted from here: the previous run, or a day back
+    pairs: int = 0
+    markets: int = 0
+    read: int = 0
+    errors: list[str] = Field(default_factory=list)
+    changes: list[RuleChange] = Field(default_factory=list)
+
+
 class VerifierReport(Model):
     version: str = REPORT_VERSION
     topic: str
@@ -209,6 +237,7 @@ class VerifierReport(Model):
     anchors: list[AnchorCheck] = Field(default_factory=list)
     fee_models: list[FeeModel] = Field(default_factory=list)
     listings: list[ListingReport] = Field(default_factory=list)
+    watchlist_rules: WatchlistRules | None = None
     handoff: Handoff = Field(default_factory=Handoff)
     llm: LlmReview = Field(default_factory=lambda: LlmReview(state="NOT_CONFIGURED"))
     errors: list[str] = Field(default_factory=list)

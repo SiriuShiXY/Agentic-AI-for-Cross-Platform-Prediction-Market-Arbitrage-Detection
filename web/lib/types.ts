@@ -464,3 +464,44 @@ export interface DeskJob {
   tokens: number | null;
   model: string | null;
 }
+
+/** A watchlist contract whose rule text changed since the Verifier's previous run (GET /api/agents/daily). */
+export interface RuleChange {
+  pair_id: string;
+  pair: string;
+  venue: "KALSHI" | "POLYMARKET";
+  external_id: string;
+  title: string;
+  captured_at: string;
+  before: string | null;
+  after: string;
+  review_status: string;
+  was_approved: boolean;
+}
+
+/** A contract of the topic whose rule text changed, as the Verifier's listing found it. */
+export interface TopicRuleChange {
+  venue: "KALSHI" | "POLYMARKET";
+  external_id: string;
+  title: string;
+  event_title: string | null;
+  url: string | null;
+  paired: boolean;
+  rules_before: string | null;
+  rules_after: string | null;
+}
+
+/** What the Verifier's latest daily run found changed: the "Daily update" bar. */
+export interface DailyUpdate {
+  run: { id: string; status: string; started_at: string; finished_at: string | null; headline: string | null } | null;
+  interval_hours: number;
+  next_due?: string | null;
+  baseline?: boolean;
+  watchlist?: { since: string | null; pairs: number; markets: number; read: number; errors: string[]; changes: RuleChange[] } | null;
+  topic_rules_changed?: number;
+  topic_rule_changes?: TopicRuleChange[];
+  new_contracts?: number;
+  gone_contracts?: number;
+  fee_sources_changed?: string[];
+  review?: Array<{ severity: string; area: string; title: string; detail: string | null }>;
+}

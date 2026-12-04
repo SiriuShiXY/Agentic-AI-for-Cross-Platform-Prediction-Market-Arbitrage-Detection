@@ -31,7 +31,7 @@ from sqlalchemy.orm import Session
 
 from arbscan import ids
 from arbscan.agents import fee_sources as fs
-from arbscan.agents import listing
+from arbscan.agents import listing, watch_rules
 from arbscan.agents.report import (
     AgentStatus,
     AnchorCheck,
@@ -60,6 +60,7 @@ from arbscan.venues.http import JsonHttp, VenueError
 AGENT = "VERIFIER"
 NEW_LISTED = 40  # new contracts named in a report, per venue; the count is always complete
 RULES_FOR_REVIEW = 700  # characters of a new contract's rules shown to the reviewing model
+RULES_SHOWN = 4000  # characters of a changed rule text kept in the report, before and after
 CONTRACTS_FOR_REVIEW = 60
 _LOCK_KEY = 0x56455249  # "VERI": one Verifier run at a time
 _SCHEDULED = ("kalshi.api.series-fee-changes", "kalshi.api.event-fee-overrides")  # reported entry by entry, see _scheduled_findings
@@ -370,6 +371,7 @@ def _apply_listing(
         outcome.queued[reason.value] = outcome.queued.get(reason.value, 0) + 1
 
     rules_changed: list[listing.Listed] = []
+    rules_before: dict[str, str] = {}
     for contract in read.contracts:
         is_paired = (venue.value, contract.external_id) in paired
         report.by_family[contract.family or "other"] = report.by_family.get(contract.family or "other", 0) + 1
@@ -393,6 +395,7 @@ def _apply_listing(
             if not is_paired:
                 queue(row, TaskReason.BASELINE if report.baseline else TaskReason.NEW_CONTRACT)
         elif row.rules_hash != contract.rules_hash:
+            rules_before[contract.external_id] = row.rules
             row.rules, row.rules_hash = contract.rules, contract.rules_hash
             rules_changed.append(contract)
             queue(row, TaskReason.RULES_CHANGED)
@@ -419,7 +422,12 @@ def _apply_listing(
     report.new_total = len(outcome.new)
     report.new = [_brief(contract, (venue.value, contract.external_id) in paired) for contract in sorted(outcome.new, key=order)[:NEW_LISTED]]
     report.rules_changed_total = len(rules_changed)
-    report.rules_changed = [_brief(contract, (venue.value, contract.external_id) in paired) for contract in sorted(rules_changed, key=order)[:NEW_LISTED]]
+    report.rules_changed = [
+        _brief(contract, (venue.value, contract.external_id) in paired).model_copy(
+            update={"rules_before": rules_before.get(contract.external_id, "")[:RULES_SHOWN], "rules_after": contract.rules[:RULES_SHOWN]}
+        )
+        for contract in sorted(rules_changed, key=order)[:NEW_LISTED]
+    ]
     session.flush()
     return outcome
 
@@ -600,6 +608,20 @@ def _program_findings(report: VerifierReport, material: Material, new_contracts:
                     detail="A pair that was approved for the old text goes back to awaiting review; the contracts are queued for the Seeker again.",
                 )
             )
+    watch = report.watchlist_rules
+    if watch is not None and watch.changes:
+        approved = sum(1 for change in watch.changes if change.was_approved)
+        findings.append(
+            Finding(
+                severity=Severity.REVIEW,
+                area="RULES",
+                title=f"{len(watch.changes)} watchlist contract{'s' if len(watch.changes) != 1 else ''} changed rule text since {watch.since:%Y-%m-%d %H:%M} UTC",
+                detail=(f"{approved} of them belonged to an approved pair, which is back to awaiting review. " if approved else "")
+                + "Compare the two texts on the Watchlist page before approving again.",
+            )
+        )
+    if watch is not None and watch.errors:
+        findings.append(Finding(severity=Severity.INFO, area="RULES", title=f"{len(watch.errors)} watchlist contract{'s' if len(watch.errors) != 1 else ''} could not be read again", detail="; ".join(watch.errors[:5])))
     return findings
 
 
@@ -627,6 +649,9 @@ def _headline(report: VerifierReport, review: int) -> str:
     new = sum(item.new_total for item in report.listings)
     if not report.baseline:
         parts.append(f"{new} new contract{'s' if new != 1 else ''}" if new else "no new contracts")
+    if report.watchlist_rules is not None:
+        changed_rules = len(report.watchlist_rules.changes)
+        parts.append(f"{changed_rules} watchlist rule change{'s' if changed_rules != 1 else ''}" if changed_rules else f"watchlist rules unchanged ({report.watchlist_rules.read} contracts read)")
     if report.handoff.queued:
         parts.append(f"{report.handoff.queued} handed to the Seeker")
     text_ = "; ".join(parts) + "."
@@ -638,7 +663,9 @@ def _headline(report: VerifierReport, review: int) -> str:
 # --------------------------------------------------------------------------------------------
 
 
-def conclude(session: Session, run_id: UUID, material: Material, *, reviewer: Reviewer | None, llm_off_reason: str | None, now: datetime) -> VerifierReport:
+def conclude(
+    session: Session, run_id: UUID, material: Material, *, reviewer: Reviewer | None, llm_off_reason: str | None, now: datetime, rules_reader: watch_rules.Reader | None = None
+) -> VerifierReport:
     """Compare what was read with what is stored, store what is new, and write the report."""
     topic = material.topic
     if not session.execute(text("SELECT pg_try_advisory_xact_lock(:key)"), {"key": _LOCK_KEY}).scalar():
@@ -657,6 +684,11 @@ def conclude(session: Session, run_id: UUID, material: Material, *, reviewer: Re
     }
     outcomes = [_apply_listing(session, run_id, topic, read, paired=paired, pending=pending, now=now) for read in (material.kalshi, material.polymarket)]
     report.listings = [outcome.report for outcome in outcomes]
+    since = watch_rules.previous_run_start(session, AGENT, material.started_at)
+    try:
+        report.watchlist_rules = watch_rules.check(session, rules_reader, now=now, since=since)
+    except Exception as error:  # noqa: BLE001 - the rest of the run stands without it
+        report.errors.append(f"watchlist rules check: {type(error).__name__}: {error}"[:300])
     readable_listings = [item for item in report.listings if item.ok]
     report.baseline = bool(readable_listings) and all(item.baseline for item in readable_listings)
     queued: dict[str, int] = {}
@@ -705,7 +737,7 @@ def conclude(session: Session, run_id: UUID, material: Material, *, reviewer: Re
     review = sum(1 for finding in report.findings if finding.severity is Severity.REVIEW)
     nothing_read = all(not item.ok for item in report.listings) and all(source.state is SourceState.UNREADABLE for source in report.sources)
     report.status = AgentStatus.FAILED if nothing_read else AgentStatus.ATTENTION if review else AgentStatus.OK
-    report.errors = [error for read in (material.kalshi, material.polymarket) for error in read.errors]
+    report.errors = [error for read in (material.kalshi, material.polymarket) for error in read.errors] + report.errors
     report.headline = "Nothing could be read from either venue." if nothing_read else _headline(report, review)
     report.finished_at = datetime.now(timezone.utc)
 
@@ -770,7 +802,10 @@ def run(
     try:
         material = gather(http, kalshi, polymarket, topic, charge_step=charge_step, pause=pause, now=started)
         with session_scope() as session:
-            return conclude(session, run_id, material, reviewer=reviewer, llm_off_reason=llm_off_reason, now=started)
+            from arbscan.agents.propose import Venues  # here, not at the top: propose imports the Seeker, which imports this package
+
+            reader = Venues(http, kalshi_base=kalshi.base_url, charge_step=charge_step)
+            return conclude(session, run_id, material, reviewer=reviewer, llm_off_reason=llm_off_reason, now=started, rules_reader=reader)
     except VerifierBusy:
         raise
     except Exception as error:  # noqa: BLE001 - recorded below, then reported to the caller through the report
