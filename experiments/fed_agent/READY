@@ -1,0 +1,2 @@
+The Fed run may start: the waiting loop on the data machine runs experiments/fed_agent/mac_run.sh once this file is there.
+Code verified at 9bceb10 on 2026-12-04 (tests and run.py --check on the real file, no model).
