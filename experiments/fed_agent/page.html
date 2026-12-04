@@ -253,6 +253,7 @@ function modeLines(it, m, showName) {
   }
   if (a.detail) out.push(h('p', {class: 'detail'}, h('span', {class: 'lab', text: name + '工具的原话：'}), a.detail));
   var meta = [];
+  (a.twins || []).forEach(function (pair) { meta.push('市场 ' + pair[0] + ' 和 ' + pair[1] + ' 写出来的集合完全一样，各自都等于这一侧，不是拼起来的'); });
   if (a.path && a.path.length > 1) meta.push('调用了 ' + a.path.length + ' 次 check_sets（' + a.path.join(' > ') + '）');
   if (a.basis) meta.push('匹配依据：' + ({rules: '两边的规则都在输入里', mixed: '部分市场有规则', titles: '只有标题'}[a.basis] || a.basis));
   if (a.text) meta.push('Agent 最后说：' + a.text);
@@ -483,12 +484,13 @@ function applyFilter(keep) {
   }
   document.getElementById('count').textContent = '显示 ' + shownNow.length + ' / ' + D.items.length + ' 个市场';
   var n = bulkTargets().length, b = document.getElementById('bulk');
-  b.hidden = !n; b.textContent = '把显示出来的、还没判的 no_match 答案标为对（' + n + ' 个答案）'; b.removeAttribute('data-armed');
+  b.hidden = !n; b.textContent = '把显示出来的、' + (MODES.length > 1 ? '两种跑法都答' : '答') + ' no_match、还没判的市场标为对（' + n + ' 个答案）'; b.removeAttribute('data-armed');
   Array.prototype.forEach.call(document.querySelectorAll('#filters button'), function (x) { x.classList.toggle('on', x.getAttribute('data-f') === filter); });
 }
 function bulkTargets() {
   var out = [];
   shownNow.forEach(function (it) {
+    if (it.group !== 'no_match') return;      // only markets where every answer is no_match: a mixed one deserves a look
     MODES.forEach(function (m) { var a = it.answers[m]; if (a && a.kind === 'no_match' && !markOf(it.ticker, m)) out.push([it, m]); });
   });
   return out;
@@ -531,7 +533,7 @@ function start() {
   D.items.forEach(paint);
   document.getElementById('bulk').addEventListener('click', function () {
     var b = this, targets = bulkTargets();
-    if (!b.getAttribute('data-armed')) { b.setAttribute('data-armed', '1'); b.textContent = '再点一次确认：把这 ' + targets.length + ' 个 no_match 答案标为对'; return; }
+    if (!b.getAttribute('data-armed')) { b.setAttribute('data-armed', '1'); b.textContent = '再点一次确认：把这 ' + targets.length + ' 个 no_match 答案标为对（会记成批量标的）'; return; }
     var touched = {};
     targets.forEach(function (x) { setMark(x[0], [x[1]], 'right', true); touched[x[0].ticker] = x[0]; });
     writeMarks();

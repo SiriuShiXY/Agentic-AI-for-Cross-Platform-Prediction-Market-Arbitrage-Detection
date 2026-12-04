@@ -288,6 +288,9 @@ def test_answers_that_differ_get_two_judgements():
                 'trace': [{'arguments': {'variable': 'v', 'domain': 'categorical', 'universe': {'values': ['a']}, 'kalshi': {'values': ['a']}, 'candidates': []},
                            'result': {'verdict': verdict, 'polymarket_ids': ids, 'detail': 'd', '_log': log}}]}
     same, other = review.answer(row('same', [1])), review.answer(row('same', [2]))
+    twin = row('same', [1, 2])
+    twin['trace'][0]['result']['_log']['same_set'] = [[1, 2]]
+    assert review.answer(twin)['twins'] == [[1, 2]] and same['twins'] == []          # two markets with the very same set are named
     assert review.same_answer(same, review.answer(row('same', [1]))) and not review.same_answer(same, other)
     assert not review.same_answer(same, review.answer(row('complement', [1]))) and not review.same_answer(same, None)
     held1, held2 = review.answer(row('needs_rules', [], 'same', [1])), review.answer(row('needs_review', [], 'same', [1]))

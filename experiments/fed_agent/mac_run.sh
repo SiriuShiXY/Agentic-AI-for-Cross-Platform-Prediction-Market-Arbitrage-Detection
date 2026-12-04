@@ -8,7 +8,7 @@
 # gpt-4.1 answers the 354 Kalshi markets twice, from the titles and then with the rules, one
 # repetition each. The key is read from the environment by llm.py and is never printed or
 # written. Answers are cached per market, so a second start asks only for what is missing; an
-# incomplete run is started again, at most three times in all.
+# incomplete run is started again after a pause, at most six times in all (75 minutes of pauses).
 set -u
 cd "${0:A:h}/../.." || exit 1
 ROOT=../out_a
@@ -30,14 +30,19 @@ if [ ! -f "$CONTRACTS" ]; then
   echo "no contracts.jsonl at $CONTRACTS: nothing was run" | tee -a "$LOG"
   exit 1
 fi
-for attempt in 1 2 3; do
+for attempt in 1 2 3 4 5 6; do
   echo "--- attempt $attempt, $(date) ---" | tee -a "$LOG"
   "$PY" -u experiments/fed_agent/run.py --contracts "$CONTRACTS" --pairs ../out_b/pairs.json \
       --model gpt-4.1 --out "$OUT" 2>&1 | tee -a "$LOG"
   [ -f "$OUT/COMPLETE" ] && break
-  if [ $attempt -lt 3 ]; then
-    echo "not complete; the answers so far are kept. Starting again in 2 minutes." | tee -a "$LOG"
-    sleep 120
+  if tail -n 5 "$LOG" | grep -q "was refused"; then
+    echo "the provider refused the key or the model name: not trying again." | tee -a "$LOG"
+    break
+  fi
+  if [ $attempt -lt 6 ]; then
+    pause=$((attempt * 300))
+    echo "not complete; the answers so far are kept. Starting again in $((pause / 60)) minutes." | tee -a "$LOG"
+    sleep $pause
   fi
 done
 if [ -f "$OUT/COMPLETE" ]; then
