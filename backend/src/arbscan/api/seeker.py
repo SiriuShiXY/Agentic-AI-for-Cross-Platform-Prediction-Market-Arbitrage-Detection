@@ -73,6 +73,8 @@ def get_seeker(
     report = dict(run.report or {})
     items = list(report.pop("recommendations", []) or [])
     report.pop("contract_records", None)  # what `propose` stores a closed contract from; long, and of no use to a reader
+    for name in ("agent_items", "agent_calls", "agent_results"):  # a rules-reading run's working record: read it at /api/seeker-agent
+        report.pop(name, None)
 
     words = [word for word in (q or "").lower().split() if word]
 

@@ -6,8 +6,9 @@ one, so it cannot invent a pair; and all that is added is a candidate in PENDING
 with a person on the Watchlist page.
 
 Which run that is (``desk_run``): the newest one of the source named by ``SEEKER_DESK_SOURCE`` -
-``fed-folder``, the Seeker's run over the recorded Fed data folder, unless set otherwise; ``fed``
-is the run over what the venues list today.
+``fed-agent``, the rules-reading agent's run over the recorded Fed data folder, unless set
+otherwise (``arbscan.agents.rules_seeker``); ``fed-folder`` is the relations Seeker's run over the
+same folder, ``fed`` the run over what the venues list today.
 
 The watchlist holds pairs of one Kalshi and one Polymarket market whose YES sides pay in the same
 cases: that is what a scan round prices. So only strict cross-venue equivalences can go on it.
@@ -47,7 +48,7 @@ from arbscan.venues.http import JsonHttp, VenueError
 
 MOST = 5  # pairs one request may add
 REF_LENGTH = 10
-DEFAULT_SOURCE = "fed-folder"  # the run the desk works on, unless SEEKER_DESK_SOURCE names another
+DEFAULT_SOURCE = "fed-agent"  # the run the desk works on, unless SEEKER_DESK_SOURCE names another
 
 
 def ref_of(key: str) -> str:

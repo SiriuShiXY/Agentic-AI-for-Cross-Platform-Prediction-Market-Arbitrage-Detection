@@ -12,6 +12,7 @@ dependencies = [
     "pyarrow>=21,<26",
     "pydantic>=2.14,<3",
     "sqlalchemy>=2.1,<2.2",
+    "sympy>=1.14,<2",
     "uvicorn>=0.55,<1",
 ]
 

@@ -26,7 +26,7 @@ FED_WINDOW ?= 2026-05-14 to 2026-05-22
 SEEKER_ANSWERS ?= $(CURDIR)/langflow/answers/fed-folder
 
 .DEFAULT_GOAL := help
-.PHONY: help demo sample live backfill verifier executor agent seeker-fed up down reset build migrate seed evaluate verify urls test logs ps psql
+.PHONY: help demo sample live backfill verifier executor agent seeker-fed seeker-agent collect-kalshi collect-polymarket up down reset build migrate seed evaluate verify urls test logs ps psql
 
 help: ## List the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -86,6 +86,17 @@ seeker-fed: .env ## Run the Seeker over the recorded Fed folder: the pairs the "
 	@mkdir -p "$(SEEKER_ANSWERS)"
 	$(COMPOSE) --progress quiet --profile agent run --rm -T --no-deps --volume "$(SEEKER_ANSWERS)":/data/seeker api \
 		python -m arbscan.agents.seeker --contracts - --folder "$(FED_FOLDER)" --as-of $(FED_AS_OF) --window "$(FED_WINDOW)" --name fed-folder --show 8 < "$(FED_FOLDER)/contracts.jsonl"
+
+seeker-agent: .env ## Run the rules-reading Seeker (Langflow agent + check_sets) over the Fed folder; the box finds its pairs in it. SEEKER_AGENT_ARGS="--series KXFEDDECISION --limit 5" for a sample
+	@test -f "$(FED_FOLDER)/contracts.jsonl" || { echo "No contracts.jsonl in $(FED_FOLDER). Set FED_FOLDER, or build the folder with scripts/seeker_eval/fed_folder.py."; exit 1; }
+	$(COMPOSE) --progress quiet --profile agent run --rm -T --no-deps api \
+		python -m arbscan.agents.rules_seeker --contracts - --folder "$(FED_FOLDER)" --as-of $(FED_AS_OF) --window "$(FED_WINDOW)" --name fed-agent $(SEEKER_AGENT_ARGS) < "$(FED_FOLDER)/contracts.jsonl"
+
+collect-kalshi: ## Record Kalshi's Fed order books (1 s REST polling) into SQLite with the kalshi/ recorder; needs uv
+	cd kalshi && uv run --python 3.13 --with-requirements requirements.txt python scripts/run_live.py $(COLLECT_ARGS)
+
+collect-polymarket: ## Record Polymarket's Fed L2 books (WebSocket) into SQL with the polymarket/ recorder; needs uv
+	cd polymarket && uv run --python 3.13 --with-requirements requirements.txt python main.py $(COLLECT_ARGS)
 
 build: .env ## Build the api and web images
 	$(COMPOSE) build
