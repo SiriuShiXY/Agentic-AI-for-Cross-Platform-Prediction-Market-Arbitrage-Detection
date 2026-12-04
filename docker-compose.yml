@@ -1,4 +1,4 @@
-# Milestone 1: postgres + api + web. The worker and langflow services join in the next milestone.
+# postgres + api + web, plus the worker that collects live market data (profile "live").
 #
 # The project name is fixed so this stack never collides with other compose projects on the
 # machine (containers, network and volume are all prefixed "arb-scanner").
@@ -23,9 +23,10 @@ services:
       timeout: 3s
       retries: 30
 
-  # Read API. The same image runs migrations, sample import, evaluation and tests
+  # The API. The same image runs migrations, sample import, evaluation and tests
   # (`docker compose run --rm api ...`, see the Makefile).
   api:
+    image: arb-scanner-backend
     build:
       context: .
       dockerfile: backend/Dockerfile
@@ -33,6 +34,29 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-arbscan}:${POSTGRES_PASSWORD:-arbscan_local_dev}@postgres:5432/${POSTGRES_DB:-arbscan}
       API_URL: http://api:8000
       WEB_URL: http://web:3000
+      # Used by `make backfill`, which runs in this image.
+      HISTORY_DAYS: ${HISTORY_DAYS:-30}
+      HISTORY_NOTIONAL_QTY: ${HISTORY_NOTIONAL_QTY:-100}
+      HISTORY_ARCHIVE: ${HISTORY_ARCHIVE:-on}
+      KALSHI_CHARGE_STEP: ${KALSHI_CHARGE_STEP:-0.0001}
+      # Used by `make verifier`, which runs in this image.
+      VERIFIER_INTERVAL_HOURS: ${VERIFIER_INTERVAL_HOURS:-24}
+      VERIFIER_TOPIC: ${VERIFIER_TOPIC:-fed}
+      VERIFIER_PAUSE_SECONDS: ${VERIFIER_PAUSE_SECONDS:-0.4}
+      VERIFIER_LLM: ${VERIFIER_LLM:-auto}
+      VERIFIER_MODEL: ${VERIFIER_MODEL:-claude-opus-5-5}
+      VERIFIER_EFFORT: ${VERIFIER_EFFORT:-high}
+      # Optional. Only the Verifier's model review uses it; it is sent to Anthropic's API and nowhere else.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # The "Ask the Seeker" box: where Langflow is, the flow it runs and the key `make agent` creates.
+      LANGFLOW_URL: http://langflow:7860
+      LANGFLOW_API_KEY: ${LANGFLOW_API_KEY:-}
+      SEEKER_DESK_FLOW: ${SEEKER_DESK_FLOW:-seeker-desk}
+      # Which Seeker run the box finds pairs in: fed-folder (the recorded Fed data folder,
+      # `make seeker-fed`) or fed (what the venues list today).
+      SEEKER_DESK_SOURCE: ${SEEKER_DESK_SOURCE:-fed-folder}
+      # The Seeker's own model step: auto (Langflow's flow seeker-reader when it runs), langflow or off.
+      SEEKER_LLM: ${SEEKER_LLM:-auto}
     depends_on:
       postgres:
         condition: service_healthy
@@ -43,6 +67,45 @@ services:
       interval: 3s
       timeout: 5s
       retries: 20
+
+  # Live collection: reads public Kalshi and Polymarket market data on a schedule, prices the
+  # pairs and keeps the arbitrage episodes. Beside that it keeps the history current - the venues'
+  # price history and Polymarket's archived order books - from which past arbitrages are worked
+  # out - and runs the Verifier once a day. It places no orders and needs no venue credentials.
+  # Only started with the "live" profile (`make live`), so `make demo` stays offline.
+  worker:
+    image: arb-scanner-backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    profiles: ["live"]
+    command: ["python", "-m", "arbscan", "worker"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-arbscan}:${POSTGRES_PASSWORD:-arbscan_local_dev}@postgres:5432/${POSTGRES_DB:-arbscan}
+      SCAN_INTERVAL_SECONDS: ${SCAN_INTERVAL_SECONDS:-30}
+      DISCOVERY_INTERVAL_SECONDS: ${DISCOVERY_INTERVAL_SECONDS:-300}
+      BOOK_DEPTH_LEVELS: ${BOOK_DEPTH_LEVELS:-10}
+      MAX_POSITION_QTY: ${MAX_POSITION_QTY:-1000}
+      MAX_BOOK_AGE_SECONDS: ${MAX_BOOK_AGE_SECONDS:-30}
+      MAX_VENUE_SKEW_SECONDS: ${MAX_VENUE_SKEW_SECONDS:-15}
+      KALSHI_CHARGE_STEP: ${KALSHI_CHARGE_STEP:-0.0001}
+      HISTORY_DAYS: ${HISTORY_DAYS:-30}
+      HISTORY_NOTIONAL_QTY: ${HISTORY_NOTIONAL_QTY:-100}
+      HISTORY_REFRESH_SECONDS: ${HISTORY_REFRESH_SECONDS:-3600}
+      HISTORY_ARCHIVE: ${HISTORY_ARCHIVE:-on}
+      # The Verifier runs inside the worker, once every VERIFIER_INTERVAL_HOURS.
+      VERIFIER_INTERVAL_HOURS: ${VERIFIER_INTERVAL_HOURS:-24}
+      VERIFIER_TOPIC: ${VERIFIER_TOPIC:-fed}
+      VERIFIER_PAUSE_SECONDS: ${VERIFIER_PAUSE_SECONDS:-0.4}
+      VERIFIER_LLM: ${VERIFIER_LLM:-auto}
+      VERIFIER_MODEL: ${VERIFIER_MODEL:-claude-opus-5-5}
+      VERIFIER_EFFORT: ${VERIFIER_EFFORT:-high}
+      # Optional. Only the Verifier's model review uses it; it is sent to Anthropic's API and nowhere else.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
 
   # Next.js. Pages are rendered on the server and read the API over the compose network.
   web:
@@ -60,5 +123,36 @@ services:
       timeout: 5s
       retries: 20
 
+  # Langflow: the agent behind the "Ask the Seeker" box on the Watchlist. Its tool is a Python
+  # component in langflow/components that calls the API above; its flow is built by
+  # langflow/setup.py. Only started with the "agent" profile (`make agent`). The agent's model
+  # key is read from OPENAI_API_KEY in .env; nothing else in this stack uses that key.
+  langflow:
+    image: langflowai/langflow:1.11.4
+    profiles: ["agent"]
+    environment:
+      LANGFLOW_AUTO_LOGIN: "true"
+      LANGFLOW_SAVE_DB_IN_CONFIG_DIR: "true"
+      LANGFLOW_CONFIG_DIR: /app/langflow
+      LANGFLOW_COMPONENTS_PATH: /app/custom_components
+      DO_NOT_TRACK: "true"
+      ARBSCAN_API_URL: http://api:8000
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    volumes:
+      - langflow_data:/app/langflow
+      - ./langflow/components:/app/custom_components:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${LANGFLOW_PORT:-7862}:7860"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7860/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 40s
+
 volumes:
   pgdata:
+  langflow_data:

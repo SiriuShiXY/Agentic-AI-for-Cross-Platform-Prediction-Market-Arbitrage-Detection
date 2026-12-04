@@ -1,0 +1,44 @@
+{
+ "contracts": [
+  {
+   "id": "0x0398cac23f5f391ee527cf8829b9b3f63581745f61ca46166233e78c3332abd7",
+   "claim": {
+    "kind": "deadline",
+    "event": "Jerome Powell vacates the role of Chair of the Federal Reserve Board of Governors",
+    "by": "2026-05-15"
+   },
+   "quote": "Will Jerome Powell depart as Fed Chair by May 15 2026?",
+   "note": "The title and shared rules specify resolution by 11:59 PM ET on the listed date."
+  },
+  {
+   "id": "0x891506111ddfbd8e9506abd1ee226d89544e75c2c3eebbbdb875347d9a0ffff3",
+   "claim": {
+    "kind": "deadline",
+    "event": "Jerome Powell vacates the role of Chair of the Federal Reserve Board of Governors",
+    "by": "2026-05-31"
+   },
+   "quote": "Will Jerome Powell depart as Fed Chair by May 31 2026?",
+   "note": "The title and shared rules specify resolution by 11:59 PM ET on the listed date."
+  },
+  {
+   "id": "0xc3ab3da4947427093f55255e93f5c2ee4ad49a50d75bc40f3a516c0c34237f01",
+   "claim": {
+    "kind": "deadline",
+    "event": "Jerome Powell vacates the role of Chair of the Federal Reserve Board of Governors",
+    "by": "2026-05-16"
+   },
+   "quote": "Will Jerome Powell depart as Fed Chair by May 16 2026?",
+   "note": "The title and shared rules specify resolution by 11:59 PM ET on the listed date."
+  },
+  {
+   "id": "0xca82ed3455cfbaa04e178c1830473bf2b9998710df719caa254937a9d374e161",
+   "claim": {
+    "kind": "deadline",
+    "event": "Jerome Powell vacates the role of Chair of the Federal Reserve Board of Governors",
+    "by": "2026-06-30"
+   },
+   "quote": "Will Jerome Powell depart as Fed Chair by June 30 2026?",
+   "note": "The title and shared rules specify resolution by 11:59 PM ET on the listed date."
+  }
+ ]
+}

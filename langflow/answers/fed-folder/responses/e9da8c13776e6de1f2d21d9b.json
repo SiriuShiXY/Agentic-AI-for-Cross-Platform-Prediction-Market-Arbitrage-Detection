@@ -1,0 +1,16 @@
+{
+ "contracts": [
+  {
+   "id": "0xd5ab04c1da2051ee27f69f3dabd766be2ce27b4f136db4215b8d29c4b08656c3",
+   "claim": {
+    "kind": "category",
+    "variable": "the Fed decreases the upper bound of the target federal funds range at the first FOMC meeting for which Kevin Warsh holds the position of Chair of the Federal Reserve",
+    "values": [
+     "yes"
+    ]
+   },
+   "quote": "Kevin Warsh cuts rates at first Fed meeting?",
+   "note": null
+  }
+ ]
+}

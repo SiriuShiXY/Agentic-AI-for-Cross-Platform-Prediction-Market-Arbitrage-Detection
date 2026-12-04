@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import hashlib
 from datetime import datetime, timezone
-from decimal import Decimal
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Context, Decimal
 from enum import StrEnum
 from typing import Annotated, Any, Literal
 from uuid import UUID
@@ -106,6 +106,22 @@ class VerdictSource(StrEnum):
     AGENT = "AGENT"  # produced by the Langflow verification agent
 
 
+class ReviewDecision(StrEnum):
+    """What a person decides about a candidate pair."""
+
+    APPROVE = "APPROVE"  # the two markets settle the same way: track the pair
+    REJECT = "REJECT"  # they do not: stop scanning it
+    RESET = "RESET"  # undo an earlier decision; the pair waits for review again
+
+
+class ReviewStatus(StrEnum):
+    """Where a candidate pair stands, derived from the latest verdict on its current rule versions."""
+
+    PENDING = "PENDING"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+
+
 class RunMode(StrEnum):
     LIVE = "LIVE"
     REPLAY = "REPLAY"
@@ -148,6 +164,9 @@ class ReasonCode(StrEnum):
     VERDICT_NEEDS_REVIEW = "VERDICT_NEEDS_REVIEW"
     FEE_SCHEDULE_UNKNOWN_KALSHI = "FEE_SCHEDULE_UNKNOWN_KALSHI"
     FEE_SCHEDULE_UNKNOWN_POLYMARKET = "FEE_SCHEDULE_UNKNOWN_POLYMARKET"
+    STALE_BOOK_KALSHI = "STALE_BOOK_KALSHI"
+    STALE_BOOK_POLYMARKET = "STALE_BOOK_POLYMARKET"
+    VENUE_TIME_SKEW = "VENUE_TIME_SKEW"
     BELOW_MIN_ORDER_SIZE = "BELOW_MIN_ORDER_SIZE"
     DEPTH_BELOW_TARGET = "DEPTH_BELOW_TARGET"
     NET_PROFIT_NOT_POSITIVE = "NET_PROFIT_NOT_POSITIVE"
@@ -166,6 +185,64 @@ class StageOutcome(StrEnum):
     PASSED = "PASSED"
     FAILED = "FAILED"
     NOT_REACHED = "NOT_REACHED"  # an earlier gate stopped the evaluation
+
+
+# --------------------------------------------------------------------------------------------
+# Fees
+# --------------------------------------------------------------------------------------------
+
+# Rounding a fee is the one place a result is deliberately not exact, so it runs in its own
+# context: the pricing context raises on any inexact operation.
+_ROUNDING = Context(prec=60)
+_FILL_ROUNDING = {"UP": ROUND_CEILING, "HALF_UP": ROUND_HALF_UP}
+
+
+class FeeSchedule(Contract):
+    """How a venue charges a taker.
+
+    ``PER_CONTRACT``  fee = rate * qty                         a flat amount per contract
+    ``QUADRATIC``     fee = rate * qty * price * (1 - price)   the curve both venues publish
+
+    The fee of each fill is rounded to ``fill_fee_places`` decimals when that is set. A venue that
+    keeps balances on a grid then charges whatever brings the whole order - cost plus fees - up
+    to the next multiple of ``order_charge_step``.
+    """
+
+    model: Literal["PER_CONTRACT", "QUADRATIC"]
+    rate: Dec = Field(ge=0)
+    fill_fee_places: int | None = Field(default=None, ge=0, le=12)
+    fill_fee_rounding: Literal["UP", "HALF_UP"] = "UP"
+    order_charge_step: Dec | None = Field(default=None, gt=0)
+    version: str = Field(min_length=1)
+    source: str | None = None  # where the parameters come from
+    note: str | None = None
+
+    @field_validator("order_charge_step")
+    @classmethod
+    def _step_is_a_power_of_ten(cls, step: Decimal | None) -> Decimal | None:
+        if step is not None and step.as_tuple().digits != (1,):
+            raise ValueError("order_charge_step must be a power of ten, e.g. 0.0001 or 0.01")
+        return step
+
+    def unit_fee(self, price: Decimal) -> Decimal:
+        """Fee per contract at ``price``, before rounding. Used to decide how much is worth buying."""
+        if self.model == "PER_CONTRACT":
+            return self.rate
+        return self.rate * price * (1 - price)
+
+    def fee_for_fill(self, *, price: Decimal, qty: Decimal) -> Decimal:
+        fee = self.unit_fee(price) * qty
+        if self.fill_fee_places is None:
+            return fee
+        grid = Decimal(1).scaleb(-self.fill_fee_places)
+        return fee.quantize(grid, rounding=_FILL_ROUNDING[self.fill_fee_rounding], context=_ROUNDING)
+
+    def order_adjustment(self, *, cost: Decimal, fees: Decimal) -> Decimal:
+        """What the venue adds so that cost + fees lands on its balance grid; 0 without a grid."""
+        if self.order_charge_step is None:
+            return Decimal(0)
+        total = cost + fees
+        return total.quantize(self.order_charge_step, rounding=ROUND_CEILING, context=_ROUNDING) - total
 
 
 # --------------------------------------------------------------------------------------------
@@ -216,9 +293,12 @@ class NormalizedMarket(Contract):
     # Venue-side instrument for each outcome: the CLOB token id on Polymarket, the side of the
     # ticker ("yes" / "no") on Kalshi.
     outcome_tokens: dict[Outcome, str]
-    event_ref: str | None = None  # Kalshi event/series ticker, Polymarket event slug
+    event_ref: str | None = None  # Kalshi event ticker, Polymarket event slug
+    event_title: str | None = None  # the event the market belongs to, e.g. "Fed decision in Dec 2026?"
+    outcome_label: str | None = None  # this market's bucket within its event, e.g. "Hike 25bps"
     quote_currency: str = Field(min_length=1)
     payout_per_contract: Dec = Field(default=Decimal("1"), gt=0)
+    fee_schedule: FeeSchedule | None = None  # the venue's taker fees for this market; None = unknown
     data_origin: DataOrigin
     rules: MarketRules
     raw_payload: dict[str, Any] = Field(default_factory=dict)
@@ -365,29 +445,24 @@ def citation_problems(verdict: MatchVerdict, *, kalshi_rules: MarketRules, polym
 # --------------------------------------------------------------------------------------------
 
 
-class FeeSchedule(Contract):
-    """How a venue charges a taker for one fill.
+class EvaluationConfig(Contract):
+    """Everything besides books and verdict that determines an evaluation. Stored with the run.
 
-    ``PER_CONTRACT`` is the only model so far: a flat amount per contract bought. Price-dependent
-    venue schedules plug in as further ``model`` values; ``fee_for_fill`` already receives the price.
+    ``sizing`` chooses the position:
+      ``TARGET``      buy ``target_qty`` (or as much of it as both books can fill);
+      ``PROFIT_MAX``  buy as long as one more unit still earns more than it costs, up to
+                      ``target_qty`` as a cap - the theoretical profit of the opportunity.
     """
 
-    model: Literal["PER_CONTRACT"]
-    rate: Dec = Field(ge=0)
-    version: str = Field(min_length=1)
-    note: str | None = None
-
-    def fee_for_fill(self, *, price: Decimal, qty: Decimal) -> Decimal:
-        return self.rate * qty
-
-
-class EvaluationConfig(Contract):
-    """Everything besides books and verdict that determines an evaluation. Stored with the run."""
-
     method: str = Field(default="FULL_PIPELINE", min_length=1)
+    sizing: Literal["TARGET", "PROFIT_MAX"] = "TARGET"
     target_qty: Dec = Field(gt=0)
     payout_per_pair: Dec = Field(default=Decimal("1"), gt=0)
-    fee_schedules: dict[Venue, FeeSchedule]  # a venue missing here means its fees are unknown
+    # Per-venue fees. A venue missing here falls back to the market's own schedule; if that is
+    # unknown too, the evaluation is recorded as insufficient data.
+    fee_schedules: dict[Venue, FeeSchedule] = Field(default_factory=dict)
+    max_book_age_seconds: int | None = Field(default=None, gt=0)  # older books count as stale
+    max_venue_skew_seconds: int | None = Field(default=None, gt=0)  # the two books must be this close in time
     assumptions: tuple[str, ...] = ()
 
 
@@ -414,11 +489,12 @@ class LegDetail(Contract):
     best_ask: Dec | None = None
     ask_depth: Dec | None = None  # total size on the ask side of the snapshot
     min_size: Dec | None = None
-    fee_schedule: FeeSchedule | None = None
+    fee_schedule: FeeSchedule | None = None  # set once the evaluation gets as far as charging fees
     fills: tuple[LevelFill, ...] = ()
     qty: Dec | None = None
     cost: Dec | None = None
-    fee: Dec | None = None
+    fee_rounding: Dec | None = None  # what the venue adds to land the order on its balance grid
+    fee: Dec | None = None  # every fill's fee plus fee_rounding
 
 
 class StageResult(Contract):
@@ -431,7 +507,8 @@ class EvaluationDetails(Contract):
     """The full working behind an EvaluationResult."""
 
     payout_per_pair: Dec
-    target_qty: Dec
+    sizing: str = "TARGET"
+    target_qty: Dec  # the target in TARGET sizing, the cap in PROFIT_MAX sizing
     max_feasible_qty: Dec | None = None  # the most both ask sides can fill
     position_qty: Dec | None = None
     kalshi_leg: LegDetail
@@ -441,6 +518,8 @@ class EvaluationDetails(Contract):
     total_fees: Dec | None = None
     net_profit: Dec | None = None
     stages: tuple[StageResult, ...]
+    # The assumptions live in the run's config, which every evaluation of the run shares. Rows
+    # written before that carried their own copy; the field stays so they still read back.
     assumptions: tuple[str, ...] = ()
 
 

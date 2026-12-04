@@ -1,0 +1,135 @@
+{
+  "_recorded": {
+    "captured_at": "2026-12-01T17:14:40Z",
+    "source": "GET https://data-api.polymarket.com/v2/trades?condition=0x8a4196617dcb703e49d9bb36d3847bf6a75fd364dbd19f8d408ac944bf1a03d8",
+    "note": "Real taker fills of the same market, 2026-11-30 13:00-13:10 UTC: 11 of the 13 in that window, up to four of each side and outcome. Trader names, wallets and profile fields were dropped."
+  },
+  "condition_id": "0x8a4196617dcb703e49d9bb36d3847bf6a75fd364dbd19f8d408ac944bf1a03d8",
+  "tokens": {
+    "YES": "111662129652828266889360374468657435151479595863413519836161861837506140152890",
+    "NO": "94483965432909797688470702512207472940215538148754820061518518664128018848687"
+  },
+  "data": [
+    {
+      "side": "BUY",
+      "token_id": "111662129652828266889360374468657435151479595863413519836161861837506140152890",
+      "condition_id": "0x8a4196617dcb703e49d9bb36d3847bf6a75fd364dbd19f8d408ac944bf1a03d8",
+      "size": 1.040564,
+      "price": 0.9609999962,
+      "timestamp": 1796043682,
+      "outcome": "Yes",
+      "outcome_index": 0,
+      "transaction_hash": "0xa5d3d25799ac4dcdcf4a942630ddb1eab68538af8a027f79b7b74c153c5cf232"
+    },
+    {
+      "side": "BUY",
+      "token_id": "111662129652828266889360374468657435151479595863413519836161861837506140152890",
+      "condition_id": "0x8a4196617dcb703e49d9bb36d3847bf6a75fd364dbd19f8d408ac944bf1a03d8",
+      "size": 1.040564,
+      "price": 0.9609999962,
+      "timestamp": 1796043684,
+      "outcome": "Yes",
+      "outcome_index": 0,
+      "transaction_hash": "0xb8fd2c7e3297420942af34a1bd4557f7e0810b7b27976d67fd09b96a63c63466"
+    },
+    {
+      "side": "SELL",
+      "token_id": "111662129652828266889360374468657435151479595863413519836161861837506140152890",
+      "condition_id": "0x8a4196617dcb703e49d9bb36d3847bf6a75fd364dbd19f8d408ac944bf1a03d8",
+      "size": 1.04,
+      "price": 0.96,
+      "timestamp": 1796043742,
+      "outcome": "Yes",
+      "outcome_index": 0,
+      "transaction_hash": "0xb62630cae561febd6ee27caaa06ad49e9d22e4f21b5091c9e21444817bf6cc95"
+    },
+    {
+      "side": "SELL",
+      "token_id": "111662129652828266889360374468657435151479595863413519836161861837506140152890",
+      "condition_id": "0x8a4196617dcb703e49d9bb36d3847bf6a75fd364dbd19f8d408ac944bf1a03d8",
+      "size": 1.04,
+      "price": 0.96,
+      "timestamp": 1796043742,
+      "outcome": "Yes",
+      "outcome_index": 0,
+      "transaction_hash": "0xa2d7f59398e8e3fbe324213a5a5316eb02b376f40610c37621068cf5f4b0e140"
+    },
+    {
+      "side": "BUY",
+      "token_id": "94483965432909797688470702512207472940215538148754820061518518664128018848687",
+      "condition_id": "0x8a4196617dcb703e49d9bb36d3847bf6a75fd364dbd19f8d408ac944bf1a03d8",
+      "size": 29.7,
+      "price": 0.04,
+      "timestamp": 1796043783,
+      "outcome": "No",
+      "outcome_index": 1,
+      "transaction_hash": "0x22af92b1f55c417d3df80606ab3a68fc41a02bebbaa39ff28fad937ffc663b58"
+    },
+    {
+      "side": "BUY",
+      "token_id": "111662129652828266889360374468657435151479595863413519836161861837506140152890",
+      "condition_id": "0x8a4196617dcb703e49d9bb36d3847bf6a75fd364dbd19f8d408ac944bf1a03d8",
+      "size": 1.040564,
+      "price": 0.9609999962,
+      "timestamp": 1796043843,
+      "outcome": "Yes",
+      "outcome_index": 0,
+      "transaction_hash": "0x324654ad461a501b4e0752e1bc3e09cda80652a1ed2fbfb772c609f6388e4981"
+    },
+    {
+      "side": "BUY",
+      "token_id": "111662129652828266889360374468657435151479595863413519836161861837506140152890",
+      "condition_id": "0x8a4196617dcb703e49d9bb36d3847bf6a75fd364dbd19f8d408ac944bf1a03d8",
+      "size": 1.040564,
+      "price": 0.9609999962,
+      "timestamp": 1796043949,
+      "outcome": "Yes",
+      "outcome_index": 0,
+      "transaction_hash": "0xfdd68b4d92a0433a96a31861da5a8e0353e4394bac28c451dff80edb62770046"
+    },
+    {
+      "side": "SELL",
+      "token_id": "111662129652828266889360374468657435151479595863413519836161861837506140152890",
+      "condition_id": "0x8a4196617dcb703e49d9bb36d3847bf6a75fd364dbd19f8d408ac944bf1a03d8",
+      "size": 2.08,
+      "price": 0.96,
+      "timestamp": 1796044011,
+      "outcome": "Yes",
+      "outcome_index": 0,
+      "transaction_hash": "0x40322f2358d6c733a37af91705e890a2285d00410bbe77bae2232ac0b12666c6"
+    },
+    {
+      "side": "BUY",
+      "token_id": "94483965432909797688470702512207472940215538148754820061518518664128018848687",
+      "condition_id": "0x8a4196617dcb703e49d9bb36d3847bf6a75fd364dbd19f8d408ac944bf1a03d8",
+      "size": 26.05,
+      "price": 0.04,
+      "timestamp": 1796044074,
+      "outcome": "No",
+      "outcome_index": 1,
+      "transaction_hash": "0xf8b4d78cd5aa3e0e90c284eb4935d99aab5bed6a3f4dc0bec29c2d51ea02e168"
+    },
+    {
+      "side": "BUY",
+      "token_id": "94483965432909797688470702512207472940215538148754820061518518664128018848687",
+      "condition_id": "0x8a4196617dcb703e49d9bb36d3847bf6a75fd364dbd19f8d408ac944bf1a03d8",
+      "size": 1882.73,
+      "price": 0.04,
+      "timestamp": 1796044143,
+      "outcome": "No",
+      "outcome_index": 1,
+      "transaction_hash": "0x057b5df82a8759934acaa5e75d3d4c6376575b92124fb9ea76ae350109b87dc7"
+    },
+    {
+      "side": "BUY",
+      "token_id": "94483965432909797688470702512207472940215538148754820061518518664128018848687",
+      "condition_id": "0x8a4196617dcb703e49d9bb36d3847bf6a75fd364dbd19f8d408ac944bf1a03d8",
+      "size": 10000.0,
+      "price": 0.04,
+      "timestamp": 1796044143,
+      "outcome": "No",
+      "outcome_index": 1,
+      "transaction_hash": "0xbd92ec0f49f81bfe7f4bc8601577dd67410909228560ebaa3c1090045d218a3b"
+    }
+  ]
+}

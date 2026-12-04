@@ -1,0 +1,116 @@
+{
+ "contracts": [
+  {
+   "id": "0x01cd5a30163eea35cb9cf3cceac52c7334b686aa0116c3fb8281497a8a777d19",
+   "claim": {
+    "kind": "numeric",
+    "variable": "minimum Treasury 10-year yield from 2025-11-11 through 2026-12-31, Department of the Treasury Daily Treasury Par Yield Curve Rates 10 Yr",
+    "values": {
+     "max": 3.5,
+     "max_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will the 10-year Treasury yield dip below 3.5% before 2027?",
+   "note": "The strict threshold is taken from the title; the date range and resolution source are taken from the shared rules."
+  },
+  {
+   "id": "0x0828a02d7e64a7f79fde3e895356b6b102629344f801d930cb748a1e3a566c15",
+   "claim": {
+    "kind": "numeric",
+    "variable": "minimum Treasury 10-year yield from 2025-11-11 through 2026-12-31, Department of the Treasury Daily Treasury Par Yield Curve Rates 10 Yr",
+    "values": {
+     "max": 1,
+     "max_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will the 10-year Treasury yield dip below 1.0% before 2027?",
+   "note": "The strict threshold is taken from the title; the date range and resolution source are taken from the shared rules."
+  },
+  {
+   "id": "0x24f7bf5b4b6f1ce7059bb7c207fcd27b4910f2f90b812aca65c8ad7ae9ee6526",
+   "claim": {
+    "kind": "numeric",
+    "variable": "minimum Treasury 10-year yield from 2025-11-11 through 2026-12-31, Department of the Treasury Daily Treasury Par Yield Curve Rates 10 Yr",
+    "values": {
+     "max": 2,
+     "max_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will the 10-year Treasury yield dip below 2.0% before 2027?",
+   "note": "The strict threshold is taken from the title; the date range and resolution source are taken from the shared rules."
+  },
+  {
+   "id": "0x31c7f076e507e5bf5691bca1e66f620b0bfc16e001242fc638014c9656767f02",
+   "claim": {
+    "kind": "numeric",
+    "variable": "minimum Treasury 10-year yield from 2025-11-11 through 2026-12-31, Department of the Treasury Daily Treasury Par Yield Curve Rates 10 Yr",
+    "values": {
+     "max": 3,
+     "max_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will the 10-year Treasury yield dip below 3.0% before 2027?",
+   "note": "The strict threshold is taken from the title; the date range and resolution source are taken from the shared rules."
+  },
+  {
+   "id": "0x691fa7304e1077b562f51162e445da67de97f3b818a6a7210f66bca34fd2211e",
+   "claim": {
+    "kind": "numeric",
+    "variable": "minimum Treasury 10-year yield from 2025-11-11 through 2026-12-31, Department of the Treasury Daily Treasury Par Yield Curve Rates 10 Yr",
+    "values": {
+     "max": 3.9,
+     "max_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will the 10-year Treasury yield dip below 3.9% before 2027?",
+   "note": "The strict threshold is taken from the title; the date range and resolution source are taken from the shared rules."
+  },
+  {
+   "id": "0x6a2359661ef25d22d985227b206111346585151faabbd8ad2b1f078aa107a45f",
+   "claim": {
+    "kind": "numeric",
+    "variable": "minimum Treasury 10-year yield from 2025-11-11 through 2026-12-31, Department of the Treasury Daily Treasury Par Yield Curve Rates 10 Yr",
+    "values": {
+     "max": 3.7,
+     "max_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will the 10-year Treasury yield dip below 3.7% before 2027?",
+   "note": "The strict threshold is taken from the title; the date range and resolution source are taken from the shared rules."
+  },
+  {
+   "id": "0x7e0ceecad047ef626172345ebdb96a89f0179fcee05311e8e01d62701e29cb3a",
+   "claim": {
+    "kind": "numeric",
+    "variable": "minimum Treasury 10-year yield from 2025-11-11 through 2026-12-31, Department of the Treasury Daily Treasury Par Yield Curve Rates 10 Yr",
+    "values": {
+     "max": 3.6,
+     "max_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will the 10-year Treasury yield dip below 3.6% before 2027?",
+   "note": "The strict threshold is taken from the title; the date range and resolution source are taken from the shared rules."
+  },
+  {
+   "id": "0x87de096eafda13dd2b6f759114a65b5397bd75cdf4d91bae9b651cf4e60f1eab",
+   "claim": {
+    "kind": "numeric",
+    "variable": "minimum Treasury 10-year yield from 2025-11-11 through 2026-12-31, Department of the Treasury Daily Treasury Par Yield Curve Rates 10 Yr",
+    "values": {
+     "max": 3.8,
+     "max_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "Will the 10-year Treasury yield dip below 3.8% before 2027?",
+   "note": "The strict threshold is taken from the title; the date range and resolution source are taken from the shared rules."
+  }
+ ]
+}

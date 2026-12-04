@@ -1,0 +1,24 @@
+{
+ "contracts": [
+  {
+   "id": "0xa834cb93d7da5316c9b770c5f92a7c78f7c65c85e197f497a19f02b94fdf7e90",
+   "claim": {
+    "kind": "deadline",
+    "event": "Donald Trump publicly and unequivocally announces that he is removing Jerome Powell as a member of the Federal Reserve Board of Governors, or takes formal action toward doing so, before Jerome Powell formally departs that role",
+    "by": "2026-12-31"
+   },
+   "quote": "This market will resolve to \"Yes\" if Donald Trump publicly and unequivocally announces that he is removing Jerome Powell as a member of the Federal Reserve Board of Governors, or takes formal action toward doing so, such as issuing a directive or formal request, by the listed date, 11:59 PM ET.",
+   "note": null
+  },
+  {
+   "id": "0xf46470ab7b1ade5d9f8859f0cebcdd82b7493d32aba3ae083baaa64964b3cf85",
+   "claim": {
+    "kind": "deadline",
+    "event": "Donald Trump publicly and unequivocally announces that he is removing Jerome Powell as a member of the Federal Reserve Board of Governors, or takes formal action toward doing so, before Jerome Powell formally departs that role",
+    "by": "2026-06-30"
+   },
+   "quote": "This market will resolve to \"Yes\" if Donald Trump publicly and unequivocally announces that he is removing Jerome Powell as a member of the Federal Reserve Board of Governors, or takes formal action toward doing so, such as issuing a directive or formal request, by the listed date, 11:59 PM ET.",
+   "note": null
+  }
+ ]
+}

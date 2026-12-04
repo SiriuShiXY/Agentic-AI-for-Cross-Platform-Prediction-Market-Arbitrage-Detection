@@ -6,8 +6,8 @@ import type {
   Direction,
   EvaluationStatus,
   Outcome,
+  ReviewStatus,
   RunMode,
-  RunStatus,
   Stage,
   StageOutcome,
   Venue,
@@ -44,12 +44,6 @@ export function formatTime(iso: string | null | undefined): string {
   return `${date} ${time}${millis ? `.${millis.padEnd(3, "0")}` : ""} UTC`;
 }
 
-/** Time of day only ("14:00:01"), for columns whose header already says UTC. */
-export function formatClock(iso: string | null | undefined): string {
-  const full = formatTime(iso);
-  return full === EMPTY ? full : full.slice(11).replace(" UTC", "");
-}
-
 export const shortId = (id: string) => id.slice(0, 8);
 
 export const VENUE_LABEL: Record<Venue, string> = { KALSHI: "Kalshi", POLYMARKET: "Polymarket" };
@@ -57,13 +51,6 @@ export const VENUE_LABEL: Record<Venue, string> = { KALSHI: "Kalshi", POLYMARKET
 export const ORIGIN_LABEL: Record<DataOrigin, string> = { SYNTHETIC: "Synthetic", LIVE: "Live data" };
 
 export const MODE_LABEL: Record<RunMode, string> = { REPLAY: "Replay", LIVE: "Live run" };
-
-export const RUN_STATUS_LABEL: Record<RunStatus, string> = {
-  PENDING: "Pending",
-  RUNNING: "Running",
-  COMPLETED: "Completed",
-  FAILED: "Failed",
-};
 
 export const VERDICT_LABEL: Record<Verdict, string> = {
   EQUIVALENT: "Equivalent",
@@ -112,6 +99,9 @@ const REASON_LABEL: Record<string, string> = {
   VERDICT_NEEDS_REVIEW: "The verdict needs review",
   FEE_SCHEDULE_UNKNOWN_KALSHI: "The Kalshi fee schedule is unknown",
   FEE_SCHEDULE_UNKNOWN_POLYMARKET: "The Polymarket fee schedule is unknown",
+  STALE_BOOK_KALSHI: "The Kalshi book was too old",
+  STALE_BOOK_POLYMARKET: "The Polymarket book was too old",
+  VENUE_TIME_SKEW: "The two books were read too far apart",
   BELOW_MIN_ORDER_SIZE: "The fillable size is below the minimum order",
   DEPTH_BELOW_TARGET: "Depth is below the target; sized to what can fill",
   NET_PROFIT_NOT_POSITIVE: "Net profit after cost and fees is not positive",
@@ -138,8 +128,94 @@ export const STAGE_OUTCOME_TONE: Record<StageOutcome, Tone> = {
   NOT_REACHED: "neutral",
 };
 
-/** "fomc_synthetic_v1@sha256:6647…" for a full input revision. */
-export function shortRevision(inputRevision: string): string {
-  const [name, digest] = inputRevision.split("@sha256:");
-  return digest ? `${name}@sha256:${digest.slice(0, 8)}…` : inputRevision;
+export const REVIEW_LABEL: Record<ReviewStatus, string> = {
+  APPROVED: "Tracked",
+  PENDING: "Awaiting review",
+  REJECTED: "Rejected",
+};
+
+export const REVIEW_TONE: Record<ReviewStatus, Tone> = {
+  APPROVED: "good",
+  PENDING: "warn",
+  REJECTED: "neutral",
+};
+
+const END_REASON_LABEL: Record<string, string> = {
+  SCAN_GAP: "Lost sight of it (no scan for a while)",
+  GONE: "The prices moved back",
+  DATA_GAP: "The price history has a hole here",
+};
+
+/** Why an episode ended: the status of the round that found it gone. */
+export function endReasonLabel(reason: string | null): string {
+  if (!reason) return EMPTY;
+  return END_REASON_LABEL[reason] ?? STATUS_LABEL[reason as EvaluationStatus] ?? reason;
+}
+
+/** 95 -> "1m 35s", 3725 -> "1h 02m", 200000 -> "2d 07h". Whole seconds in, text out. */
+export function formatDuration(totalSeconds: number | null | undefined): string {
+  if (totalSeconds === null || totalSeconds === undefined) return EMPTY;
+  const seconds = Math.max(0, Math.floor(totalSeconds));
+  const pad = (value: number) => String(value).padStart(2, "0");
+  if (seconds < 60) return `${seconds}s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${pad(seconds % 60)}s`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ${pad(Math.floor((seconds % 3600) / 60))}m`;
+  return `${Math.floor(seconds / 86400)}d ${pad(Math.floor((seconds % 86400) / 3600))}h`;
+}
+
+/** "Fed decision in Dec 2026?" + "Hike 25bps" -> a short name for a pair. */
+export function pairName(eventTitle: string | null, label: string | null, fallback: string | null): string {
+  if (eventTitle && label) return `${eventTitle.replace(/\?$/, "")} · ${label}`;
+  return fallback ?? eventTitle ?? label ?? EMPTY;
+}
+
+/** "2026-11-25T17:56:00Z" -> "2026-11-25 17:56": minute precision, for history rows whose header says UTC. */
+export function formatMinute(iso: string | null | undefined): string {
+  if (!iso) return EMPTY;
+  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(iso);
+  return match ? `${match[1]} ${match[2]}` : iso;
+}
+
+/** 3438 of 3478 -> "98.8%". A share of two counts, for display only. */
+export function formatShare(part: number, whole: number): string {
+  if (whole <= 0) return EMPTY;
+  return `${((100 * part) / whole).toFixed(1)}%`;
+}
+
+/** 1234567 -> "1,234,567". */
+export function formatCount(value: number): string {
+  return String(Math.trunc(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+/** "581489.868603" -> "581,489": the whole part of a decimal, for sizes where the fraction is noise. */
+export function formatWhole(value: string | null | undefined): string {
+  if (value === null || value === undefined) return EMPTY;
+  const match = /^(-?)(\d+)/.exec(value);
+  return match ? `${match[1]}${match[2].replace(/\B(?=(\d{3})+(?!\d))/g, ",")}` : value;
+}
+
+/**
+ * Round a decimal string to `places` (half away from zero), working on the digits themselves so
+ * that no floating point is involved. Used only where a figure is an estimate and extra digits
+ * would suggest a precision it does not have; exact results are never rounded.
+ */
+export function roundDecimal(value: string, places: number): string {
+  const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(value);
+  if (!match) return value;
+  const [, sign, whole, fraction = ""] = match;
+  if (fraction.length <= places) return value;
+  const digits = (whole + fraction.slice(0, places)).split("").map(Number);
+  if (Number(fraction[places]) >= 5) {
+    let index = digits.length - 1;
+    while (index >= 0 && digits[index] === 9) {
+      digits[index] = 0;
+      index -= 1;
+    }
+    if (index >= 0) digits[index] += 1;
+    else digits.unshift(1);
+  }
+  const text = digits.join("");
+  const cut = text.length - places;
+  const rounded = places > 0 ? `${text.slice(0, cut)}.${text.slice(cut)}` : text;
+  return `${/[1-9]/.test(rounded) ? sign : ""}${rounded}`;
 }

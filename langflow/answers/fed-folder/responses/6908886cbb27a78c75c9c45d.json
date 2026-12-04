@@ -1,0 +1,46 @@
+{
+ "contracts": [
+  {
+   "id": "KX3MTBILL-26JUN30-T3.50",
+   "claim": {
+    "kind": "numeric",
+    "variable": "U.S. Treasury Daily Yield Curve Rate (3 Mo) on 2026-06-30",
+    "values": {
+     "min": 3.5,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If U.S. Treasury Daily Yield Curve Rate (3 Mo) for June 30, 2026 (end of Q2 2026) is above 3.50%, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KX3MTBILL-26JUN30-T3.75",
+   "claim": {
+    "kind": "numeric",
+    "variable": "U.S. Treasury Daily Yield Curve Rate (3 Mo) on 2026-06-30",
+    "values": {
+     "min": 3.75,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If U.S. Treasury Daily Yield Curve Rate (3 Mo) for June 30, 2026 (end of Q2 2026) is above 3.75%, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KX3MTBILL-26JUN30-T4.00",
+   "claim": {
+    "kind": "numeric",
+    "variable": "U.S. Treasury Daily Yield Curve Rate (3 Mo) on 2026-06-30",
+    "values": {
+     "min": 4,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If U.S. Treasury Daily Yield Curve Rate (3 Mo) for June 30, 2026 (end of Q2 2026) is above 4.00%, then the market resolves to Yes.",
+   "note": null
+  }
+ ]
+}

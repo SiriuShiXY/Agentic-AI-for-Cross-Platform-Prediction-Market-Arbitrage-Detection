@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from arbscan.contracts import (
     EvaluationResult,
     MarketRules,
@@ -35,22 +37,30 @@ def market_contract(market: MarketRow, rules: MarketRuleVersionRow) -> Normalize
         expected_payout_at=market.expected_payout_at,
         outcome_tokens=market.outcome_tokens,
         event_ref=market.event_ref,
+        event_title=market.event_title,
+        outcome_label=market.outcome_label,
         quote_currency=market.quote_currency,
         payout_per_contract=market.payout_per_contract,
+        fee_schedule=market.fee_schedule,
         data_origin=market.data_origin,
         rules=rules_contract(rules),
         raw_payload=market.raw_payload,
     )
 
 
-def book_contract(row: BookSnapshotRow) -> OrderBookSnapshot:
+def book_contract(row: BookSnapshotRow, observed_at: datetime | None = None) -> OrderBookSnapshot:
+    """A stored book as a contract.
+
+    ``observed_at`` is when a particular run read this book. An unchanged book is stored once and
+    seen by many rounds, so for pricing a round the time that counts is that round's own reading.
+    """
     return OrderBookSnapshot(
         snapshot_id=row.id,
         venue=row.market.venue,
         market_external_id=row.market.external_id,
         outcome=row.outcome,
         source_ts=row.source_ts,
-        captured_at=row.captured_at,
+        captured_at=observed_at or row.captured_at,
         bids=row.bids,
         asks=row.asks,
         tick_size=row.tick_size,

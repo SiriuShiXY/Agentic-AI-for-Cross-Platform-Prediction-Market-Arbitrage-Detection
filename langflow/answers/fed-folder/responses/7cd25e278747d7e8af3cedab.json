@@ -1,0 +1,18 @@
+{
+ "contracts": [
+  {
+   "id": "KXBALANCESHEET-26JUN-6.6",
+   "claim": {
+    "kind": "numeric",
+    "variable": "Federal Reserve balance sheet on 2026-06-25, in trillions of dollars",
+    "values": {
+     "min": 6.6,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the Federal Reserve's balance sheet is above 6.6 trillion on Jun 25, 2026, then the market resolves to Yes.",
+   "note": null
+  }
+ ]
+}

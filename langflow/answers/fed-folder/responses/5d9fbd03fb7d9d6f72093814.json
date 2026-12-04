@@ -1,0 +1,14 @@
+{
+ "contracts": [
+  {
+   "id": "0x5bd577a7016922d0fa232e5bdfd0a947c176739ea834219bdc65cd69e46e7434",
+   "claim": {
+    "kind": "deadline",
+    "event": "Donald Trump publicly and unequivocally announces that he is removing Jerome Powell as Chair of the Federal Reserve, or takes formal action toward doing so, while Jerome Powell remains Chair",
+    "by": "2026-12-31"
+   },
+   "quote": "by December 31, 2026, 11:59 PM ET",
+   "note": "The claim includes the rule that Powell must not have resigned or otherwise formally departed as Chair before the qualifying action."
+  }
+ ]
+}

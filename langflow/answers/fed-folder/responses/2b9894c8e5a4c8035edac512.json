@@ -1,0 +1,54 @@
+{
+ "contracts": [
+  {
+   "id": "0x1bb8bd43ada27e828ce693a5dc2896cd918b64869570761a61048ec78471ce9a",
+   "claim": {
+    "kind": "deadline",
+    "event": "Jerome Powell ceases to be Chair of the Federal Reserve between 2026-04-27 and 2026-05-15 (ET)",
+    "by": "2026-05-15"
+   },
+   "quote": "Jerome Powell out as Fed Chair by May 15, 2026?",
+   "note": "The market-creation start date is taken from Listed 2026-04-27; an announced resignation or removal before the end date counts immediately."
+  },
+  {
+   "id": "0x5e37b42e8b81fb394c3b956f4272f8dc7842bfdd6e035f40ac83219c3120241c",
+   "claim": {
+    "kind": "deadline",
+    "event": "Jerome Powell ceases to be Chair of the Federal Reserve between 2026-04-16 and 2026-06-30 (ET)",
+    "by": "2026-06-30"
+   },
+   "quote": "Jerome Powell out as Fed Chair by June 30, 2026?",
+   "note": "The market-creation start date is taken from Listed 2026-04-16; an announced resignation or removal before the end date counts immediately."
+  },
+  {
+   "id": "0x77f4da92e95343c2debdc8cc0ea577d0065f63f566974bc41152548b7af068fc",
+   "claim": {
+    "kind": "deadline",
+    "event": "Jerome Powell ceases to be Chair of the Federal Reserve between 2026-04-16 and 2026-05-31 (ET)",
+    "by": "2026-05-31"
+   },
+   "quote": "Jerome Powell out as Fed Chair by May 31, 2026?",
+   "note": "The market-creation start date is taken from Listed 2026-04-16; an announced resignation or removal before the end date counts immediately."
+  },
+  {
+   "id": "0xa1b91b95e0941fafb86b8e55f5f8051bf5620f5b03d8547dfb1cf81e10abf077",
+   "claim": {
+    "kind": "deadline",
+    "event": "Jerome Powell ceases to be Chair of the Federal Reserve between 2026-01-04 and 2026-05-14 (ET)",
+    "by": "2026-05-14"
+   },
+   "quote": "Jerome Powell out as Fed Chair by May 14, 2026?",
+   "note": "The market-creation start date is taken from Listed 2026-01-04; an announced resignation or removal before the end date counts immediately."
+  },
+  {
+   "id": "0xf305528c5dbf4f080f8d96ec4fb2047c89aec3923bcce237eb4238e9dd588a09",
+   "claim": {
+    "kind": "deadline",
+    "event": "Jerome Powell ceases to be Chair of the Federal Reserve between 2026-04-27 and 2026-05-16 (ET)",
+    "by": "2026-05-16"
+   },
+   "quote": "Jerome Powell out as Fed Chair by May 16, 2026?",
+   "note": "The market-creation start date is taken from Listed 2026-04-27; an announced resignation or removal before the end date counts immediately."
+  }
+ ]
+}

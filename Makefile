@@ -6,22 +6,37 @@ COMPOSE := docker compose
 # quiet progress keeps container start-up chatter out of the command's own output.
 RUN := $(COMPOSE) --progress quiet run --rm -T api
 FIXTURE := ../fixtures/fomc_synthetic_v1.json
+# Builds the desk's flows in Langflow. It fails when Langflow still runs an older copy of the tool
+# (components are loaded at start), and `make agent` then restarts Langflow and runs it again.
+SETUP := $(COMPOSE) --progress quiet --profile agent run --rm -T --no-deps --volume "$(CURDIR)":/work --workdir /work api python langflow/setup.py --url http://langflow:7860 --check
 
 -include .env
 WEB_PORT ?= 3000
 API_PORT ?= 8000
+LANGFLOW_PORT ?= 7862
+# The span of stored ticks `make executor` runs over (UTC): the Fed segment loaded by scripts/pmxt/pmxt_to_sql.py.
+EXECUTOR_START ?= 2026-05-14T14:00
+EXECUTOR_END ?= 2026-05-23T00:00
+# The recorded window `make seeker-fed` works on: the folder with the contracts that have order
+# books, the day the Fed is read as of (the window's first day), and where the model's answers
+# are kept. The contract list is piped into the container, so Docker needs no access to the drive.
+FED_FOLDER ?= /Volumes/T7/data/Fed
+FED_AS_OF ?= 2026-05-14
+FED_WINDOW ?= 2026-05-14 to 2026-05-22
+SEEKER_ANSWERS ?= $(CURDIR)/langflow/answers/fed-folder
 
 .DEFAULT_GOAL := help
-.PHONY: help demo up down reset build migrate seed evaluate verify urls test logs ps psql
+.PHONY: help demo sample live backfill verifier executor agent seeker-fed up down reset build migrate seed evaluate verify urls test logs ps psql
 
 help: ## List the targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-9s %s\n", $$1, $$2}'
+	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
 
 .env:
 	cp .env.example .env
 
-demo: .env ## From an EMPTY database: build, migrate, import the sample, evaluate one round, start, verify
-	$(COMPOSE) down --volumes --remove-orphans
+demo: .env ## From an EMPTY database: build, migrate, import the synthetic sample, evaluate, start, verify
+	@FORCE=$(FORCE) sh scripts/guard-live-data.sh
+	$(COMPOSE) --profile live down --volumes --remove-orphans
 	$(COMPOSE) build
 	$(COMPOSE) up --detach --wait postgres
 	$(MAKE) migrate seed evaluate
@@ -31,17 +46,58 @@ demo: .env ## From an EMPTY database: build, migrate, import the sample, evaluat
 	@$(MAKE) --no-print-directory urls
 	@echo "Stop         make down   (keeps the data; make reset also deletes it)"
 
+sample: .env ## Add or re-check the synthetic sample WITHOUT touching the rest of the database
+	$(COMPOSE) up --detach --build --wait postgres api web
+	$(MAKE) migrate seed evaluate verify
+
+live: .env ## Start live collection: build, migrate, then run api, web and the worker (Fed-decision markets)
+	$(COMPOSE) --profile live build
+	$(COMPOSE) up --detach --wait postgres
+	$(MAKE) migrate
+	$(COMPOSE) --profile live up --detach --wait
+	@echo ""
+	@echo "Live         http://localhost:$(WEB_PORT)/live         <- both venues' order books as they move"
+	@echo "Watchlist    http://localhost:$(WEB_PORT)/watchlist    <- approve pairs here; only approved pairs count"
+	@echo "API          http://localhost:$(API_PORT)/docs"
+	@echo "Worker log   docker compose logs -f worker"
+	@echo "Stop         make down   (keeps the data)"
+
+backfill: .env ## Read the history now - venue price history and archived order books (the worker also does this hourly)
+	$(RUN) python -m arbscan backfill
+
+verifier: .env ## Run the Verifier now: fee rules of both venues, the topic's contracts, the Seeker's queue (the worker also does this daily)
+	$(RUN) python -m arbscan verifier
+
+executor: .env ## Run the simulated executor's standard set over the stored ticks (replaces its earlier results; no order is sent)
+	$(RUN) python -m arbscan executor scenarios --start $(EXECUTOR_START) --end $(EXECUTOR_END)
+
+agent: .env ## Start Langflow and build the flow behind the "Ask the Seeker" box on the Watchlist (model key: OPENAI_API_KEY in .env)
+	$(COMPOSE) --profile agent up --detach --wait api web langflow
+	$(SETUP) || { $(COMPOSE) --profile agent restart langflow && $(COMPOSE) --profile agent up --detach --wait langflow && $(SETUP); }
+	$(COMPOSE) --profile agent up --detach --wait api
+	@echo ""
+	@echo "Ask the Seeker  http://localhost:$(WEB_PORT)/watchlist   <- the box at the top of the page"
+	@echo "Langflow        http://localhost:$(LANGFLOW_PORT)        <- the flow \"Seeker Desk\" and its tool"
+	@echo "Model key       http://localhost:$(LANGFLOW_PORT)/settings/model-providers   (or scripts/set-api-key.sh OPENAI_API_KEY, then make agent again)"
+	@echo "Pairs from      make seeker-fed   <- runs the Seeker over the recorded Fed folder; the box finds its pairs in that run"
+
+seeker-fed: .env ## Run the Seeker over the recorded Fed folder: the pairs the "Ask the Seeker" box finds. Its model step goes through Langflow (make agent first)
+	@test -f "$(FED_FOLDER)/contracts.jsonl" || { echo "No contracts.jsonl in $(FED_FOLDER). Set FED_FOLDER, or build the folder with scripts/seeker_eval/fed_folder.py."; exit 1; }
+	@mkdir -p "$(SEEKER_ANSWERS)"
+	$(COMPOSE) --progress quiet --profile agent run --rm -T --no-deps --volume "$(SEEKER_ANSWERS)":/data/seeker api \
+		python -m arbscan.agents.seeker --contracts - --folder "$(FED_FOLDER)" --as-of $(FED_AS_OF) --window "$(FED_WINDOW)" --name fed-folder --show 8 < "$(FED_FOLDER)/contracts.jsonl"
+
 build: .env ## Build the api and web images
 	$(COMPOSE) build
 
-up: .env ## Start postgres, api and web on the existing database
+up: .env ## Start postgres, api and web on the existing database (no live collection)
 	$(COMPOSE) up --detach --wait
 
-down: ## Stop the containers and keep the database volume
-	$(COMPOSE) down --remove-orphans
+down: ## Stop every container, the worker included, and keep the database volume
+	$(COMPOSE) --profile live --profile agent down --remove-orphans
 
-reset: ## Stop the containers and DELETE the database volume
-	$(COMPOSE) down --volumes --remove-orphans
+reset: ## Stop everything and DELETE the database volume, collected live data included
+	$(COMPOSE) --profile live --profile agent down --volumes --remove-orphans
 
 migrate: .env ## Apply Alembic migrations
 	$(RUN) alembic upgrade head
@@ -52,7 +108,7 @@ seed: .env ## Import the synthetic FOMC sample (repeatable)
 evaluate: .env ## Price every pending run
 	$(RUN) python -m arbscan evaluate
 
-verify: .env ## Check database == API == rendered pages == the sample's expected values, and models == migrations
+verify: .env ## Check database == API == each evaluation's page == the sample's expected values, and models == migrations
 	$(RUN) alembic check
 	$(RUN) python -m arbscan verify --fixture $(FIXTURE)
 
@@ -63,10 +119,10 @@ test: .env ## Unit tests (pricing, contracts, sample) - no database needed
 	$(COMPOSE) --progress quiet run --rm -T --no-deps api pytest -q
 
 logs: ## Follow the service logs
-	$(COMPOSE) logs --follow
+	$(COMPOSE) --profile live --profile agent logs --follow
 
 ps: ## Show the containers
-	$(COMPOSE) ps
+	$(COMPOSE) --profile live --profile agent ps
 
 psql: ## Open psql in the postgres container
 	$(COMPOSE) exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'

@@ -1,0 +1,144 @@
+{
+ "contracts": [
+  {
+   "id": "KXBALANCESHEET-EO26-6.2",
+   "claim": {
+    "kind": "numeric",
+    "variable": "Federal Reserve total assets (WALCL) on Dec 30, 2026, in trillions of dollars",
+    "values": {
+     "min": 6.2,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the value of Assets: Total Assets: Total Assets (Less Eliminations from Consolidation): Wednesday Level (WALCL) for Dec 30, 2026 is above $6.2 trillion, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXBALANCESHEET-EO26-6.3",
+   "claim": {
+    "kind": "numeric",
+    "variable": "Federal Reserve total assets (WALCL) on Dec 30, 2026, in trillions of dollars",
+    "values": {
+     "min": 6.3,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the value of Assets: Total Assets: Total Assets (Less Eliminations from Consolidation): Wednesday Level (WALCL) for Dec 30, 2026 is above $6.3 trillion, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXBALANCESHEET-EO26-6.4",
+   "claim": {
+    "kind": "numeric",
+    "variable": "Federal Reserve total assets (WALCL) on Dec 30, 2026, in trillions of dollars",
+    "values": {
+     "min": 6.4,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the value of Assets: Total Assets: Total Assets (Less Eliminations from Consolidation): Wednesday Level (WALCL) for Dec 30, 2026 is above $6.4 trillion, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXBALANCESHEET-EO26-6.5",
+   "claim": {
+    "kind": "numeric",
+    "variable": "Federal Reserve total assets (WALCL) on Dec 30, 2026, in trillions of dollars",
+    "values": {
+     "min": 6.5,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the value of Assets: Total Assets: Total Assets (Less Eliminations from Consolidation): Wednesday Level (WALCL) for Dec 30, 2026 is above $6.5 trillion, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXBALANCESHEET-EO26-6.6",
+   "claim": {
+    "kind": "numeric",
+    "variable": "Federal Reserve total assets (WALCL) on Dec 30, 2026, in trillions of dollars",
+    "values": {
+     "min": 6.6,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the value of Assets: Total Assets: Total Assets (Less Eliminations from Consolidation): Wednesday Level (WALCL) for Dec 30, 2026 is above $6.6 trillion, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXBALANCESHEET-EO26-6.7",
+   "claim": {
+    "kind": "numeric",
+    "variable": "Federal Reserve total assets (WALCL) on Dec 30, 2026, in trillions of dollars",
+    "values": {
+     "min": 6.7,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the value of Assets: Total Assets: Total Assets (Less Eliminations from Consolidation): Wednesday Level (WALCL) for Dec 30, 2026 is above $6.7 trillion, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXBALANCESHEET-EO26-6.8",
+   "claim": {
+    "kind": "numeric",
+    "variable": "Federal Reserve total assets (WALCL) on Dec 30, 2026, in trillions of dollars",
+    "values": {
+     "min": 6.8,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the value of Assets: Total Assets: Total Assets (Less Eliminations from Consolidation): Wednesday Level (WALCL) for Dec 30, 2026 is above $6.8 trillion, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXBALANCESHEET-EO26-6.9",
+   "claim": {
+    "kind": "numeric",
+    "variable": "Federal Reserve total assets (WALCL) on Dec 30, 2026, in trillions of dollars",
+    "values": {
+     "min": 6.9,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the value of Assets: Total Assets: Total Assets (Less Eliminations from Consolidation): Wednesday Level (WALCL) for Dec 30, 2026 is above $6.9 trillion, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXBALANCESHEET-EO26-7.0",
+   "claim": {
+    "kind": "numeric",
+    "variable": "Federal Reserve total assets (WALCL) on Dec 30, 2026, in trillions of dollars",
+    "values": {
+     "min": 7.0,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the value of Assets: Total Assets: Total Assets (Less Eliminations from Consolidation): Wednesday Level (WALCL) for Dec 30, 2026 is above $7.0 trillion, then the market resolves to Yes.",
+   "note": null
+  },
+  {
+   "id": "KXBALANCESHEET-EO26-7.1",
+   "claim": {
+    "kind": "numeric",
+    "variable": "Federal Reserve total assets (WALCL) on Dec 30, 2026, in trillions of dollars",
+    "values": {
+     "min": 7.1,
+     "min_inclusive": false
+    },
+    "integer": false
+   },
+   "quote": "If the value of Assets: Total Assets: Total Assets (Less Eliminations from Consolidation): Wednesday Level (WALCL) for Dec 30, 2026 is above $7.1 trillion, then the market resolves to Yes.",
+   "note": null
+  }
+ ]
+}
