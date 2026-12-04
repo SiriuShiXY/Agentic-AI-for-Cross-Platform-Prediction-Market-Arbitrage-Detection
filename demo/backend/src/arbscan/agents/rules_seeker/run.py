@@ -1,11 +1,18 @@
-"""Run the rules-reading Seeker over a data folder: one Langflow agent conversation per Kalshi contract.
+"""Run the rules-reading Seeker over Fed contracts: one Langflow agent conversation per Kalshi contract.
 
     python -m arbscan.agents.rules_seeker --contracts /Volumes/T7/data/Fed/contracts.jsonl --as-of 2026-05-14
     make seeker-agent                      # the same, with the Fed folder piped in
+    python -m arbscan.agents.rules_seeker --source live    # the open Fed markets the scanner collects now
+    make seeker-live                       # the same
 
-For each Kalshi contract of the folder the Polymarket candidates are found (``items``), and the
-item - titles plus both sides' rule texts - goes to the Langflow flow ``seeker-agent``: an Agent
-node (LangChain's tool-calling agent) with the benchmark agent's prompt and one tool, check_sets.
+The data source is an input: a data folder's contracts (``--source folder``, the default) or the
+scanner's own live markets (``--source live``). The 300-label benchmark is the third source; its
+script (``backtest/baseline300/agent.py --langflow``) asks the same flow through the same API.
+
+For each Kalshi contract the Polymarket candidates are found (``items``), and the item - titles
+plus both sides' rule texts - goes to the Langflow flow ``seeker-agent``: an Agent node (LangChain's
+tool-calling agent) with the Seeker's prompt and one tool, check_sets, in relations mode unless
+``--no-relations`` is given.
 The tool's verdicts are computed and stored by the scanner (``tool``); the verdict of an item is
 the one of its last call. The finished run is stored as a Seeker run (``agent_runs``, agent
 SEEKER, under ``--name``) whose recommendations have the shape the "Ask the Seeker" box reads, so
@@ -27,20 +34,21 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import httpx
 
 from arbscan.agents import seeker, seeker_folder
 from arbscan.agents.report import AgentStatus
 from arbscan.agents.rules_seeker import items as itemlib
-from arbscan.agents.rules_seeker.prompt import SYSTEM, VERSION
+from arbscan.agents.rules_seeker import prompt, tool
 from arbscan.agents.rules_seeker.tool import final
 from arbscan.db.models import AgentRunRow
 from arbscan.db.session import session_scope
 
 FLOW = "seeker-agent"
 NODE = "Agent-seeker"  # the Agent node of that flow; its system prompt is sent with every item
+TOOL_NODE = "Tool-sets"  # its Check Sets node; the run id is sent to it with every item
 PATIENCE = 600.0  # seconds one item may take
 
 
@@ -67,11 +75,15 @@ class Agent:
         except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, StopIteration):
             self.model = None
 
-    def ask(self, message: str, session: str) -> dict[str, Any]:
-        """One item: submitted, waited for. Returns the job's text, status and what Langflow logged."""
+    def ask(self, message: str, session: str, *, run_id: UUID | str, system_prompt: str = prompt.FLOW_PROMPT) -> dict[str, Any]:
+        """One item: submitted, waited for. Returns the job's text, status and what Langflow logged.
+
+        The prompt variant and the run - which says what data the item came from - are inputs of the
+        flow: they are sent as tweaks of its Agent node and its Check Sets node."""
         from arbscan.agents.desk import DeskError, read_job
 
-        body = {"flow_id": self._flow_id, "input_value": message, "session_id": session, "mode": "background", "tweaks": {NODE: {"system_prompt": SYSTEM}}}
+        tweaks = {NODE: {"system_prompt": system_prompt}, TOOL_NODE: {"run_id": str(run_id)}}
+        body = {"flow_id": self._flow_id, "input_value": message, "session_id": session, "mode": "background", "tweaks": tweaks}
         submitted = self._client.post("/api/v2/workflows", json=body)
         if submitted.status_code not in (200, 201, 202):
             return {"status": "failed", "error": f"Langflow did not take the item (HTTP {submitted.status_code}): {submitted.text[:200]}"}
@@ -163,35 +175,12 @@ def _order(item: dict[str, Any]) -> tuple:
 # --------------------------------------------------------------------------------------------
 
 
-def start(items: list[itemlib.Item], *, name: str, source: dict[str, Any], as_of: date | None, model: str | None) -> UUID:
-    run_id = uuid4()
-    now = datetime.now(timezone.utc)
-    report = {
-        "version": seeker.REPORT_VERSION,
-        "agent_version": VERSION,
-        "topic": name,
-        "topic_title": "Fed and interest rates",
-        "source": source,
-        "started_at": now.isoformat(),
-        "status": AgentStatus.RUNNING.value,
-        "as_of": as_of.isoformat() if as_of else None,
-        "model": f"langflow:{model}" if model else "langflow",
-        "agent_items": {
-            item.key: {
-                "bench": item.bench_item(),
-                "texts": {str(key): value for key, value in item.texts().items()},
-                "polymarket_ids": {str(number): ident for number, ident in item.polymarket_ids.items()},
-                "scores": item.scores,
-            }
-            for item in items
-        },
-        "agent_calls": {},
-        "agent_results": {},
-        "recommendations": [],
-        "contract_records": {},
-    }
+def start(items: list[itemlib.Item], *, name: str, source: dict[str, Any], as_of: date | None, model: str | None, rel: bool = True) -> UUID:
     with session_scope() as session:
-        session.add(AgentRunRow(id=run_id, agent=seeker.AGENT, topic=name, status=AgentStatus.RUNNING.value, started_at=now, headline="running", report=report, llm_model=report["model"]))
+        run_id = tool.open_run(session, agent=seeker.AGENT, name=name, source=source, rules=True, rel=rel, model=model,
+                               extra={"topic_title": "Fed and interest rates", "as_of": as_of.isoformat() if as_of else None})  # fmt: skip
+        for item in items:
+            tool.add_item(session, run_id, item.key, bench=item.bench_item(), texts=item.texts(), rel=rel, polymarket_ids=item.polymarket_ids, scores=item.scores)
     return run_id
 
 
@@ -260,42 +249,57 @@ def finish(run_id: UUID, items: list[itemlib.Item]) -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m arbscan.agents.rules_seeker", description=__doc__.split("\n\n")[0])
-    parser.add_argument("--contracts", required=True, help="a data folder's contracts.jsonl; - reads it from standard input")
+    parser.add_argument("--source", choices=("folder", "live"), default="folder", help="where the contracts come from: a data folder (default) or the scanner's live markets")
+    parser.add_argument("--contracts", help="with --source folder: a data folder's contracts.jsonl; - reads it from standard input")
     parser.add_argument("--folder", help="the data folder's own path, when the list is piped in")
     parser.add_argument("--as-of", type=date.fromisoformat, help="the day the contracts are read as of (the window's first day)")
     parser.add_argument("--window", default="2026-05-14 to 2026-05-22")
-    parser.add_argument("--name", default="fed-agent", help="the name the run is stored under; SEEKER_DESK_SOURCE=<name> points the desk at it")
+    parser.add_argument("--name", default=None, help="the name the run is stored under (default fed-agent, or fed-live with --source live); SEEKER_DESK_SOURCE=<name> points the desk at it")
     parser.add_argument("--series", action="append", default=[], help="only Kalshi contracts of this series (repeatable), e.g. KXFEDDECISION")
     parser.add_argument("--only", action="append", default=[], help="only this Kalshi ticker (repeatable)")
     parser.add_argument("--limit", type=int, default=0, help="at most this many items (0 = all)")
     parser.add_argument("--workers", type=int, default=2, help="items asked at the same time")
+    parser.add_argument("--no-relations", action="store_true", help="ask for same and complement only, as the first benchmark run did")
     parser.add_argument("--dry-run", action="store_true", help="build the items and print them; no Langflow, nothing stored")
     args = parser.parse_args(argv)
+    rel = not args.no_relations
 
-    listed = seeker_folder.read_lines(sys.stdin) if args.contracts == "-" else seeker_folder.read_contracts(Path(args.contracts))
-    folder = Path(args.folder) if args.folder else Path(args.contracts).parent
+    if args.source == "live":
+        with session_scope() as session:
+            listed = itemlib.live_contracts(session)
+        name = args.name or "fed-live"
+        source = {"kind": "live", "what": "the open Fed markets the scanner collects, with their newest rule texts", "contracts": len(listed)}
+        where = "the scanner's live markets"
+    else:
+        if not args.contracts:
+            parser.error("--source folder needs --contracts")
+        listed = seeker_folder.read_lines(sys.stdin) if args.contracts == "-" else seeker_folder.read_contracts(Path(args.contracts))
+        folder = Path(args.folder) if args.folder else Path(args.contracts).parent
+        name = args.name or "fed-agent"
+        source = {"kind": "folder", "what": f"the data folder {folder.name}/ ({args.window}), read by the rules-reading agent", "path": str(folder), "window": args.window,
+                  "as_of": args.as_of.isoformat() if args.as_of else None, "contracts": len(listed)}  # fmt: skip
+        where = str(folder)
     built = itemlib.build(listed, only=args.only)
     if args.series:
         built = [item for item in built if (item.kalshi.series_ref or "") in args.series]
     if args.limit:
         built = built[: args.limit]
-    print(f"{len(built)} items from {len(listed)} contracts in {folder}", flush=True)
+    print(f"{len(built)} items from {len(listed)} contracts in {where}", flush=True)
     if args.dry_run:
         for item in built[:10]:
-            print(json.dumps(item.message(), ensure_ascii=False)[:600])
+            print(json.dumps(item.message(rel), ensure_ascii=False)[:600])
         return 0
     if not built:
         return 1
 
     agent = Agent(os.environ.get("LANGFLOW_URL", "http://127.0.0.1:7862"), os.environ.get("LANGFLOW_API_KEY", ""))
     agent.connect()
-    source = {"kind": "folder", "what": f"the data folder {folder.name}/ ({args.window}), read by the rules-reading agent", "path": str(folder), "window": args.window,
-              "as_of": args.as_of.isoformat() if args.as_of else None, "contracts": len(listed)}  # fmt: skip
-    run_id = start(built, name=args.name, source=source, as_of=args.as_of, model=agent.model)
-    print(f"run {run_id} stored under {args.name!r}; asking {agent.model or 'the flow'} through Langflow", flush=True)
+    run_id = start(built, name=name, source=source, as_of=args.as_of, model=agent.model, rel=rel)
+    system_prompt = prompt.for_langflow(*prompt.variant(True, rel))
+    print(f"run {run_id} stored under {name!r}; asking {agent.model or 'the flow'} through Langflow", flush=True)
 
     def one(item: itemlib.Item) -> tuple[str, dict[str, Any]]:
-        answered = agent.ask(json.dumps(item.message(), ensure_ascii=False), f"{run_id}:{item.key}")
+        answered = agent.ask(json.dumps(item.message(rel), ensure_ascii=False), f"{run_id}:{item.key}", run_id=run_id, system_prompt=system_prompt)
         return item.key, record_outcome(run_id, item.key, answered)
 
     done = 0

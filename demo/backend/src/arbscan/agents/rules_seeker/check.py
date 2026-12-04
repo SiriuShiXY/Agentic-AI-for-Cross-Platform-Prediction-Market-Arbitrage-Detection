@@ -1,15 +1,13 @@
-"""check_sets: the rules-reading Seeker's one tool, decided by exact set arithmetic.
+"""check_sets: the Seeker's one tool, decided by exact set arithmetic. The one copy.
 
-This is the tool of ``backtest/baseline300/agent.py`` (commit 3021f0a, the agent that scored
-88.3% with the rules and 90.0% on titles only on the 300-label benchmark), moved into the
-package so that the scanner's API can run it for the agent in Langflow. The code from ``Bad``
-to the end of ``_check`` is the experiment's, unchanged; ``tests/test_rules_seeker.py`` holds
-the two copies to the same answers. The model writes each market as a set of outcomes; this
-code, never the model, says whether a group of Polymarket markets has the Kalshi market's YES
-set ("same"), its NO set ("complement"), or neither.
+The model writes each market as a set of outcomes; this code, never the model, says whether a
+group of Polymarket markets has the Kalshi market's YES set ("same"), its NO set ("complement"),
+and in relations mode which one-sided relations and groups hold (``relations.py``). The benchmark
+agent (``backtest/baseline300/agent.py``) calls it in-process; the agent in Langflow calls it through
+the scanner's API (``tool.py``).
 
 An item is one Kalshi market and its candidate Polymarket markets:
-    {"ticker", "series", "title", "sub", "candidates": [{"id": int, "question": str}]}
+    {"ticker", "series", "title", "sub", "candidates": [{"id": int, "question": str, ...}]}
 ``texts`` carries the rules the model was shown: {"kalshi": {field: text}, <candidate id>: {...}}.
 """
 from __future__ import annotations
@@ -19,15 +17,16 @@ from decimal import Decimal
 
 import sympy as s
 
+from arbscan.agents.rules_seeker import relations
+from arbscan.agents.rules_seeker.prompt import KINDS, MATCH, MAX_CALLS  # noqa: F401  (MAX_CALLS: the loop's limit)
 from arbscan.semantic_matching.logic import empty, intervals
-
-KINDS = ('entity', 'deadline', 'source', 'event')
-MATCH = ('same', 'complement')
-MAX_CALLS = 3
-
 
 class Bad(ValueError):
     """Input that breaks a rule. The text goes back to the model, so it says what to fix."""
+
+
+# The rules fields a model is shown: the rules text. Titles are in the record already. When trading was
+# to end (close_time, endDate) is left out: it is not the deadline the rules name, and the two venues
 
 
 _MARKS = str.maketrans({'‘': "'", '’': "'", '“': '"', '”': '"', '–': '-', '—': '-', '−': '-', ' ': ' '})
@@ -179,24 +178,40 @@ def _doubt(d, item: dict, question: str, ours_rules: dict | None = None, theirs_
     return {'kind': d['kind'], 'kalshi_words': ours.strip(), 'polymarket_words': theirs.strip()}
 
 
-def _cover(target, cands: dict) -> tuple[list[int], object]:
+def _cover(target, cands: dict, none=empty) -> tuple[list[int], object]:
     """The candidates inside `target` that are not strictly inside another one, and their union
-    (nested thresholds such as "at least 80" and "at least 82" are not a partition)."""
-    inside = {i: b for i, b in cands.items() if empty(b - target)}
+    (nested thresholds such as "at least 80" and "at least 82" are not a partition). `none` says
+    when a set holds nothing: `empty`, or in relations mode "no multiple of the step"."""
+    inside = {i: b for i, b in cands.items() if none(b - target)}
     top = sorted(i for i, b in inside.items()
-                 if not any(j != i and empty(b - c) and not empty(c - b) for j, c in inside.items()))
+                 if not any(j != i and none(b - c) and not none(c - b) for j, c in inside.items()))
     return top, (s.Union(*(inside[i] for i in top)) if top else s.EmptySet)
 
 
-def _decide(a, rest, cands: dict) -> dict:
+def _decide(a, rest, cands: dict, none=empty) -> dict:
     """bench.solve_one's order: the same YES set first, then the exact complement, else nothing."""
-    yes = _cover(a, cands)
-    if yes[0] and empty(a - yes[1]):           # the union lies inside the target, so this is equality
+    yes = _cover(a, cands, none)
+    if yes[0] and none(a - yes[1]):            # the union lies inside the target, so this is equality
         return {'verdict': 'same', 'ids': yes[0], 'yes': yes, 'no': None}
-    no = _cover(rest, cands)
-    if no[0] and empty(rest - no[1]):
+    no = _cover(rest, cands, none)
+    if no[0] and none(rest - no[1]):
         return {'verdict': 'complement', 'ids': no[0], 'yes': yes, 'no': no}
     return {'verdict': 'no_match', 'ids': [], 'yes': yes, 'no': no}
+
+
+def _step(x, domain: str):
+    """The step of the variable as a sympy number, or None. Named outcomes have no step."""
+    if x is None or domain == 'categorical':
+        return None
+    try:
+        step = s.Rational(str(x).strip())
+    except (TypeError, ValueError):
+        raise Bad('"step" is a number such as "0.25" or 25, or null') from None
+    if not step.is_finite or step <= 0:
+        raise Bad('"step" must be greater than 0, or null')
+    if domain == 'integer' and step.q != 1:
+        raise Bad('in the integer domain "step" is a whole number, or null')
+    return step
 
 
 def _side(name: str, target, cover: tuple, show) -> str:
@@ -215,7 +230,7 @@ def _invalid(problems: list[str], doubts: dict | None = None) -> dict:
             '_log': {'problems': problems, 'doubts': {str(i): d for i, d in (doubts or {}).items()}}}
 
 
-def check_sets(args, item: dict, standing: dict | None = None, texts: dict | None = None) -> dict:
+def check_sets(args, item: dict, standing: dict | None = None, texts: dict | None = None, rel: bool = False) -> dict:
     """The tool. `args` is the model's call, `item` the benchmark market it is about.
 
     Returns {verdict, polymarket_ids, detail} for the model, plus '_log' for the record only.
@@ -237,14 +252,20 @@ def check_sets(args, item: dict, standing: dict | None = None, texts: dict | Non
         needs_review  a group fits only with doubted candidates, and the model had the rules of both
                       sides for each of them; or the Kalshi market has no set although its rules
                       were there. More rules text cannot settle it: a person has to look.
+
+    `rel` is the relations mode (see relations.py and SYSTEM_REL). The call then also carries a
+    "step" and a "fit" per candidate, "same" and "complement" are also looked for on the multiples
+    of the step, and the result lists every relation found under 'relations':
+        related       no group is the same or the complement, but a one-sided relation or a group
+                      holds without any doubted candidate
     """
     try:
-        return _check(args, item, standing or {}, texts)
+        return _check(args, item, standing or {}, texts, rel)
     except Exception as exc:                   # the arithmetic itself failed: never guess
         return _invalid([f'the sets could not be compared ({type(exc).__name__}: {str(exc)[:120]})'])
 
 
-def _check(args, item: dict, standing: dict, texts: dict | None = None) -> dict:
+def _check(args, item: dict, standing: dict, texts: dict | None = None, rel: bool = False) -> dict:
     have = texts or {}                         # the rules in the input, per market; empty for a titles-only run
     both = lambda i: bool(have.get('kalshi') and have.get(i))   # noqa: E731  (the model had the rules of both sides)
     if not isinstance(args, dict):
@@ -270,6 +291,12 @@ def _check(args, item: dict, standing: dict, texts: dict | None = None) -> dict:
     except Bad as exc:
         return _invalid([f'universe: {exc}'])
     show = lambda x: _show(x, domain, names)   # noqa: E731
+    step, fits = None, {}
+    if rel:
+        try:
+            step = _step(args.get('step'), domain)
+        except Bad as exc:
+            return _invalid([f'step: {exc}'])
 
     problems, notes, kept, sets, doubts, seen, a = [], [], [], {}, {}, set(), None
     try:
@@ -306,6 +333,10 @@ def _check(args, item: dict, standing: dict, texts: dict | None = None) -> dict:
             if empty(b):
                 notes.append(f'{cid} has an empty set and is treated as null')
                 continue
+            if rel:
+                fits[cid] = 'exact' if c.get('fit') is None else c.get('fit')
+                if fits[cid] not in relations.FITS:
+                    raise Bad('"fit" is "exact", "at_least" or "at_most"')
             sets[cid] = b
             if c.get('doubt') is not None:
                 doubts[cid] = _doubt(c['doubt'], item, questions[cid], have.get('kalshi'), have.get(cid))
@@ -322,11 +353,23 @@ def _check(args, item: dict, standing: dict, texts: dict | None = None) -> dict:
         return _invalid(problems, doubts)
 
     rest = u - a
-    full = _decide(a, rest, sets)
-    clean = _decide(a, rest, {i: b for i, b in sets.items() if i not in doubts}) if doubts else full
+    pool = {i: b for i, b in sets.items() if fits[i] == 'exact'} if rel else sets   # only an exact set can equal a side
+    full = _decide(a, rest, pool)
+    clean = _decide(a, rest, {i: b for i, b in pool.items() if i not in doubts}) if doubts else full
+    on_grid = ''
+    if step is not None and clean['verdict'] not in MATCH:
+        # the same question on the multiples of the step: a rate that moves in quarter points is
+        # "above 3.50" exactly when it is 3.75 or more
+        none = lambda x: relations.no_point(x, step)   # noqa: E731
+        if not none(a) and not none(rest):
+            gpool = {i: b for i, b in pool.items() if not none(b)}
+            gfull = _decide(a, rest, gpool, none)
+            gclean = _decide(a, rest, {i: b for i, b in gpool.items() if i not in doubts}, none) if doubts else gfull
+            if gclean['verdict'] in MATCH or (full['verdict'] not in MATCH and gfull['verdict'] in MATCH):
+                full, clean, on_grid = gfull, gclean, f' on the multiples of {_num(step)}'
     group = lambda ids: ('Candidate ' if len(ids) == 1 else 'Candidates ') + _listing(ids) + (' has' if len(ids) == 1 else ' together have')  # noqa: E731
-    side = {'same': f'the Kalshi YES set ({show(a)})',
-            'complement': f'the Kalshi NO set ({show(rest)}), the opposite side of the same question'}
+    side = {'same': f'the Kalshi YES set ({show(a)}){on_grid}',
+            'complement': f'the Kalshi NO set ({show(rest)}){on_grid}, the opposite side of the same question'}
     chosen, held, used = [], [], []
     if clean['verdict'] in MATCH:
         verdict, chosen = clean['verdict'], clean['ids']
@@ -345,9 +388,11 @@ def _check(args, item: dict, standing: dict, texts: dict | None = None) -> dict:
                       'The rules do not settle that, so the match is held back for a person to review.')
     elif not sets:
         verdict, detail = 'no_match', 'Every Polymarket market is null, so no group can equal the Kalshi market.'
+    elif not pool:
+        verdict, detail = 'no_match', 'No Polymarket market has an exact set, so no group can equal the Kalshi market.'
     else:
         verdict = 'no_match'
-        across = [f'{i} ({show(b)})' for i, b in sorted(sets.items())
+        across = [f'{i} ({show(b)})' for i, b in sorted(pool.items())
                   if not empty(b.intersect(a)) and not empty(b.intersect(rest))]
         detail = (f'No group of candidates equals the Kalshi YES set ({show(a)}) or its complement ({show(rest)}). '
                   + _side('YES', a, full['yes'], show) + ' ' + _side('NO', rest, full['no'], show)
@@ -359,6 +404,37 @@ def _check(args, item: dict, standing: dict, texts: dict | None = None) -> dict:
     for i, j in shared:
         if (i, j) not in twins:
             notes.append(f'Note that {i} and {j} both contain {show(sets[i].intersect(sets[j]))}')
+    listed_rel = None
+    if rel:
+        # every relation a hedge can be built on (relations.py): first without the doubted candidates,
+        # which is what is returned, then with them, which is what a doubt holds back
+        events = {c['id']: c.get('event') for c in item['candidates']}
+        cset = {i: (b, fits[i]) for i, b in sets.items()}
+        every = relations.find(a, u, cset, events, step)
+        free = relations.find(a, u, {i: v for i, v in cset.items() if i not in doubts}, events, step) if doubts else list(every)
+        if verdict in MATCH and len(chosen) > 1:           # a group that equals a side, also where its members overlap
+            name = 'cover_yes' if verdict == 'same' else 'cover_no'
+            if not any(r['relation'] == name and r['ids'] == chosen for r in free):
+                free.append({'relation': name, 'ids': chosen, 'exactly': True, 'basis': 'grid' if on_grid else 'exact'})
+        got = {(r['relation'], tuple(r['ids'])) for r in free}
+        waiting = [r for r in every if (r['relation'], tuple(r['ids'])) not in got and any(i in doubts for i in r['ids'])]
+        told = lambda rs: '; '.join(relations.say(r['relation'], r['ids'])   # noqa: E731
+                                    + (f', on the multiples of {_num(step)} only' if r['basis'] == 'grid' else '')
+                                    for r in rs[:8]) + (f'; and {len(rs) - 8} more' if len(rs) > 8 else '')
+        if verdict not in MATCH and free:
+            verdict, held = 'related', []
+            detail = (f'No group of candidates equals the Kalshi YES set ({show(a)}) or its complement ({show(rest)}), '
+                      f'but: {told(free)}.')
+        elif verdict == 'no_match' and waiting:
+            held = sorted({i for r in waiting for i in r['ids'] if i in doubts})
+            verdict = 'needs_review' if all(both(i) for i in held) else 'needs_rules'
+            detail = (f'Only with a doubted market: {told(waiting)}. '
+                      + ('The rules do not settle the doubt, so this is held back for a person to review.'
+                         if verdict == 'needs_review' else 'The titles do not settle the doubt, so this is held back.'))
+        elif free:
+            detail += f' Also: {told(free)}.'
+        listed_rel = ([{'relation': r['relation'], 'polymarket_ids': r['ids'], 'basis': r['basis'], 'status': 'returned'} for r in free]
+                      + [{'relation': r['relation'], 'polymarket_ids': r['ids'], 'basis': r['basis'], 'status': 'held'} for r in waiting])
     if notes:
         detail += ' ' + '. '.join(notes) + '.'
     out = {'verdict': verdict, 'polymarket_ids': chosen, 'detail': detail,
@@ -366,9 +442,11 @@ def _check(args, item: dict, standing: dict, texts: dict | None = None) -> dict:
                     'doubts_kept_by_code': kept,
                     'if_doubts_ignored': {'verdict': full['verdict'], 'polymarket_ids': full['ids']},
                     'overlaps': [list(p) for p in shared if p not in twins], 'same_set': [list(p) for p in twins]}}
+    if rel:
+        out['relations'] = listed_rel
+        out['_log'].update({'step': None if step is None else _num(step), 'fits': {str(i): f for i, f in fits.items()},
+                            'match_basis': ('grid' if on_grid else 'exact') if verdict in MATCH else None})
     if texts is not None and chosen:           # what a returned match rests on: did the model have both rules for it?
         read = [i for i in chosen if both(i)]
         out['_log']['basis'] = 'rules' if len(read) == len(chosen) else 'mixed' if read else 'titles'
     return out
-
-

@@ -120,17 +120,30 @@ A finding is either a note or something to look at. A run with something to look
 
 At most one task per contract is `PENDING`. A contract that is delisted before anyone handles its task has the task dismissed by the next Verifier run. `GET /api/agents/seeker/tasks` serves the queue, `GET /api/agents/verifier` the latest report.
 
-### The rules-reading Seeker
+### The rules-reading Seeker: one flow in Langflow
 
-The Seeker is the benchmark's tool-calling agent (`backtest/baseline300/agent.py`, the version that reads both rule texts) run as a Langflow Agent - LangChain's tool-calling agent underneath - over the Fed contracts:
+The Seeker is the benchmark's tool-calling agent run as one Langflow flow, `seeker-agent`: an Agent node (LangChain's tool-calling agent underneath) with one tool, **Check Sets** (`demo/langflow/components/arbscan/check_sets.py`).
+
+- **One copy of the prompt and the tool.** The prompt (four variants: titles or rules, with or without relations mode), the tool's schema, `check_sets` and the relations finder live in `demo/backend/src/arbscan/agents/rules_seeker/` (`prompt.py`, `check.py`, `relations.py`). `make agent` writes the default variant - rules and relations mode - into the flow's Agent node, so the prompt is visible in Langflow; the benchmark script imports the same modules, and a test holds it to that.
+- **The tool decides, the model does not.** The agent writes the Kalshi contract and every candidate as a set of outcomes and calls Check Sets, which forwards the call to `POST /api/seeker-agent/check`. There exact set arithmetic decides `same`, `complement`, `related` (a one-sided relation or a group: one inside the other, exclusive, exhaustive, a group covering one side, each with what to buy), `no_match`, `needs_rules` or `needs_review`, and the call is kept with the run. The verdict of a contract is the one of its last call, never the model's prose. At most three calls per contract; a doubt once raised stays.
+- **The data source is an input.** Whoever asks the flow sends the item as the message and, as tweaks, the run the item belongs to (Check Sets' *Run* field) and the prompt variant. The same flow reads three sources:
+
+| Source | How it is asked | Stored as |
+| --- | --- | --- |
+| live Fed markets the scanner collects (`make live`) | `make seeker-live` | Seeker run `fed-live` |
+| the recorded Fed folder | `make seeker-agent` | Seeker run `fed-agent` (the desk's default) |
+| the 300-label benchmark, the Fed experiments | `backtest/baseline300/agent.py --langflow URL`, `backtest/fed_agent/run.py --langflow URL`, `backtest/fed_agent/relations_run.py --langflow URL` | experiment runs (`/api/seeker-agent/runs`), which the desk never reads |
 
 ```bash
 make agent           # Langflow, with the flows (once)
 make seeker-agent    # one conversation per Kalshi contract of the Fed folder
 make seeker-agent SEEKER_AGENT_ARGS="--series KXFEDDECISION --limit 5 --name fed-agent-sample"   # a sample
+make seeker-live     # the same flow over the open Fed markets the scanner collects now
 ```
 
-For every Kalshi contract the Polymarket candidates are found by TF-IDF over title, event, label and rules (`arbscan.semantic_matching.discovery`), and each hit brings the rest of its Polymarket event along. The agent gets the titles and both sides' rule texts, writes the Kalshi contract and every candidate as a set of outcomes, and calls its one tool, **Check Sets** (`demo/langflow/components/arbscan/check_sets.py`). The tool forwards the call to `POST /api/seeker-agent/check`, where the benchmark's own set arithmetic (`arbscan.agents.rules_seeker.check`, held equal to the experiment's by a test) decides `same`, `complement`, `no_match`, `needs_rules` or `needs_review`, and keeps the call with the run. The verdict of a contract is the one of its last call, never the model's prose. At most three calls per contract; a doubt once raised stays.
+For every Kalshi contract the Polymarket candidates are found by TF-IDF over title, event, label and rules (`arbscan.semantic_matching.discovery`), and each hit brings the rest of its Polymarket event along. `--no-relations` asks for `same` and `complement` only, as the first benchmark runs did.
+
+The benchmark numbers below were measured on the direct path (the script calling OpenAI's API itself, before the flow existed). The experiment scripts still have that path; `--langflow` sends the same items through the flow instead. The flow's agent loop is LangChain's, so a run through it is a new run, not a reproduction of these numbers; it has not been run on the benchmark yet.
 
 | | all (300) |
 | --- | --- |
@@ -138,7 +151,7 @@ For every Kalshi contract the Polymarket candidates are found by TF-IDF over tit
 | the agent, titles only (gpt-4.1, one repetition) | 270 = 90.0% |
 | the agent with both rule texts (gpt-4.1, one repetition) | 265 = 88.3% |
 
-That is on the past project's 300 hand labels (`backtest/baseline300/`). A finished Fed run is stored as a Seeker run named `fed-agent`; its one-to-one `same` verdicts read from both rule texts are the pairs the "Ask the Seeker" box can add. `GET /api/seeker-agent` shows the newest run contract by contract. A five-contract sample on 2026-12-04 (`gpt-5.6-luna` in Langflow) took 26 s and 63k tokens, about 12.6k per contract, and paired June "hold" and June "hike 25" correctly; it set aside June "cut 25" and July "hold", which the rules do pair, so the model reading matters as much as on the benchmark.
+That is on the past project's 300 hand labels (`backtest/baseline300/`), direct path. A finished Fed run is stored as a Seeker run named `fed-agent`; its one-to-one `same` verdicts read from both rule texts are the pairs the "Ask the Seeker" box can add. `GET /api/seeker-agent` shows the newest run contract by contract. A five-contract sample on 2026-12-04 (`gpt-5.6-luna` in Langflow) took 26 s and 63k tokens, about 12.6k per contract, and paired June "hold" and June "hike 25" correctly; it set aside June "cut 25" and July "hold", which the rules do pair, so the model reading matters as much as on the benchmark.
 
 ### Ask the Seeker
 
