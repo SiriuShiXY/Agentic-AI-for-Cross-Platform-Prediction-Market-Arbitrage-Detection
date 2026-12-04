@@ -1,4 +1,4 @@
-"""The rules-reading Seeker: its tool equals the benchmark agent's, items are built from a folder, calls are kept."""
+"""The Seeker: one copy of its prompt and tool for every way of running it, items built from a folder, calls kept."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from uuid import uuid4
 
 import pytest
 
-from arbscan.agents.rules_seeker import check, items, prompt, run, tool
+from arbscan.agents.rules_seeker import check, items, prompt, relations, run, tool
 from arbscan.agents.seeker_folder import read_lines
 from arbscan.db.models import AgentRunRow
 
@@ -51,15 +51,25 @@ def test_same_verdicts():
 
 
 @pytest.mark.skipif(not EXPERIMENT.exists(), reason="the backtest folder is not in this image")
-def test_equals_the_benchmark_agents_tool():
+def test_the_benchmark_agent_uses_the_one_copy():
     sys.path.insert(0, str(EXPERIMENT.parent))
     spec = importlib.util.spec_from_file_location("baseline300_agent", EXPERIMENT)
     agent = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(agent)
-    for texts in (None, TEXTS):
-        for call in CALLS:
-            assert check.check_sets(call, ITEM, {}, texts) == agent.check_sets(call, ITEM, {}, texts)
-    assert prompt.SYSTEM_RULES == agent.SYSTEM_RULES
+    assert agent.check_sets is check.check_sets and agent._check is check._check
+    for name in ("SYSTEM", "SYSTEM_RULES", "SYSTEM_REL", "SYSTEM_RULES_REL", "TOOLS", "TOOLS_RULES", "TOOLS_REL", "TOOLS_RULES_REL", "MAX_CALLS"):
+        assert getattr(agent, name) is getattr(prompt, name), name
+    import relations as experiment_relations  # the old name, now the package's module
+
+    assert experiment_relations is relations
+
+
+def test_the_flow_prompt_is_the_rules_relations_variant_with_the_key():
+    assert prompt.FLOW_PROMPT.startswith(prompt.SYSTEM_RULES_REL)
+    schema = prompt.call_schema(prompt.TOOLS_RULES_REL)
+    assert schema["required"][0] == "key" and "step" in schema["properties"] and "fit" in schema["properties"]["candidates"]["items"]["properties"]
+    assert json.dumps(schema, separators=(",", ":")) in prompt.FLOW_PROMPT
+    assert prompt.variant(False, False) == (prompt.SYSTEM, prompt.TOOLS)
 
 
 def _line(venue, ident, title, label, event, rules, series=None):
@@ -118,3 +128,29 @@ def test_tool_keeps_calls_and_stops_after_three():
     assert made["shape"] == "SAME" and made["strength"] == "STRICT" and made["type"] == "EQUIVALENT"
     assert [member["id"] for member in made["members"]] == [built.key, "0xa"]
     assert run.recommend(built, {"verdict": "no_match", "polymarket_ids": []}) is None
+
+
+def test_relations_mode_through_the_tool():
+    built = items.build(read_lines(FOLDER), top_k=1)[0]
+    row = AgentRunRow(id=uuid4(), report={"agent_items": {}, "agent_calls": {}})
+    session = _Session(row)
+    tool.add_item(session, row.id, built.key, bench=built.bench_item(), texts=built.texts(), rel=True, polymarket_ids=built.polymarket_ids)
+    numbers = {ident: number for number, ident in built.polymarket_ids.items()}
+    call = {"key": built.key, "variable": "June decision", "domain": "categorical", "universe": UNIVERSE, "step": None, "kalshi": {"values": ["hold"]},
+            "candidates": [{"id": numbers["0xa"], "set": {"values": ["hold"]}, "fit": "exact", "doubt": None},
+                           {"id": numbers["0xb"], "set": {"values": ["cut 25"]}, "fit": "exact", "doubt": None}], "revision": None}
+    shown = tool.answer(session, row.id, json.dumps(call))
+    assert shown["verdict"] == "same" and shown["polymarket_contracts"] == ["0xa"]
+    assert any(found["relation"] == "equivalent" for found in shown["relations"]), shown["relations"]
+    kept = tool.item_calls(session, row.id, built.key)
+    assert kept["outcome"]["verdict"] == "same" and kept["outcome"]["relations"] == shown["relations"]
+    assert "event.polym" in built.message(True)["markets.polym"][0] and "event.polym" not in built.message(False)["markets.polym"][0]
+
+
+def test_titles_only_items_keep_no_rules():
+    row = AgentRunRow(id=uuid4(), report={"agent_items": {}, "agent_calls": {}})
+    tool.add_item(_Session(row), row.id, "K", bench=ITEM, texts=None, rel=False)
+    assert row.report["agent_items"]["K"]["texts"] is None and tool.texts_from_json(None) is None
+    call = {**CALLS[0], "key": "K"}
+    shown = tool.answer(_Session(row), row.id, call)
+    assert shown["verdict"] == "same" and "polymarket_contracts" not in shown  # benchmark ids are not the scanner's contracts

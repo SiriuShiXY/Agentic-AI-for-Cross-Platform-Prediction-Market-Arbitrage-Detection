@@ -41,7 +41,6 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / 'baseline300'))
 import agent    # noqa: E402
-import llm      # noqa: E402
 import items as fed_items  # noqa: E402
 import review   # noqa: E402
 
@@ -57,7 +56,7 @@ def one_mode(name: str, its: list[dict], a: argparse.Namespace, out: Path) -> di
     returns {rows, call}: the rows of agent.json and what was asked of whom."""
     store = _rules_file(out) if name == 'rules' else None
     m = agent.mode(store)
-    provider = llm.Provider(a.model, a.base_url, a.timeout, a.max_requests, a.temperature, False)
+    provider = agent.provider_for(a, f'fed-history-{name}', store is not None, False)
     parallel = None if a.no_parallel_flag else False
     rows, failures, info = agent.run(its, agent.Chat(provider, parallel, m['tools']), str(out / f"{m['files']}.cache.sqlite"),
                                      f'{provider.base}|{provider.model}|{provider.temperature}|{parallel}', agent.MAX_CALLS, a.first_call, store)
@@ -67,6 +66,8 @@ def one_mode(name: str, its: list[dict], a: argparse.Namespace, out: Path) -> di
             'failures': failures, 'requests_this_run': provider.calls, **info,
             'ended_as': dict(Counter(r['verdict'] for r in rows).most_common()),
             'complete': len(rows) == len(its) and not failures and not info['stopped_early']}
+    if hasattr(provider, 'finish'):
+        provider.finish(f'{len(rows)} of {len(its)} Fed items asked through Langflow ({name})')
     (out / f"{m['files']}.json").write_text(json.dumps(rows, indent=1, ensure_ascii=False), encoding='utf-8')
     (out / f"{m['files']}.run.json").write_text(json.dumps(call, indent=1), encoding='utf-8')
     if store is not None:
@@ -147,9 +148,12 @@ def main(argv: list[str] | None = None) -> dict:
     ap.add_argument('--first-call', choices=sorted(agent.FIRST), default='forced')
     ap.add_argument('--no-parallel-flag', action='store_true', help='do not send parallel_tool_calls=false')
     ap.add_argument('--repo', default=None, help='the team repository, when this file is run from outside it')
+    agent.add_langflow_args(ap)
     a = ap.parse_args(argv)
+    if a.langflow:
+        agent.langflow_args(a, ap)
     if not a.check and not a.model:
-        ap.error('--model is needed (or --check)')
+        ap.error('--model is needed (or --check, or --langflow)')
     out = Path(a.out)
     kalshi, poly = fed_items.load(a.contracts)
     pairs = fed_items.pair_list(a.pairs, poly)

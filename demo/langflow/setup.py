@@ -16,9 +16,13 @@ Each step can be repeated:
                            step, which reads the contracts no naming rule recognises
                            (``arbscan.agents.seeker_llm.LangflowFlow`` sends the questions)
        seeker-agent        Chat Input -> Agent with the Check Sets tool -> Chat Output: the
-                           rules-reading Seeker, one Kalshi contract and its Polymarket candidates
-                           per conversation (``python -m arbscan.agents.rules_seeker`` sends them,
-                           with the agent's instructions as a tweak of the Agent node)
+                           Seeker, one Kalshi contract and its Polymarket candidates per
+                           conversation. Its Agent node shows the Seeker's prompt (with the rules,
+                           relations mode), written here from arbscan.agents.rules_seeker.prompt,
+                           the one copy. What it reads is an input: whoever asks - the live Fed
+                           run, the Fed folder, the 300-label benchmark - sends the item, the run
+                           it belongs to (Check Sets' "Run" field) and, for another variant, the
+                           prompt, as tweaks.
      (exit status 3 when Langflow still runs an older copy of the tool: restart it and repeat);
   4. create a Langflow API key named "arb-scanner" and write it to .env as LANGFLOW_API_KEY,
      unless .env already has one. The key is never printed;
@@ -29,7 +33,8 @@ one the course flows use). Its key is not set here: it is whatever is stored in 
 Settings -> Model Providers, or OPENAI_API_KEY from Langflow's environment, which
 docker-compose.yml fills from .env (``demo/scripts/set-api-key.sh OPENAI_API_KEY``).
 
-Only the standard library is used, so this runs with any Python 3.10+.
+Only the standard library is used, plus the scanner's package for the Seeker's prompt (it runs in
+the api image; elsewhere, from the backend's environment).
 """
 
 from __future__ import annotations
@@ -84,7 +89,14 @@ How to answer
 - If the request does not have the fixed form, say which form is expected and give one example. Do not call a tool.
 - If the request is about anything other than the Fed and interest-rate contracts (another topic, general questions, chat), say in one sentence that this desk only covers the Fed topic data, give one example request, and do not call a tool."""
 
-SEEKER_PLACEHOLDER = "Set by arbscan.agents.rules_seeker with every item (the rules-reading Seeker's instructions)."
+def seeker_prompt() -> str:
+    """The Seeker's prompt as the flow shows it, from the one copy in the scanner's package."""
+    sys.path.insert(0, str(ROOT / "demo" / "backend" / "src"))
+    try:
+        from arbscan.agents.rules_seeker.prompt import FLOW_PROMPT
+    except ImportError as error:
+        raise SystemExit(f"The Seeker's prompt is read from the scanner's package ({error}). Run this in the api image (make agent) or the backend's environment.") from error
+    return FLOW_PROMPT
 
 
 READER_INSTRUCTIONS = """You read prediction-market contracts for the Seeker. Each message carries its own instructions and names the JSON to return. Return that JSON and nothing else: no prose, no code fence."""
@@ -225,7 +237,7 @@ def build_flows(langflow: Langflow, model: str) -> dict[str, dict]:
     # The rules-reading Seeker: one item in, an agent with the Check Sets tool, its last sentence out.
     # The verdict is not that sentence: it is read from the tool calls the scanner kept.
     item_in = node("ChatInput-seeker", "ChatInput", found["ChatInput"], 0, 220)
-    seeker_agent = node(SEEKER_NODE, "Agent", found["Agent"], 420, 60, {"system_prompt": SEEKER_PLACEHOLDER, "model": chosen, "max_iterations": 8, "add_current_date_tool": False})
+    seeker_agent = node(SEEKER_NODE, "Agent", found["Agent"], 420, 60, {"system_prompt": seeker_prompt(), "model": chosen, "max_iterations": 8, "add_current_date_tool": False})
     seeker_agent["data"]["node"]["display_name"] = "Rules-reading Seeker"
     sets = node("Tool-sets", SETS_TOOL, sets_tool, 0, 480)
     said = node("ChatOutput-seeker", "ChatOutput", found["ChatOutput"], 900, 220)
@@ -233,7 +245,7 @@ def build_flows(langflow: Langflow, model: str) -> dict[str, dict]:
     return {
         DESK: {"name": "Seeker Desk", "description": "Answers 'Give me some pairs of the contracts that are ...' with the relations the Seeker derived.", "data": desk},
         CHECK: {"name": "Seeker Desk - tool check", "description": "Runs the Seeker Pairs tool with fixed arguments and no model, to check the path from Langflow to the scanner's API. It adds nothing.", "data": check},
-        SEEKER: {"name": "Rules-reading Seeker", "description": "One Kalshi contract and its Polymarket candidates, with both rule texts: the agent writes each as a set of outcomes and the Check Sets tool decides by exact set arithmetic whether they pay in the same cases.", "data": agent_flow},
+        SEEKER: {"name": "Seeker", "description": "One Kalshi contract and its Polymarket candidates (titles, and the rules when the input has them): the agent writes each as a set of outcomes and the Check Sets tool decides by exact set arithmetic which relations hold - same, complement, one inside the other, exclusive, exhaustive, groups. The data source is an input: the run named in Check Sets' Run field (live Fed markets, the Fed folder, or the 300-label benchmark).", "data": agent_flow},
         READER: {"name": "Seeker Reader", "description": "The Seeker's model step: reads what a contract pays on from its rule text and returns JSON. The Seeker sends one question per event of contracts no naming rule recognises.", "data": reader},
     }
 

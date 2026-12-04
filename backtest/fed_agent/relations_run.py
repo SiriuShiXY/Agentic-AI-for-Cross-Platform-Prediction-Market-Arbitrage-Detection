@@ -121,7 +121,7 @@ def one_mode(mode: str, its: list[dict], a: argparse.Namespace, out: Path, into:
         todo = todo[: max(0, a.limit - cached)]
     if into is not None:
         todo = []
-    local, providers, lock = threading.local(), [], threading.Lock()
+    local, providers, lock, shared = threading.local(), [], threading.Lock(), []
     stop = threading.Event()
 
     def work(job):
@@ -129,9 +129,14 @@ def one_mode(mode: str, its: list[dict], a: argparse.Namespace, out: Path, into:
         if stop.is_set():
             return key, i, None, 'not asked: the run was stopping'
         if not hasattr(local, 'chat'):
-            provider = llm.Provider(a.model, a.base_url, a.timeout, max(1, a.max_requests // max(1, a.workers)), a.temperature, False)
-            with lock:
-                providers.append(provider)
+            with lock:                         # through Langflow all workers share one run in the scanner
+                if shared:
+                    provider = shared[0]
+                else:
+                    provider = agent.provider_for(a, f'fed-relations-{mode}', mode == 'rules', True, max(1, a.max_requests // max(1, a.workers)))
+                    providers.append(provider)
+                    if a.langflow:
+                        shared.append(provider)
             local.chat = agent.Chat(provider, parallel, tools)
         for attempt in range(3):
             try:
@@ -168,6 +173,8 @@ def one_mode(mode: str, its: list[dict], a: argparse.Namespace, out: Path, into:
                     print(f'{MODE_NAME[mode]}: {done}/{len(todo)} asked, {len(failures)} failed', file=sys.stderr, flush=True)
     if cache is not None:
         cache.close()
+    for provider in shared:
+        provider.finish(f'{done} Fed messages asked through Langflow ({mode}), {len(failures)} failed')
     ordered = []
     for i in its:
         row = rows.get(i['key'])
@@ -445,12 +452,15 @@ def main(argv: list[str] | None = None) -> dict:
     ap.add_argument('--temperature', type=float, default=None)
     ap.add_argument('--first-call', choices=sorted(agent.FIRST), default='forced')
     ap.add_argument('--no-parallel-flag', action='store_true')
+    agent.add_langflow_args(ap)
     a = ap.parse_args(argv)
+    if a.langflow:
+        agent.langflow_args(a, ap)
     modes = [m.strip() for m in a.modes.split(',') if m.strip()]
     if not modes or any(m not in MODES for m in modes):
         ap.error('--modes is a comma-separated list of: rules, titles')
     if not a.check and not a.model:
-        ap.error('--model is needed (or --check)')
+        ap.error('--model is needed (or --check, or --langflow)')
     if a.check and a.peek:
         ap.error('--check and --peek are two different things')
     out = Path(a.out)

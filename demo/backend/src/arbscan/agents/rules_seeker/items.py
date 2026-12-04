@@ -43,7 +43,10 @@ class Item:
             "series": self.kalshi.series_ref or "",
             "title": self.kalshi.title,
             "sub": self.kalshi.outcome_label or "",
-            "candidates": [{"id": number, "question": contract.title} for number, contract in enumerate(self.candidates, 1)],
+            "candidates": [
+                {"id": number, "question": contract.title, "event": contract.event_ref or contract.external_id, "event_title": contract.event_title}
+                for number, contract in enumerate(self.candidates, 1)
+            ],
         }
 
     def texts(self) -> dict[Any, dict[str, str]]:
@@ -56,8 +59,9 @@ class Item:
                 out[number] = {"rules": _cap(contract.rules)}
         return out
 
-    def message(self) -> dict[str, Any]:
-        """The user message: the benchmark agent's record with rules, plus the key the tool call carries back."""
+    def message(self, rel: bool = True) -> dict[str, Any]:
+        """The user message: the benchmark agent's record with rules, plus the key the tool call carries back.
+        In relations mode every Polymarket market also names its event ("event.polym"), as on the benchmark."""
         texts = self.texts()
         return {
             "key": self.key,
@@ -67,7 +71,13 @@ class Item:
             "yes_sub_title.kalshi": self.kalshi.outcome_label,
             "rules.kalshi": texts.get("kalshi"),
             "markets.polym": [
-                {"id.polym": number, "question.polym": contract.title, "rules.polym": texts.get(number)} for number, contract in enumerate(self.candidates, 1)
+                {
+                    "id.polym": number,
+                    "question.polym": contract.title,
+                    **({"event.polym": contract.event_title or None} if rel else {}),
+                    "rules.polym": texts.get(number),
+                }
+                for number, contract in enumerate(self.candidates, 1)
             ],
         }
 
@@ -108,3 +118,31 @@ def build(contracts: Sequence[FolderContract], *, top_k: int = TOP_K, most: int 
                     chosen.append(member)
         items.append(Item(key=contract.external_id, kalshi=contract, candidates=chosen, scores=scores))
     return items
+
+
+def live_contracts(session: Any) -> list[FolderContract]:
+    """The scanner's own open markets, read from its venues by discovery, as the contracts a folder would list.
+
+    This is the live data source: the Fed-decision markets the scanner collects now, each with the
+    newest rule text stored for it.
+    """
+    from datetime import datetime, timezone
+
+    from sqlalchemy import select
+
+    from arbscan.contracts import DataOrigin, MarketStatus
+    from arbscan.db.models import MarketRow
+    from arbscan.db.queries import rule_version_as_of
+
+    now = datetime.now(timezone.utc)
+    out = []
+    rows = session.scalars(select(MarketRow).where(MarketRow.data_origin == DataOrigin.LIVE.value, MarketRow.status == MarketStatus.OPEN.value))
+    for row in rows:
+        rules = rule_version_as_of(session, row.id, now)
+        series = (row.event_ref or row.external_id).split("-")[0] if row.venue == "KALSHI" else None
+        line = {"venue": row.venue, "id": row.external_id, "title": row.title, "outcome_label": row.outcome_label, "event_ref": row.event_ref,
+                "event_title": row.event_title, "series_ref": series, "rules": rules.raw_rules if rules else "", "close_at": row.close_at.isoformat()}  # fmt: skip
+        out.append(FolderContract(venue=row.venue, external_id=row.external_id, title=row.title, outcome_label=row.outcome_label, event_ref=row.event_ref,
+                                  event_title=row.event_title, series_ref=series, rules=line["rules"], listed_at=None, close_at=row.close_at, url=None, line=line))  # fmt: skip
+    out.sort(key=lambda contract: (contract.venue, contract.external_id))
+    return out

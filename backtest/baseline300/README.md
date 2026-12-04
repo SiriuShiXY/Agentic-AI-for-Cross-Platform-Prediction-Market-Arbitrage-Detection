@@ -330,3 +330,28 @@ This branch fixes it in `logic.py` (a named outcome is encoded as the bytes of i
 replaces each outcome by its position in the universe before calling `sets`.
 
 Tests: `python -m pytest backtest/baseline300/` (no data and no model needed).
+
+## Where the prompt and the tool live, and asking the Seeker flow in Langflow
+
+The prompts (`SYSTEM`, `SYSTEM_RULES`, `SYSTEM_REL`, `SYSTEM_RULES_REL`), the tool's schema
+(`TOOLS*`), `check_sets` and the relations finder are one copy in the scanner's package,
+`demo/backend/src/arbscan/agents/rules_seeker/` (`prompt.py`, `check.py`, `relations.py`).
+`agent.py` imports them under the same names, and `relations.py` here is that module under its
+old name, so every command above runs unchanged. The Seeker flow in Langflow shows the same
+prompt (`make agent` writes it into the flow).
+
+Every script that asks the model (`agent.py`, `../fed_agent/run.py`, `../fed_agent/relations_run.py`)
+can ask the flow instead of the model's API:
+
+```bash
+make agent            # in the repository root: Langflow with the flow; writes LANGFLOW_API_KEY to .env
+export LANGFLOW_API_KEY=...        # from .env
+python backtest/baseline300/agent.py --past-repo ../past --rules out/rules.sqlite --out out/agent-rules-langflow \
+    --langflow http://127.0.0.1:7862 --scanner-api http://127.0.0.1:8000 --runs 1 --limit 10
+```
+
+The script opens an experiment run in the scanner, adds each item before it asks the flow about
+it, and reads back the calls the tool kept (`via_langflow.py`). Rows, scoring and the cache work as
+on the direct path; the cache is kept apart from the direct path's. The flow's loop is LangChain's:
+the first request is not forced to call the tool. A run through the flow is a new run; the
+numbers above came from the direct path and have not been rerun through the flow.
