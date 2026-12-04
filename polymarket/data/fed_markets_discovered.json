@@ -1,0 +1,2215 @@
+[
+    {
+        "question": "Will there be no change in Fed interest rates after the December 2026 meeting?",
+        "condition_id": "0x723822eb2b143cee54c0bd7c1efba322b21f0051984c266df8879c394f1011c0",
+        "yes_token_id": "42865728742506860386768556888821101266630139112044622335353850919229585308601",
+        "no_token_id": "8077351031134730167836761678618167504307708651130165095377248922919635337796",
+        "volume24hr": 1592074.040853,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed decrease interest rates by 25 bps after the December 2026 meeting?",
+        "condition_id": "0xf17ad24eb4ad57926495b114149c765b9b95bc286eadc91cbbfa901ceb10d0b8",
+        "yes_token_id": "77367448845023382525249480243608609306658725883285195065573683809293972009019",
+        "no_token_id": "23677896678650147625251750117853328843601853501710889530409633595389256242910",
+        "volume24hr": 1528990.9470000004,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed decrease interest rates by 50+ bps after the December 2026 meeting?",
+        "condition_id": "0xb9aee520bf51ac5f00b5c43e54ef9245bc9fcdef866ce8a33025f9a441cc651d",
+        "yes_token_id": "17640596861394454242836532536014033416733783473450136742726948856144855149507",
+        "no_token_id": "104236736263775307891497202874191911203963566711959725788584750440530976742193",
+        "volume24hr": 925988.15566,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed increase interest rates by 50+ bps after the December 2026 meeting?",
+        "condition_id": "0xa5f8a44504de30fa36fff2406b2b27b3d15476ed50448e4fc3ead4861d8a5e3e",
+        "yes_token_id": "35090254409399344650860070211816464534198960801264823587796928404808383727584",
+        "no_token_id": "17037715451587457598270390992151934195448806241696976473961259598235638233970",
+        "volume24hr": 886929.918294,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed increase interest rates by 25 bps after the December 2026 meeting?",
+        "condition_id": "0x8a4196617dcb703e49d9bb36d3847bf6a75fd364dbd19f8d408ac944bf1a03d8",
+        "yes_token_id": "111662129652828266889360374468657435151479595863413519836161861837506140152890",
+        "no_token_id": "94483965432909797688470702512207472940215538148754820061518518664128018848687",
+        "volume24hr": 728712.770637,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Another Fed rate hike in 2026?",
+        "condition_id": "0x9b1a03b41a1a68c209e9c3caf3d8af3f878420d6dbe8cb8afffd66049e73b114",
+        "yes_token_id": "834988939366537589681339435844742816680296103724655311351481456389958777625",
+        "no_token_id": "51699731593220798404378104978434018325263546766663573208722653674626387696963",
+        "volume24hr": 145675.87188199998,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed increase interest rates by 25 bps after the January 2027 meeting?",
+        "condition_id": "0x50642b28be893e8752649e9ae6d687558fc5dcfeeecd10713cf59ef6ea0edce4",
+        "yes_token_id": "58421987972100586826330616250690474504359298033602990223828098109695719571344",
+        "no_token_id": "63396423986062034636625373404202970920080078602349826866595954726582462497358",
+        "volume24hr": 40995.581114,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will no Fed rate cuts happen in 2026?",
+        "condition_id": "0xd4e77ba6f29fc093509d24f508631abd445ecf506bbdc9c4c80e60256a318527",
+        "yes_token_id": "12403602920039269077597917340921667997547115084613238528792639013246536343316",
+        "no_token_id": "21294592205022969346730955103773391901993330222644504059576935265667917187903",
+        "volume24hr": 33655.108597000006,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed increase interest rates by 50+ bps after the January 2027 meeting?",
+        "condition_id": "0x21cd6160d9de634104b719d50afa4a8ebfa3d0cd10609bf752c77b66f7bbd6a7",
+        "yes_token_id": "42452047366442275682382090045397807109079755041679563479952649068752467853296",
+        "no_token_id": "98510419442387454895805766707264980500719881328500989992133076060209252362108",
+        "volume24hr": 28764.610644000004,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will there be no change in Fed interest rates after the January 2027 meeting?",
+        "condition_id": "0xf6e7c89ec4b5d3c887ed9b70dfbcac9392e287367783ce475d32e8c16ed9f61c",
+        "yes_token_id": "63563009510989471204377539732457086916124654411092982704760023438039220215330",
+        "no_token_id": "36342864926284644003283595741257595655709757799681943153551982143131732331338",
+        "volume24hr": 26923.667883,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed Pause-Hike-Pause in the next three decisions (Oct-Dec-Jan)?",
+        "condition_id": "0x0ed81a5cff079ade379c350e5cb0f7ab3f1457194e20005fc2c32b85e80fbe9f",
+        "yes_token_id": "33475066008891314664733507812259907942817611038851943177086655732622317995291",
+        "no_token_id": "10388323667842303321172696635251017174169144351245876365922123314613566691891",
+        "volume24hr": 14731.635427000003,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed decrease interest rates by 25 bps after the January 2027 meeting?",
+        "condition_id": "0x0bbe79a986a3f84ea82ebe714159fcfaa488f80df878599e2cd9297ea57ee60f",
+        "yes_token_id": "55531205670373260499988385930313327116586167390725681551489621136380793885916",
+        "no_token_id": "109592678904810057002493483716660995296395997473352977641574408716547799045975",
+        "volume24hr": 14704.450933999999,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed decrease interest rates by 50+ bps after the January 2027 meeting?",
+        "condition_id": "0xfd0fb47daa40f79ed1bd8a0645d028c4583391b70860e4447f93b3b9fe797865",
+        "yes_token_id": "45053521911672808043600263178798111402897730682087979734684574823004307023433",
+        "no_token_id": "54892629532396715672060844552184409083592827625930470370999146720346626910259",
+        "volume24hr": 14376.799969,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will 1 Fed rate cut happen in 2026?",
+        "condition_id": "0x5e082f0b57f47a29044aa35b4c5658393122e659d5feae521c06b57cdd7f905c",
+        "yes_token_id": "113379839734351069617987084078322474966003108854908079701423911002443710490196",
+        "no_token_id": "48058805012599375970268777474956242772204241523361869981040579395242001094965",
+        "volume24hr": 12653.965667,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed Hike\u2013Pause\u2013Hike in the next three decisions (Sep\u2013Oct\u2013Dec)?",
+        "condition_id": "0x19383006e0698d09c73ce34cd933f10a4ac4fb51555d23b220969d1590828365",
+        "yes_token_id": "44519917187614201324840344754587313130089468376066341616659963109992104660897",
+        "no_token_id": "93224758975778995437432635475194584726397487088421435993429724655982309504086",
+        "volume24hr": 11900.03091,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed decide differently in the next three decisions (Sep\u2013Oct\u2013Dec)?",
+        "condition_id": "0x36511fb29c3775d1822da8973744ab264334a1fced738b3af390dadc0136b50c",
+        "yes_token_id": "31175473935814723265701109747270066913208899162677041393612245983856160819005",
+        "no_token_id": "37234425324752430255448445141390698891925156468799394270403888811735184694958",
+        "volume24hr": 9528.82,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed Hike\u2013Pause\u2013Pause in the next three decisions (Sep\u2013Oct\u2013Dec)?",
+        "condition_id": "0x0803a58234321c233638a03d046447ed6915a5b94ca2e5ff01b215fd2ada868b",
+        "yes_token_id": "9720646829681455297823220431941113273278912758358369078729260586520528831479",
+        "no_token_id": "21445209190500759632700769776144041401555955331312127781018960601065111617199",
+        "volume24hr": 9419.586666999998,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will 2 Fed rate hikes happen in 2026?",
+        "condition_id": "0xff8ae213f43c3c61299bafb0b153b45d6e112f515601b71b59816de6908321f4",
+        "yes_token_id": "70385825801885444256285726169277138144171910910615374854814345084550291704671",
+        "no_token_id": "32475777992575382181528811204169322338789336560189457387763773770286919006756",
+        "volume24hr": 9117.181486999998,
+        "tags": [
+            "Federal Reserve",
+            "Fed",
+            "FOMC"
+        ]
+    },
+    {
+        "question": "Will there be no change in Fed interest rates after the March 2027 meeting?",
+        "condition_id": "0x473aa7f3b03f4bcb2fec9481ab6116e25e0a2cfbfb6781c01386e611427efc92",
+        "yes_token_id": "67062128334253757212001792228718415922525358311513927326764955603971264172359",
+        "no_token_id": "113632544866231057356048233837512000263768875531086989204540934044594660329258",
+        "volume24hr": 8928.175278,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Fed rate cut by December 2026 meeting?",
+        "condition_id": "0xc60022fe066abd6f96c375adb09f38d92c4931f09c10b805354581b4e5465e93",
+        "yes_token_id": "85002355202646770038788297383084634166875614093071220064343011133051368772502",
+        "no_token_id": "55388042878106612984650771012856953294835512286392194574801105901687237873381",
+        "volume24hr": 6556.433809,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 4.0% at the end of 2026?",
+        "condition_id": "0xb6abfbc465b88c6085503b3280872545c99c43fc979674bb47b9df1f7c170fd3",
+        "yes_token_id": "45298643302120067019009097483686644753682404593036519073434032964867401216713",
+        "no_token_id": "91978458915370945988908089539242949184649677903154230672720974787942861020433",
+        "volume24hr": 6491.897666,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 4.25% at the end of 2026?",
+        "condition_id": "0x16dd5e4c4bfa3f3095c3ff0def4bed556eba411e3cdbf7b463b3b9a74c1d93a4",
+        "yes_token_id": "89500673908097597906591339142232589618046825453146074245854666302243957916021",
+        "no_token_id": "85375547246839457656540637130161240130803028993782681477831906794644854814586",
+        "volume24hr": 5787.796501,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be \u22641.0% at the end of 2026?",
+        "condition_id": "0x857a2ae8088bc256184d6684adfdc7832d072e526c1e8f0d218c1160770c20e9",
+        "yes_token_id": "8428905054197455020031495106070658435380642200638989046327033285092773824082",
+        "no_token_id": "22604101464619399037934071193108562587384510554998098062934337462216758346318",
+        "volume24hr": 5430.885132,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the Fed increase interest rates by 25 bps after the March 2027 meeting?",
+        "condition_id": "0xb1a8312921fde446e0a20c3c0a4f84add9b481e9ea720a638205fe3ebc94f581",
+        "yes_token_id": "13476507927314734838219675133168494984211470927473653618849401778599658635351",
+        "no_token_id": "20996872123961974315291024251166350940077268037972925067606735810553302287674",
+        "volume24hr": 4826.078467,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed decrease interest rates by 25 bps after the March 2027 meeting?",
+        "condition_id": "0x8139036a2e0b369bc65e1f85c7857e22b0b9345964f1fa225b772a82f555c0b5",
+        "yes_token_id": "19781804393258198177641863164505049882400842598385213026395188425100058155396",
+        "no_token_id": "11336635539871747467148539685152593565839196415939703623965568848361386577805",
+        "volume24hr": 3210.420044,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed decrease interest rates by 50+ bps after the March 2027 meeting?",
+        "condition_id": "0x7bb48add7156e9b385622245a0a6f6e816d34e746ca76a99b07e25b73b416aa6",
+        "yes_token_id": "72612704312923885299068186217617859425932305660495725868557341241641879185967",
+        "no_token_id": "57215896395961892590587881975134811480859693216952469706292999050590981348372",
+        "volume24hr": 2946.981707,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will 1 Fed rate hike happen in 2026?",
+        "condition_id": "0x9db8905bffc0df478b336591504245614c631976329df65efd7609f32167a693",
+        "yes_token_id": "10794185539938166264529978232135935848891793868408465101932418600198129428212",
+        "no_token_id": "35414596740213378069170625791446991875990905907136131620747277699691527960887",
+        "volume24hr": 2856.91,
+        "tags": [
+            "Federal Reserve",
+            "Fed",
+            "FOMC"
+        ]
+    },
+    {
+        "question": "Will the Fed increase interest rates by 50+ bps after the March 2027 meeting?",
+        "condition_id": "0x68c657018c77e98e182e92faf4c6d28a4bff2cf603a9ba8bf94f2a03c26d05e7",
+        "yes_token_id": "115114969196966667519205977980706789734017669094663501947524890722319165940471",
+        "no_token_id": "72719512702146948917166941117602868237654475832723885454417735349758982054411",
+        "volume24hr": 2835.79,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 30-year Treasury yield hit 5.50% before 2027?",
+        "condition_id": "0x56470b680e8a61b00f5a688cfede0525969568f0f56a3cfd4002d7b4dad06296",
+        "yes_token_id": "66418201460676121250968879339731340736190440221458894085161592948847101481877",
+        "no_token_id": "86232753660772182747476083960760802561026557642482743885435627234212505709004",
+        "volume24hr": 2391.939205,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 10-year Treasury yield dip below 4.6% before 2027?",
+        "condition_id": "0x1fe6d77fdefb404ad02e08544db5e8d270fe91443d6daf068e08b53661c56715",
+        "yes_token_id": "14458236935441980416702298545156691943978416610154669252189355802825560494869",
+        "no_token_id": "24871663740560433840410255972100459824381319182013369095539285958563070727444",
+        "volume24hr": 2168.8,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 2-year Treasury yield hit 5.00% before 2027?",
+        "condition_id": "0xc1915f0c9dd497c9ddcdd17d92dd75dc94efa1a8d68a6c15769ad9d5d8dfe6fa",
+        "yes_token_id": "108434977780652763585914525353222263577732684137962673411545881341859456575857",
+        "no_token_id": "8756551636182683609762067410766027065456120620236898875108803930526821168335",
+        "volume24hr": 2023.1644319999998,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed\u2019s lower bound reach 2.75% or lower before 2027?",
+        "condition_id": "0x2bb4294142c311763ca6be27ceffcef132f5ac8281f98a62abe02f6e6a8c0107",
+        "yes_token_id": "17682183447223123479988952873452690236608652508609100470364905844731048770925",
+        "no_token_id": "23075036871051292036633100296923195842080149789926568755122365949307390731298",
+        "volume24hr": 2000,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed\u2019s upper bound reach 4.25% or higher before 2027?",
+        "condition_id": "0x69f7294fab44b1a63575fcdff9b683d3c48a7f92a160aa274af8e2837a356e63",
+        "yes_token_id": "61062406867911041129444957488064832751656470638547318929199585136855635802073",
+        "no_token_id": "113095434114001328719435424564843828765562067858288752999942506274129979440840",
+        "volume24hr": 1676.06,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be \u2265 4.5% at the end of 2026?",
+        "condition_id": "0x3d20f26deb9b9cc7e24e5e06c10234a722d93bac095ce1105c59b44b503078d7",
+        "yes_token_id": "44956651579513700220045051729687627381715616102744183825397331989105273067709",
+        "no_token_id": "51964039038586437622048402090827247539716151648632162816759306830645640049347",
+        "volume24hr": 1562.88,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the 5-year Treasury yield hit 5.00% before 2027?",
+        "condition_id": "0x240a543e8137917193717da1217bc549cd9c5b35a92dd03e427e0637e5ad6d27",
+        "yes_token_id": "33524333132651537703789036020728471393378584237547185004638763739240780818145",
+        "no_token_id": "95780531064421270416619625494375849708418698715273657524611124067920946233619",
+        "volume24hr": 1386.3900039999999,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 3.75% at the end of 2026?",
+        "condition_id": "0xf88da08f18b2026d986d67508141ec7c13614d87a6ff0f5315edfce4df643165",
+        "yes_token_id": "77981338513262421050195407227805423999001074679019211738787029756025412233520",
+        "no_token_id": "67538289943759516608015485329281824073862511746412848500581938783863030221584",
+        "volume24hr": 1332.111667,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the Fed\u2019s upper bound reach 5.0% or higher before 2027?",
+        "condition_id": "0x0a95717208bdb1c1167877eb5b19085494f68ed9b074d8dfc7d76b549fcbe7bb",
+        "yes_token_id": "97074613377364157146536275618954700131815815082975930040025951399535510211743",
+        "no_token_id": "29757683089125131854278711382173326661055338509428068229468982779247847262156",
+        "volume24hr": 1311.98,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed\u2019s lower bound reach 2.25% or lower before 2027?",
+        "condition_id": "0x0bbbcca922e19937c88530c715742a6c4c5d951e3e91e2c37d3053ed6e820c81",
+        "yes_token_id": "33617205645128376601336069985822617926204609176653504624245354246495590683543",
+        "no_token_id": "113717159967689119205315087703899379562662172872961390366089703048777168640204",
+        "volume24hr": 1295.2,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 30-year Treasury yield hit 5.80% before 2027?",
+        "condition_id": "0xf18975f8753fac053455f9301b89cee143990e1bee12e7e6b7da27242f3de0ef",
+        "yes_token_id": "17598588283389280005868192057949602193117867885446413245351639540990261473036",
+        "no_token_id": "100255489024554534868676470243074346661056081814642517416445202120126539290002",
+        "volume24hr": 1200.02,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed\u2019s upper bound reach 4.5% or higher before 2027?",
+        "condition_id": "0x4f330fc689830668acf7d6e6e24dcd7450dc0387855f63aecbfac64b6d458650",
+        "yes_token_id": "24564370196243731625134701306074941006827353525377545649875720627630933856344",
+        "no_token_id": "43290439791671547644190322562661773398573634595833319115861841361363259737072",
+        "volume24hr": 1179.321378,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 10-year Treasury yield hit 5.3% before 2027?",
+        "condition_id": "0xba7cafaad7a16eb6f9df2905bd063b2ce8ef271a0b7e9a2c0354a38c930ebf73",
+        "yes_token_id": "50916940167452423230111583416637354596299099392796523512349392426299850287396",
+        "no_token_id": "49270913377696383856103854725377909449601214695763676313064060056447829465329",
+        "volume24hr": 1147.1917259999998,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will 2 Fed rate cuts happen in 2026?",
+        "condition_id": "0xe0d9f508a249e0070db06eb7d1e1fb17eb23c963f6fb722c4c3f81e23240c1cd",
+        "yes_token_id": "72535544017897924722695722172278828562733090748474862987195303914909938482758",
+        "no_token_id": "81407142104509110921187520775072626840789848613047331773172953370174825669358",
+        "volume24hr": 1110.61,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed\u2019s upper bound reach 5.5% or higher before 2027?",
+        "condition_id": "0x360247ba6b67009d19be741be7187abd59c5005e14be0914eb4e485f3b342c40",
+        "yes_token_id": "1957967982198906541602151427829676498454654437543616372720941344253767314713",
+        "no_token_id": "38431667096858127059709125406238641505213119973736715328032699950837107906467",
+        "volume24hr": 1094.88,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed\u2019s lower bound reach 2.5% or lower before 2027?",
+        "condition_id": "0xaa6145fb75147c5dda9bda894ed80353b14f23149b285893dd41e1edc8c0d4c2",
+        "yes_token_id": "33955188520896833048115959811816549716866192906937688660205174290095294083363",
+        "no_token_id": "20423362327975461844489534239312100383284255615268693304859555284041698365194",
+        "volume24hr": 1011.88,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed hike-pause-hike in the next three decisions (Dec-Jan-Mar)?",
+        "condition_id": "0x7e684ab115c59cfeb76baa20c74c6c1fce3d68c06d9e8c2e68334a2cedb4c658",
+        "yes_token_id": "40669044478292279906943820241719078154540399430588508164036603825152112703019",
+        "no_token_id": "94435777324267019791770330081164985689854414578463683663966502313048610759400",
+        "volume24hr": 904.789667,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 30-year Treasury yield dip below 5.10% before 2027?",
+        "condition_id": "0x59be54505cd36e662b07939039e13c12ad757ae8a79183ef3fa3ebdd1c67608f",
+        "yes_token_id": "34509611689763989575576145899904835747810592618473354906281686524732888045162",
+        "no_token_id": "36366806903790213481468490407821152636819285932297027414595162760549372556710",
+        "volume24hr": 886.4640790000001,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed increase interest rates by 25 bps after the April 2027 meeting?",
+        "condition_id": "0x69032c7492764e828a8ed90122aacb1a768ff155811e1c34a056e07d4a58dbcd",
+        "yes_token_id": "66397584046016765630746682613716092787022624785319248883504748528086365032455",
+        "no_token_id": "91168819772335340570004456943856235837454872683081712125169386405134130889252",
+        "volume24hr": 816.4,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates",
+            "Jerome Powell"
+        ]
+    },
+    {
+        "question": "Will 3 Fed rate cuts happen in 2026?",
+        "condition_id": "0x8d4966e84ae80f24b2e14643fdd45364e354229e11e2c17903b4b1763cfbe67c",
+        "yes_token_id": "95835705062472305459663741402900736177330733688944910993896545106260819635212",
+        "no_token_id": "52125994957619926233854688437715340370114575617673092175221127058976458963420",
+        "volume24hr": 672.367,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 1.25% at the end of 2026?",
+        "condition_id": "0x7a4ddd066c01025c1f97739238a872546c73ac4a32f75f8045f526a8eb27d1a0",
+        "yes_token_id": "1157443684511006167585906406655380617190907150100754776816041475587243788670",
+        "no_token_id": "36635807580806452971261964327469928791107377411152635707398563290409311103680",
+        "volume24hr": 639.3918259999999,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the Fed hike-hike-pause in the next three decisions (Dec-Jan-Mar)?",
+        "condition_id": "0x279208e845b9601db9b4aef96ef3f709b6a89af9445e1cb040307b6f2f378130",
+        "yes_token_id": "43053434939207773919029278323805910433145077193813751628893293988408304149066",
+        "no_token_id": "5163924734283136450503105107692495428695528874032989897391073752715040785969",
+        "volume24hr": 624.90223,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 5-year Treasury yield hit 5.25% before 2027?",
+        "condition_id": "0xb98d7dbef5b95c543f2afd6902ef77e919a3fcd1db11f742c714910e5e69d2f1",
+        "yes_token_id": "71291696583188124539149418342641352927435971728351214049579945772880412153148",
+        "no_token_id": "75791444257630097320812386975918374941526645582648956071740566597191881570643",
+        "volume24hr": 610.5200010000001,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will 3 Fed rate hikes happen in 2026?",
+        "condition_id": "0x3a2bbd8defe7f688106ed3d18ce823181d86204f50504c5cfe77342ab826b37f",
+        "yes_token_id": "96438150989152816621131326427517681181218251574081190345298122880398707966442",
+        "no_token_id": "6445211428898989717753766458818466040108296078542892311714849544809718164798",
+        "volume24hr": 606.1582179999999,
+        "tags": [
+            "Federal Reserve",
+            "Fed",
+            "FOMC"
+        ]
+    },
+    {
+        "question": "Will the Fed\u2019s lower bound reach 3.25% or lower before 2027?",
+        "condition_id": "0x70d8f4e6079e98fd9a34a8f6ce00a7dd3a73a924c9d9fab0664d516f38c6f280",
+        "yes_token_id": "16971068639386640502659657646781431904217162229211786665483266631137687560030",
+        "no_token_id": "64802821849525198654594823838587160795688367705370150005583834569110585243022",
+        "volume24hr": 584.9150010000001,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 10-year Treasury yield hit 5.7% before 2027?",
+        "condition_id": "0x48480ff60b7cff52809bd2a60cf87879f474f9eb3036647e35e0c2362dfb74e7",
+        "yes_token_id": "19807745274820218436318664068726385243490453006769046292026430944247457642518",
+        "no_token_id": "21131496477873579455903585507781251181064860444928699705256348049912729827076",
+        "volume24hr": 542.42,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 30-year Treasury yield hit 5.70% before 2027?",
+        "condition_id": "0xda546092a75bd4894ddacb2aba229d1bd71f2735107cd0821bbe64225c2d45cb",
+        "yes_token_id": "80334185598337143415900185670117620503898810148605192115905745046148901303213",
+        "no_token_id": "6570160011142793537315469886656138697466850450483452364816729048127897781472",
+        "volume24hr": 478.935,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 10-year Treasury yield dip below 4.4% before 2027?",
+        "condition_id": "0xa5fb0065ffd882d492074554d1aaeed3a0100ab42e9f0419406f91bc4701b369",
+        "yes_token_id": "91031976950191216975776783306691350602085701210559510601233870478855839692221",
+        "no_token_id": "28723740829449689360403977700727575893921460919595649365532843765886230170269",
+        "volume24hr": 470.9,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 1.75% at the end of 2026?",
+        "condition_id": "0x98283dd207781ce8b3e2bf9890b6e9f7d36fc3eb1a24ac0080833f04fb06f2d6",
+        "yes_token_id": "16142510462137475227869367321456992291659620114580902972224851745847257441642",
+        "no_token_id": "82921925725133085615492926617722730351047520691655198023254751825520835743867",
+        "volume24hr": 429.124,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 2.0% at the end of 2026?",
+        "condition_id": "0x75ad781e57ad5ef7d8e279c838da39ab60351fdc056492375af4e35247d5af25",
+        "yes_token_id": "101115517952714930508586870711049128767846487814601539730559627760869397372071",
+        "no_token_id": "4393318305486155700766279997920105641637607574286427145226154728192777990304",
+        "volume24hr": 393.89399999999995,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the Fed Pause-Hike-Hike in the next three decisions (Oct-Dec-Jan)?",
+        "condition_id": "0x779e9022514a2c7fd96cc7238e3cee653346c0ebc8597a76e34be8945b7a960e",
+        "yes_token_id": "45253371331589346119911511060651021739408817599885465433903935257348889640611",
+        "no_token_id": "106057295382974202358141048391050941766738175597064571181888145514694305384091",
+        "volume24hr": 385.17013699999995,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will two people dissent the December Fed decision?",
+        "condition_id": "0x4bf025ada858c82d3f96af533cf407097bc2c34c91a56d06c4e4cfadf9729eb3",
+        "yes_token_id": "59660989930380381938422621555545485079702620753706702151876113192505945928018",
+        "no_token_id": "9137955058526973018916476625796585128382803256385139895547151238455184776101",
+        "volume24hr": 363.3,
+        "tags": [
+            "Federal Reserve",
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed decrease interest rates by 50+ bps after the April 2027 meeting?",
+        "condition_id": "0x29bac54c808714e8cd14cb6f3624e7c37540709069cb942264b56b874ec3c0cc",
+        "yes_token_id": "40975492362534065384445375184930755740276665733716606910761176570257872622431",
+        "no_token_id": "57293207829185769776248260379423126765494413540986435577192517979331594457009",
+        "volume24hr": 360.101481,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates",
+            "Jerome Powell"
+        ]
+    },
+    {
+        "question": "Will the Fed Pause-Pause-Pause in the next three decisions (Oct-Dec-Jan)?",
+        "condition_id": "0x0f8976be03402bbad4a325957dd3fc59555ab868f53107c76531ba955068bc16",
+        "yes_token_id": "65101183255233271618951972211843096434675047851151100236924053320987831697148",
+        "no_token_id": "95286065586375277862022080709695349002084326311114734644027277221770952350449",
+        "volume24hr": 347,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 30-year Treasury yield dip below 5.15% before 2027?",
+        "condition_id": "0x68a180ed856f8cca423d4ead77691be2468b73c519b4078865d177000a96a208",
+        "yes_token_id": "82932689841293062434860097528817796856404107720589801999528371800800324678467",
+        "no_token_id": "18097967510821502693961869535305057354317464087271235630366992624333924250974",
+        "volume24hr": 334.001118,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 2-year Treasury yield hit 4.90% before 2027?",
+        "condition_id": "0xea2590e990456ee92ecdce851ccce6f0164c46b39044f308da5e84e75e443c57",
+        "yes_token_id": "64347331751948650892055452974723137417595315656612023941543186050978341140121",
+        "no_token_id": "80222020791697906795622958063980319927633849693725268430667166552757030444226",
+        "volume24hr": 330.548255,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed hike-hike-hike in the next three decisions (Dec-Jan-Mar)?",
+        "condition_id": "0xc98928904d91c44bdc4af3d70d0e08f1199aa8aae3e879e197ae38f0e93eab44",
+        "yes_token_id": "105160026965965557784368663043610095365230061887623092116257936748449410089921",
+        "no_token_id": "47034705777262302248739812475828301403931945490961704621288249494369140063821",
+        "volume24hr": 327.999947,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 5-year Treasury yield dip below 4.55% before 2027?",
+        "condition_id": "0xf4123c71f7f1b37d53be909c409a4d5503e7988ff0d21106d2fefefac055cd30",
+        "yes_token_id": "86649625790765518914381727269804714051508184399816592266271189298350192939775",
+        "no_token_id": "9304292543777151581514660324827312868336170202525891363642098863131543205692",
+        "volume24hr": 322.266572,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Fed emergency rate cut before 2027?",
+        "condition_id": "0x93a3b80b1fb485057add882b55d12011ea011fedd9abededad86ac6cb53a2802",
+        "yes_token_id": "8618184031231342643840589970076443003283607991865226846156174312081261691762",
+        "no_token_id": "45531766049319965890863214697256406917608277105688348520840698813821845625233",
+        "volume24hr": 319.154445,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 5-year Treasury yield dip below 4.50% before 2027?",
+        "condition_id": "0x334931805ae11470f59f662e303a65f7c196e2f934749b3fcf0540c959b27b5a",
+        "yes_token_id": "59421269156182504011715302385111574297366710374076692626677234876756603070683",
+        "no_token_id": "62338649354189376964260784559369537078137043267568780049117158054152329488902",
+        "volume24hr": 310.56911,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 10-year Treasury yield hit 5.5% before 2027?",
+        "condition_id": "0x1f10b1f557ab254487c22a6b7cd4b4a3b14e561c0017bc6fc58bb81f306ad558",
+        "yes_token_id": "108315584853799729838614333748063377472256875592940383916811669252949563879956",
+        "no_token_id": "74921524632803398583613673988913422705359421231729013939477939186930662435210",
+        "volume24hr": 286.42,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed hike-pause-pause in the next three decisions (Dec-Jan-Mar)?",
+        "condition_id": "0xca515688259e095c8940ae295e750582607b146f2802c7cfde30387fa340da15",
+        "yes_token_id": "98350320382459290594878992798240228591334176407602343635632970514056383277814",
+        "no_token_id": "49203901872096970507202163355706901218392598161392399304965363750985618846737",
+        "volume24hr": 267.431551,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 5-year Treasury yield hit 5.05% before 2027?",
+        "condition_id": "0xe83778c342c966289dbbc33bbc53851ae057ed77b8e497fd8aaf0fb1142f3b5a",
+        "yes_token_id": "93259160770902642649324137579044300855686960588442173647278145832316752114564",
+        "no_token_id": "43245011614048464406521201592122505555550112638296857795342288555623054243825",
+        "volume24hr": 267.065902,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 10-year Treasury yield hit 5.4% before 2027?",
+        "condition_id": "0x29781209ace34a88b6ba6feb75389d5cbdd6c75cd96d20f47edb6bcc7b366323",
+        "yes_token_id": "107662465612284217008576526052833129774571850056557216303209539315938038146517",
+        "no_token_id": "109690414673304987306459908612940478642163414789116111385473988266671855870091",
+        "volume24hr": 230.23869600000003,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Fed rate cut by March 2027 meeting?",
+        "condition_id": "0x1007def1d4c6a24fed07e3149d7794c9bf8971eb344691259992a21968d434c8",
+        "yes_token_id": "105086220019563976888814119223010913369923772841265240290807144672086985118840",
+        "no_token_id": "8982766018693942947624593740913449851207541179952216902631469765960542026782",
+        "volume24hr": 220,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 2-year Treasury yield dip below 4.30% before 2027?",
+        "condition_id": "0x7f7608692ac3e7b42e7065711555aac66e90f3854232289e3739c0995057cfc1",
+        "yes_token_id": "63015415386553544060549101812668094119686658905201132923048257348303368912042",
+        "no_token_id": "99110642792202760625730034664018587458889434777343108524782968389584141717513",
+        "volume24hr": 215.348255,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 2-year Treasury yield hit 5.20% before 2027?",
+        "condition_id": "0x3393a955a86f9cd89b4dd42e38fae6771a3722069970f22781388790cfdbd6e0",
+        "yes_token_id": "85718920403863181385949511968169851608830048488312852729073306110380496424240",
+        "no_token_id": "112291237548415894922115144378283168122804833786130667671598003537623694073211",
+        "volume24hr": 202.8,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed\u2019s lower bound reach 0.25% or lower before 2027?",
+        "condition_id": "0x8be4f92d8396e675e220e15c1ca5bca527bc22dba01d586e2118096c1fe8a4a3",
+        "yes_token_id": "27236599830419042459739189692977369938120329479283247973485232547052692856847",
+        "no_token_id": "104756002746274813097908008371030915295278685575694517980349136199295027747814",
+        "volume24hr": 176.261286,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 30-year Treasury yield dip below 5.20% before 2027?",
+        "condition_id": "0xb30a9b4cd13eb8f6ea55ba8f836cd89d9d112cd422a1cd7b762329ef1cba70df",
+        "yes_token_id": "55107414607129873430961264422694411780753105205887579507861734637898758163760",
+        "no_token_id": "7089918148835535177786277654467316864461482714587495612529942006449294994593",
+        "volume24hr": 171.728394,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 5-year Treasury yield dip below 4.45% before 2027?",
+        "condition_id": "0x696f452c786fbb6017c29be17d0d91cdf504983acdc5e8a501e2736a155bba18",
+        "yes_token_id": "98587237403743048906664687732332464121150022085348712816779874812203102626352",
+        "no_token_id": "11807424436191423905685156546101763526528597144342084727273745568469089138315",
+        "volume24hr": 171,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 2-year Treasury yield hit 5.10% before 2027?",
+        "condition_id": "0x3c13fc3508cba41013473c467b718268962576a5ae16368afa8b38f34b064a5f",
+        "yes_token_id": "89681768603786207194676333038569989702669263139314006856965880664313140177903",
+        "no_token_id": "67183606446772913926267257707042829389759200325349632294045276475166325460575",
+        "volume24hr": 162.491396,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 2-year Treasury yield dip below 4.40% before 2027?",
+        "condition_id": "0x4e315963ad8e7616243ade550951e28c5e7f4a241bfaec272a3d5481b316e3ed",
+        "yes_token_id": "13297809078714655996096416669359540720582177045568663656274205724786922751694",
+        "no_token_id": "94672894501858534825722704484162100828628953438474542415743934525160886645480",
+        "volume24hr": 159.008687,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed\u2019s upper bound reach 4.75% or higher before 2027?",
+        "condition_id": "0x784b640e50d8db8ff5b36904fe9ecd1b3a261f4d3a0cd20adcfb7156e066ca78",
+        "yes_token_id": "13718765479856259420691746716226287833059571527959684553039159664601795005525",
+        "no_token_id": "42986685997323159916238155847512989934163499175392639021077012166434925462231",
+        "volume24hr": 140.99,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 5-year Treasury yield hit 5.15% before 2027?",
+        "condition_id": "0x75fe53f55d40082ae061ef50c1af81f79592e397ccee2332de070072fe55d0c9",
+        "yes_token_id": "76528489082650747459564205953574646728321432948961659989356370228836020753297",
+        "no_token_id": "100508254899420783616054701070495634404820414283631046619935712510960748762011",
+        "volume24hr": 140,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 5-year Treasury yield hit 5.10% before 2027?",
+        "condition_id": "0x8934fde98c0de180274d65947e23dd30d5d2fd12b7b89f008d635cf5b87917aa",
+        "yes_token_id": "38366704766705697912380574592248342443134582353706882316826436724536115369026",
+        "no_token_id": "9431243950215227645237088284913289531670372792569113953295691041441962712639",
+        "volume24hr": 133.878747,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 5-year Treasury yield dip below 4.40% before 2027?",
+        "condition_id": "0x8d531109232b328d5b6b93448630fe9da77f1bd9fda341c4be446457bbf9986e",
+        "yes_token_id": "37323665875364781324198785959421790367223179703593305283102880496681128198129",
+        "no_token_id": "11323916987425627707432472066277778893191071400761258047448044496737129635896",
+        "volume24hr": 132.049192,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will Warsh be out as Fed Chair by June 30, 2027?",
+        "condition_id": "0xc159b8f7eb457df1803d7fff5e35e0952dbe42ddb6f459e5f28c086c0bb715ea",
+        "yes_token_id": "65858663179870707448275657316144856412495817937976888605811799045517681573968",
+        "no_token_id": "96168660087647808235782447613642678482970536377250271161955507324436161241037",
+        "volume24hr": 124.99000000000001,
+        "tags": [
+            "Fed",
+            "FOMC"
+        ]
+    },
+    {
+        "question": "Will Trump try to fire Powell as Fed Board Member by December 31, 2026?",
+        "condition_id": "0xa834cb93d7da5316c9b770c5f92a7c78f7c65c85e197f497a19f02b94fdf7e90",
+        "yes_token_id": "100860663229694694213746297018816581352495647435633604907087196810448378594690",
+        "no_token_id": "30848630885988964081712156068825117916659764107297351402758415559052282093020",
+        "volume24hr": 124.57,
+        "tags": [
+            "Federal Reserve",
+            "Fed",
+            "Fed Rates",
+            "Jerome Powell",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the 30-year Treasury yield hit 5.60% before 2027?",
+        "condition_id": "0xd890d14db469342993029280ae0ba98a45fbc63de128990295c09984e09a6226",
+        "yes_token_id": "74530639032329406467059443330255486792329552399035202060070841149045770178438",
+        "no_token_id": "724311592619205989648969668788689596184032789363992197230329469714132373044",
+        "volume24hr": 120.427453,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 30-year Treasury yield dip below 5.00% before 2027?",
+        "condition_id": "0x7ab265e9a58ec0156aea39a95b14676a02e1a51496fe8f9e46753a41f75c5be3",
+        "yes_token_id": "88861488585184562066359097785061507527738018404176100895857010007241188919990",
+        "no_token_id": "107681590816784718793049088903611863829378579486428280294713290626503979718650",
+        "volume24hr": 116.67,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed decrease interest rates by 25 bps after the April 2027 meeting?",
+        "condition_id": "0xc863296c2162d2a51fc609d50b919364abafb9d6c05e7f6b39d7a052873bf22f",
+        "yes_token_id": "91364641252886208641596192895959608205022780880573644957377258156593193729304",
+        "no_token_id": "91900411293926999327568125722983794567537896537702178592833082361916565050813",
+        "volume24hr": 90.909091,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates",
+            "Jerome Powell"
+        ]
+    },
+    {
+        "question": "Jerome Powell federally charged by December 31, 2026?",
+        "condition_id": "0xa068dd684a9d2ec96900773399c10effcadf73daf954c94856124dd7a104cd1d",
+        "yes_token_id": "71163318295721039306318124292524417288739363252156527604337507464357759821973",
+        "no_token_id": "2109210473842434652489145761709153861098235263896839333069949364129045302110",
+        "volume24hr": 90.9,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Jerome Powell"
+        ]
+    },
+    {
+        "question": "Will the 30-year Treasury yield dip below 5.05% before 2027?",
+        "condition_id": "0x4461c900715c311e70ebcfe25267ad1d63f5df1fefe391ef15240cda44fe575f",
+        "yes_token_id": "81266945430986807552530602772737326023446303532244024926448539741664353413365",
+        "no_token_id": "68253624302354878110290925233441976398205730033930811272988214414789428774936",
+        "volume24hr": 90.82333,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed pause-pause-cut in the next three decisions (Dec-Jan-Mar)?",
+        "condition_id": "0x7400b325a10902e7db540233a1e517c86b3218ba53826cf1403187033e7f8615",
+        "yes_token_id": "53921716233712034389312490101073022051622884205792983978754244524564229493487",
+        "no_token_id": "45329983102382207034464826396010927763541268415022849143688301612291357460377",
+        "volume24hr": 89.38,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 5-year Treasury yield dip below 4.35% before 2027?",
+        "condition_id": "0x36e9b793d1bd2ab2eaf577609374eb46037a8e2d38c259f8c25507ae780b0d07",
+        "yes_token_id": "23398443666297823094691534632995153781495902461862567707589846959580711217078",
+        "no_token_id": "73797146799209695228166040351154234975731233867926528069095933610378910112457",
+        "volume24hr": 81.717778,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed\u2019s lower bound reach 3.0% or lower before 2027?",
+        "condition_id": "0xdab002228af15d1cb3a161b3a584165eac9010d4419582c3c7d5d07d847c4256",
+        "yes_token_id": "26400080914353717825164535172852152218307205367782177320628813153770947661147",
+        "no_token_id": "106108748173868274585572933158072703700594263582753101658047439839580454049190",
+        "volume24hr": 50,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 2-year Treasury yield dip below 4.20% before 2027?",
+        "condition_id": "0x20e3a80fc231577cf278ddea1b39734a84225d118982deab4373b1714c7932bd",
+        "yes_token_id": "115197885797437671483027810225293978939154578494164963068150445165358156675111",
+        "no_token_id": "81991974224848081923797954695143757431376806102128051051991207585969222423992",
+        "volume24hr": 45.92,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will no one dissent the January Fed decision?",
+        "condition_id": "0x56e2c0c52c544fbd222c4d7f8ac06167d7c53d60c5a8041990e91a7c920e8338",
+        "yes_token_id": "53215177080175966528647797753905949793426043800422713623795325614047424671125",
+        "no_token_id": "27731579201616440987479467634381241474833459943949701220391342533906418945349",
+        "volume24hr": 42.145295000000004,
+        "tags": [
+            "Federal Reserve",
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed\u2019s lower bound reach 2.0% or lower before 2027?",
+        "condition_id": "0xbfc96144ac92b856a86dfde02939ccb9ec4bd997c424aa2f68b35dce0651f99f",
+        "yes_token_id": "21098878518550918577029442261307646540318544652821752445093598266197382139217",
+        "no_token_id": "85796882826004572735221926369546492564935212983908060396766512806437379900953",
+        "volume24hr": 34.1,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will one person dissent the January Fed decision?",
+        "condition_id": "0x937bf6a85841b1f77cb827a0b4eb3e542e1e7f18900cb67142a96c80ec0f16d8",
+        "yes_token_id": "27876569422217692862277892473174145361887781358625674959982192724763359709319",
+        "no_token_id": "40983920158877839689140026561666884625434845264927315802247599843408180465479",
+        "volume24hr": 30,
+        "tags": [
+            "Federal Reserve",
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 10-year Treasury yield dip below 4.5% before 2027?",
+        "condition_id": "0x2db6568b722fe6946b6a8471196334e473cfaba5743d620b8b3d7c8a93f6ec15",
+        "yes_token_id": "115587788967667516104318780807296106046039485087805648329724993757322582324117",
+        "no_token_id": "30297806029711455435079613189853054850781852762720008212591564986939292918695",
+        "volume24hr": 30,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed decide differently in the next three decisions (Oct-Dec-Jan)?",
+        "condition_id": "0x2d86c7a4a00497f17485f695788a24b1f4d482d65c7c85cf6515a10b414f3c40",
+        "yes_token_id": "52878385823351359389046244401991185825448871467336170475421500288823729157880",
+        "no_token_id": "48428294102297794502867395937436554403025656078540744973069343026445271960129",
+        "volume24hr": 29.142858,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed\u2019s upper bound reach 5.25% or higher before 2027?",
+        "condition_id": "0x728246cda497e10289a7145245675e2baece6561ba784760b0914108e6e42c04",
+        "yes_token_id": "84527066388111912425288008602811350191126153101911595679630810185820390654202",
+        "no_token_id": "36850984581479292051875213180000920481442823474557331452742191995191886560311",
+        "volume24hr": 27.79,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed Pause-Pause-Hike in the next three decisions (Oct-Dec-Jan)?",
+        "condition_id": "0xda7d0fff095ba30a8d8ab398386ee90f2788abc020f8b329e3ba307e4b684ee7",
+        "yes_token_id": "73814711609991960619471296246253619725342786362488948219287974449075041575925",
+        "no_token_id": "67563723757649246308063894247733726929698396571004712805877937933543647898260",
+        "volume24hr": 26,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Michael Barr officially out as Fed Governor by December 31?",
+        "condition_id": "0x2d3f635e4b348b2d2a385bead2efa56755fad4a9e30f50dc746ad26b859d4f3e",
+        "yes_token_id": "49638284030297086566932825431685301347624230619961520977318458539738378358417",
+        "no_token_id": "86908956415354579747230502796218246516441875209961805906063804397869180625319",
+        "volume24hr": 20.05,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 10-year Treasury yield dip below 4.7% before 2027?",
+        "condition_id": "0x2e752b255c47874ce91a6c7aa4ecde625d19b6314cb7b65fd8560b4434dbf0e9",
+        "yes_token_id": "105575247226199211851144666383079625619226355982423363763955341652109592949985",
+        "no_token_id": "47079627474308693496697859753954750724173575134815366802696782970934247507441",
+        "volume24hr": 20,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will Jerome Powell join an AI company in 2026?",
+        "condition_id": "0x7a582b68877f8b6dfebce84010f48c2bc6f7da2809ab1144e2cbeee532101cb8",
+        "yes_token_id": "62669388403481761488553782549773014420458714868902216729836435379823710733905",
+        "no_token_id": "112211099813092248448900252469242082152358450767614554963288067053234806792117",
+        "volume24hr": 20,
+        "tags": [
+            "Jerome Powell"
+        ]
+    },
+    {
+        "question": "Will there be no change in Fed interest rates after the April 2027 meeting?",
+        "condition_id": "0xa55e6d0a127dc7f882b95cc8aa3027dc4846ba8a08a06a358f637cc03a6002ac",
+        "yes_token_id": "92199856198491275974466415643782357799240104314088671664656875045136906216387",
+        "no_token_id": "76119921629324516080602677397464024765019421580812939146552092343123569009356",
+        "volume24hr": 19.25,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates",
+            "Jerome Powell"
+        ]
+    },
+    {
+        "question": "Will one person dissent the December Fed decision?",
+        "condition_id": "0xe651df7472d91f1579c24c4bbb039dd1f4239feb46ba40103c0463e49da831da",
+        "yes_token_id": "4326968514854391827842280123276210433944013278432975390669188376384697420611",
+        "no_token_id": "68889984417557260690738970606009202992501988853925909988971846179095648030409",
+        "volume24hr": 13.274337,
+        "tags": [
+            "Federal Reserve",
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will 4 Fed rate cuts happen in 2026?",
+        "condition_id": "0xaece8d6062d3e3eb9845b32441a4ab06eb2ef332c0228bc6a36add450647c7c4",
+        "yes_token_id": "73197441127256680134600821323583356037261213281680365433623681075249556019477",
+        "no_token_id": "71677612305244936641085500097737038199081845621961106192204236262687669821119",
+        "volume24hr": 13.01,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 10-year Treasury yield dip below 4.8% before 2027?",
+        "condition_id": "0xdaae829981042e7b447e86c0b5fff90364d2d8fed19c06c2fe0fa7e8a703b0ec",
+        "yes_token_id": "46392425875322659455120659140993711053391546329063839911326661297654105525456",
+        "no_token_id": "79762032088836254989240031821830569344969628920119656307627463358372700867438",
+        "volume24hr": 13,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Trump tries to fire Warsh in 2026?",
+        "condition_id": "0xc7f45de4466d94cca028a3d82d5d0167e45bff211d5f94c443ae6b6891131d4d",
+        "yes_token_id": "108993952096839852456538171742065408583605745175549942831112080832508444198322",
+        "no_token_id": "61089537853579134972835081704941258638250904757651148428688179512165773691797",
+        "volume24hr": 12.88,
+        "tags": [
+            "Fed",
+            "FOMC"
+        ]
+    },
+    {
+        "question": "Will the Fed\u2019s lower bound reach 0.75% or lower before 2027?",
+        "condition_id": "0x58c9cde78e3a468af321f5a3d1063885a8f1e6635b0455a1ea9f211c018f5b83",
+        "yes_token_id": "98002765775330086070478182085714579208469600165899054097501550143667592442866",
+        "no_token_id": "103630650917307503698963622395828330467991933205453894853273488063991812250478",
+        "volume24hr": 11.05,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will 5 or more Fed rate hikes happen in 2026?",
+        "condition_id": "0x5135a28f2ef22ac398144cc93db21e0156b3abf6c65fbb16e459065c3c7cb43f",
+        "yes_token_id": "9552212006811911876110045383042611929843879325814561292867963637251995141825",
+        "no_token_id": "2282401050270361883472703544559694728840926643762391917014232686815525553693",
+        "volume24hr": 10,
+        "tags": [
+            "Federal Reserve",
+            "Fed",
+            "FOMC"
+        ]
+    },
+    {
+        "question": "Will two people dissent the January Fed decision?",
+        "condition_id": "0xa1c68ac6f9514f0cfa01fdaac3cb309269931e0bc4751d0858d63dba6b3e9c16",
+        "yes_token_id": "52183765066041610208888129781664302783146093419351581919437744625646186957537",
+        "no_token_id": "85223120306014455304463783522333138555677327871239367868714635256237261640354",
+        "volume24hr": 10,
+        "tags": [
+            "Federal Reserve",
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will three people dissent the January Fed decision?",
+        "condition_id": "0xdafee0677c5c85bc354d03652e5fa34671142ef234c50907e9fedbde0a1e9f94",
+        "yes_token_id": "101221880294811828079102295329636780332555804659350728134360826942117100740126",
+        "no_token_id": "97218070056374022993743030126988615761279154301334490572568354887811631567530",
+        "volume24hr": 10,
+        "tags": [
+            "Federal Reserve",
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will four or more people dissent the January Fed decision?",
+        "condition_id": "0xf277e4ba45a99eb3c6dd9ccc8aca8d34a44cc01c76d83af597c77c3bb021ca52",
+        "yes_token_id": "65614983602564904238247829214210634890426673612111435813869290708189764706322",
+        "no_token_id": "33174117038377855959544930515202017125830235194777958339043371341800010499269",
+        "volume24hr": 10,
+        "tags": [
+            "Federal Reserve",
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will no one dissent the December Fed decision?",
+        "condition_id": "0x6a57f797374375cc63db50ef8bba44c8581c6b5b9ae93110d84bdebadcabac85",
+        "yes_token_id": "13134579510499246276339499133610682986894436673109113893814960984717743140594",
+        "no_token_id": "22315982299077697156105776706554246661838117294236577543396990667140881813833",
+        "volume24hr": 7.47,
+        "tags": [
+            "Federal Reserve",
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will three people dissent the December Fed decision?",
+        "condition_id": "0xe43c3d2b64ead284cb903280d5d4156954d8c682174c35ad20e732d2f9f2c50e",
+        "yes_token_id": "111507960925525270994926027703100307454760388565837337124822856979198514054315",
+        "no_token_id": "71172329644199256613113670116037017710125816935158791587133036046681136721410",
+        "volume24hr": 6,
+        "tags": [
+            "Federal Reserve",
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 3.5% at the end of 2026?",
+        "condition_id": "0xfdf784c55879c70a90eab563dde386b6c5965e41be15fa74424f1db623282312",
+        "yes_token_id": "76542734491881647384543632699602825265030157099252760960463268833056461102034",
+        "no_token_id": "53986214156874056289716055834359990128615286284879588756681565739744095952761",
+        "volume24hr": 5.6,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 2.25% at the end of 2026?",
+        "condition_id": "0xcefba5a5ca20b0fee51103c05388828b138cc2199a36fe5a7702049dbc9e5222",
+        "yes_token_id": "22041816684222995832827286579718756449177525604552575185729167841575371811511",
+        "no_token_id": "30722923551251377760935076967830403176200756460207968800542652410814932643112",
+        "volume24hr": 3.7,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 3.25% at the end of 2026?",
+        "condition_id": "0xaf3a3a07512f3123098b5901a8c4ed2a8320cc7c8e011c831ce4af3c17324260",
+        "yes_token_id": "30366180262779010808139929063676071042343089991674577710986189846984779742371",
+        "no_token_id": "85677146697569934787475823154714326727658905985619546396571251691878626416300",
+        "volume24hr": 3.1,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will 6 Fed rate cuts happen in 2026?",
+        "condition_id": "0x4914bfdd892a48c341b5e0f41ec10475a815f2277273110b16f95e21084bfe75",
+        "yes_token_id": "77531340423610587330488971960018210147778793548713753738604838920212617696839",
+        "no_token_id": "82580329456069960430455853606847264180718690130912450048527873419398759263654",
+        "volume24hr": 2.63,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will 12 or more Fed rate cuts happen in 2026?",
+        "condition_id": "0xffa0accb74987c0dc33a70eb3780c1da160206bcfb3ef5d16c1667bc5c459c78",
+        "yes_token_id": "9348234470735473071085620208817441102005165766524508452759679947551704787649",
+        "no_token_id": "27203305404978223030553317971682713734658336588968050686197281149875057661426",
+        "volume24hr": 2.6,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will 4 Fed rate hikes happen in 2026?",
+        "condition_id": "0x2efed6742706e86ea486c6065265b94f999fcbe0b15aeeb714be385ac340b034",
+        "yes_token_id": "65643782764165890158102488877443822070434466901778560639621366514130547528733",
+        "no_token_id": "101061436369505951127122109969774475902134520259690434270244163472688340310671",
+        "volume24hr": 0,
+        "tags": [
+            "Federal Reserve",
+            "Fed",
+            "FOMC"
+        ]
+    },
+    {
+        "question": "Will four or more people dissent the December Fed decision?",
+        "condition_id": "0x7138629cde18720f1577b5028056939e05058036cc189a2c4f34145bf95d800e",
+        "yes_token_id": "6478989352230224833021809542738226625605044118763819779280879709165429014368",
+        "no_token_id": "46501692029246087602764522581360302581186280980822089758083324160573952935966",
+        "volume24hr": 0,
+        "tags": [
+            "Federal Reserve",
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will 5 Fed rate cuts happen in 2026?",
+        "condition_id": "0x7ee722a07e0f84405f1267bc1c84eb95bd6348454453abf445618e778af8fd18",
+        "yes_token_id": "29213252446661789250484965446100709214117256176608501943249094649759520097655",
+        "no_token_id": "39766939694460004925290266709531635660902081793543974711598767930913394552857",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will 7 Fed rate cuts happen in 2026?",
+        "condition_id": "0x2368d2604c9c2b95bc98c51bd50c66e5351caebf05b9fe79d3398c387fe29a89",
+        "yes_token_id": "83225062900867600837789591190756506957715645312465902979999093167287051133800",
+        "no_token_id": "70694980832312500201330660753738089732275716848386256819010620597664479406765",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will 8 Fed rate cuts happen in 2026?",
+        "condition_id": "0xfe28cb84a714b1a964290d7fd2587e71d57e905678c8ab64488449b24be78e52",
+        "yes_token_id": "79224949855948800840589557145654317659028242814072850811675646040486360279565",
+        "no_token_id": "87675042073148826481646804686739465454480607542088274413944712124354466628470",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will 9 Fed rate cuts happen in 2026?",
+        "condition_id": "0x4ec6fcb43fe1a32163c7da09d54a99ab9bf6abdc6fd49939d7ad67d696a3248b",
+        "yes_token_id": "23126031577449775652876745717301519312850542565907124407036782701549610893044",
+        "no_token_id": "104942649192609913825700442400757579142602100704286281267464239496183536823685",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will 10 Fed rate cuts happen in 2026?",
+        "condition_id": "0x757c144993b3cb831e04c42bfcff8c18864c7da4f4688a5939d2f62e031cbc87",
+        "yes_token_id": "101699865858660601590309838387762714166224752219273014726406345404403204943713",
+        "no_token_id": "66183284712764802657795502795552404612971669672765842666767416251669427449952",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will 11 Fed rate cuts happen in 2026?",
+        "condition_id": "0x1adf074e048fa613f4ddbc0766088748a48d120a3a713b0183e219032a411ae3",
+        "yes_token_id": "56345349743779788266710915561914531858285418844567819631705863717318287635981",
+        "no_token_id": "26533811683673020016156821068743960771270276222852607342597705457170159668542",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed\u2019s lower bound reach 1.0% or lower before 2027?",
+        "condition_id": "0x9ee5565296fbc49e0a2965c48a04c04a80a2cfd966d4eee60504602c63c4e02b",
+        "yes_token_id": "58154647293006580716141871248720424670235954918002758656321872037220737257758",
+        "no_token_id": "50135182273376738494592908468512341110019005877557465082651031108169932588157",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed\u2019s lower bound reach 1.25% or lower before 2027?",
+        "condition_id": "0x803d1018e9b81b886b3ef242de57f0d6ebee3313d0728c57eed0a146d56a3bff",
+        "yes_token_id": "104716095803130736310078911593969013629118059642132355839691164865619488057294",
+        "no_token_id": "27246244429647572512779960472275759094133574988084203609984599466149827751714",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed\u2019s lower bound reach 1.5% or lower before 2027?",
+        "condition_id": "0xe8a621e745e7f05a582102109b45bb0fb23ce5d90848d977f75172eca041d448",
+        "yes_token_id": "5183629642355856257561703982960118472094955906194089635434266589912605184",
+        "no_token_id": "91709160442132245180652260604072518747898483014643701534916762303378673963746",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed\u2019s lower bound reach 1.75% or lower before 2027?",
+        "condition_id": "0x0c37533837ed4d3378494fcd9ea7043d03cc3af9443d68dfa0414984efcbaff9",
+        "yes_token_id": "15404273135460198936681172574249561190643458649150838755553511118708507370686",
+        "no_token_id": "35330254933701489047401837334041646193036718081372988178618035298967559732855",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed\u2019s lower bound reach 0.5% or lower before 2027?",
+        "condition_id": "0x4e15f0f425d28b87024ba9f19504e074da257e3d231d3222618a67c5c0f600ba",
+        "yes_token_id": "114143552232719777271227815999686326483032207634989652712593588125140631174786",
+        "no_token_id": "84470704732360873522905129048620546298750807614862862918358737795068875599177",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed\u2019s lower bound reach 0% or lower before 2027?",
+        "condition_id": "0x3983cda71404c649fd93c5efb200b83835bd67feb4593deab909417c93be5b5d",
+        "yes_token_id": "86064135232471346619133318540466895004407877184862039933593942950300287448250",
+        "no_token_id": "114356534705786272618065624048249324553795164094617490113205222910605417789216",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Jerome Powell out from Fed Board by December 31?",
+        "condition_id": "0xbb1e75fe2a97b994a0f1b20b8107330f575a752893b3c525439466d64f898463",
+        "yes_token_id": "22801850234146882171623964647122386741389461559306988855789494206399090605744",
+        "no_token_id": "60429019529811633285660551458326478341862682357270076981022045678880535964564",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Jerome Powell",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Jerome Powell in jail before 2027?",
+        "condition_id": "0x16dc4d5f7cc8088cfa333af21de0f0401a965f35bae8c4f273a1ecde0627bf9f",
+        "yes_token_id": "10274139152534384251017455838851445623724469609385325980618819709847638888457",
+        "no_token_id": "75339476850326931824022029185486522879279572156423762049357605931737321668309",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Jerome Powell",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 2.5% at the end of 2026?",
+        "condition_id": "0xed67f6f9c7c20366b5e608062ada2b8bcb2f667f96d9acdbfc945bd1e5dfdaea",
+        "yes_token_id": "74366238780126511156198005038700786940884582649388457649794697077780927240575",
+        "no_token_id": "73111932040759725999696984609269224705760896374161152252423768299058178483816",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 2.75% at the end of 2026?",
+        "condition_id": "0x0fe6bc20ffff1a1f3c0b076f2c512fc582fb82be1cf5836b59bbafa17151fb32",
+        "yes_token_id": "10021099765479877880206130084102113471770375449510519368096296649508325006675",
+        "no_token_id": "43741673772979840608427729723619432164896600165987192499903280534638952977639",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 3.0% at the end of 2026?",
+        "condition_id": "0xf9ca1f6608ee282342a6c8d108dda15b91fc9cc1cf9e90a548c3ae5f825b425f",
+        "yes_token_id": "22030816399818413560467152256926658656366292051273475071688151582132139764281",
+        "no_token_id": "25727124709156563745313136619789212129028607048433410847650871425435693217078",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 1.5% at the end of 2026?",
+        "condition_id": "0xb81fde30f892e09596d26670fd93da5a113451e197d059b434c2b27bb5c27b09",
+        "yes_token_id": "24200688643010489802979414720922485726083898678543840432899131608248835588689",
+        "no_token_id": "10493822129702334789388374785987041030471657186882590140214131671825963087414",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will Warsh be out as Fed Chair by December 31, 2026?",
+        "condition_id": "0x348f98e8ce6dcba76c4cd149701cec47e203b3978d73bc1fb03cffd69095a880",
+        "yes_token_id": "170450044531007599644647066464966981276347252755056866044050500146980652883",
+        "no_token_id": "53496053602123690522479311257913144392969774352011950694585984683830707898873",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "FOMC"
+        ]
+    },
+    {
+        "question": "Lisa Cook out as Fed Governor by December 31?",
+        "condition_id": "0x7ea819930e6e3676704371e1a778cbb2f4396d4351c4ebe1801b3d434127499b",
+        "yes_token_id": "7085570534769932748534907569015490894440073230862568779928409023524354974329",
+        "no_token_id": "39545138761259320430801390846651051651135207181340437383077327756413387796551",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Fed rate cut by January 2027 meeting?",
+        "condition_id": "0xe67323c3396c4732f6d811877cf6e4c1bb8fabe5e2386d4459cd0a6f8c162576",
+        "yes_token_id": "20882952001141190985444129909954556515852282417019672850316979275117126535717",
+        "no_token_id": "11776365667245694631600571454633131282000397013104586263983977566853172795592",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Fed rate cut by July 2027 meeting?",
+        "condition_id": "0x8f6e229b232e78abeb98531958b046fe8edd1404642d194f04101bcd8f89a8a3",
+        "yes_token_id": "86594898194111587057417375894194531645985019866106596265811412518823957972444",
+        "no_token_id": "85789361747529949674441140049084016945511991434810815795577247142788355476247",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Fed rate cut by June 2027 meeting?",
+        "condition_id": "0xc55bf1244918dc9063cba31d4845e4ac5e9afbf6c748c48056aac986be592f80",
+        "yes_token_id": "93329514670000129982186951165501779587466432743889289894958551420031499555011",
+        "no_token_id": "28715810138525976127684517231348704321863447072212683162952063437120331251085",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Fed rate cut by April 2027 meeting?",
+        "condition_id": "0xee626bbe5e0c1e5d29e5f0b0155d09b5c980774bfe7fcaed6ff0e11976f3ef4c",
+        "yes_token_id": "8407215392408186103998843909327345157565822322677419537211457512060640088036",
+        "no_token_id": "96290689992698125415509161582925542343631542391856292330283340266773120720317",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will Donald Trump publicly insult Kevin Warsh by December 31, 2026?",
+        "condition_id": "0x602b892bc552882bb9524d4b481eb4edf8e73d52e4df4a8d5359f2017006e12e",
+        "yes_token_id": "79197718405206604588522375622221837545003454752135337596221998682143571577281",
+        "no_token_id": "482283558580228438012872032756068609422175754916485615989170946249589132435",
+        "volume24hr": 0,
+        "tags": [
+            "Fed"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be \u22642.5% at the end of 2027?",
+        "condition_id": "0x62f457d3e02e8550b5625a42e3e2b5d8194d25997f7e0c0df8ae19874975efb8",
+        "yes_token_id": "107005684988391618827335796638481181130767898007980792016139900256359128274738",
+        "no_token_id": "41712813739311624720455076336137345764399243770121382804841408163286959507568",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 2.75% at the end of 2027?",
+        "condition_id": "0xf9d802a4acfb00b25c524e715b1bb301c23e3a327c891a1bc71254bf233b7cbd",
+        "yes_token_id": "53078856687577846687873058304907697787722744389210882964572584852240150380643",
+        "no_token_id": "109552843868467808033632854466143631349309415416384690589075100321352761198012",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 3.0% at the end of 2027?",
+        "condition_id": "0xf94081670b6ab3fd255dec25eac2b0023ecade8756d89a7288132fa28e2d1f5e",
+        "yes_token_id": "64080505513707603512142404872261230123641129630155487992194880135161221574466",
+        "no_token_id": "96627368679998746689243585114253530353958326888511003536452554626439137992368",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 3.25% at the end of 2027?",
+        "condition_id": "0x8e229fede21b7e0b92d7bc720ae9cdf3b09be85b317a4bd25b6d57e153f78f9d",
+        "yes_token_id": "20487745305146238087978707993276373790904830126897895180343910775023290898739",
+        "no_token_id": "46860089752857901390346753459844321349112219741643739048440394837379293288224",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 3.5% at the end of 2027?",
+        "condition_id": "0xa7ea6255617aad6b8948adaa8cf9eebfff2ef5f7c4dad0c55ed6082c93220103",
+        "yes_token_id": "13469338817388460729834022714290521037522577154587934145079627411549531574027",
+        "no_token_id": "34911083784401886728076982681753598820537753946200275825979342451754485292478",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 3.75% at the end of 2027?",
+        "condition_id": "0xe1c011c8b3a8f5f9ed7289ddc168b090c47e8e888106e47258080ec087491cc1",
+        "yes_token_id": "61078851078420927336908319350034407566038974210410444154944749944889389332268",
+        "no_token_id": "59138126324957020792327266876790957595739309212659797499150363979671392617256",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 4.0% at the end of 2027?",
+        "condition_id": "0xdea44667e6eb9fe6f56df240a06c9e5ec04bbf149a5b916912e835e85200aece",
+        "yes_token_id": "114280068895302919557866301514561833400318054484418580138390383447873559319164",
+        "no_token_id": "54188097378345465860983625361015259361588634340528257561792129264307300388824",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 4.25% at the end of 2027?",
+        "condition_id": "0xeefe8e938d2c25241ca5c993390163b08dc9b377d6b9fe6766e790bd8ecfd787",
+        "yes_token_id": "111469535653739441514482441744828108759916994289441184224849195208284056299757",
+        "no_token_id": "24394973617713107316415634966108412528196256612257769296589167209005203100007",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 4.5% at the end of 2027?",
+        "condition_id": "0x752b0affc650e3853c88570e05ca54b43ecd8cf5cd4db3328fec3edb162c000a",
+        "yes_token_id": "80530174316299615581219680270947601737110753837161964970359817872507988927004",
+        "no_token_id": "37429219773410971707849816241382343281463864750059946195138282297265609614003",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 4.75% at the end of 2027?",
+        "condition_id": "0x52ee7120542896ac580b18d02e50dca9fc1b089b41c20b557d5c12bcaae37865",
+        "yes_token_id": "51091268559370860541285656817970855024283942343604708825638996709846090998956",
+        "no_token_id": "77762282800503806116697925482121312547255145187863160952871416606815309176546",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 5.0% at the end of 2027?",
+        "condition_id": "0x7e3f337ba9abd6fffb9e9a8769d27f9d5c65002acdd35bf0784c78355e61dda5",
+        "yes_token_id": "37099437220662258131024568360240935853570645672351961177572007603300589984447",
+        "no_token_id": "84594470302842519968150674966900299313699928988382418442436621670549676201072",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 5.25% at the end of 2027?",
+        "condition_id": "0x7b953085eff9b5aaddf04bbda3a1e52ba982dc6b6f71cf2043717e8c677c3308",
+        "yes_token_id": "784487269207106002816788953011333338890536280793088150453062940588944364235",
+        "no_token_id": "88677589926513783179326412860411944382913646404100550968252367459325612580225",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 5.5% at the end of 2027?",
+        "condition_id": "0xf9902c016ad4b7ef2b55bab54a4781fb20656699e2da8adb575ca41fa800913b",
+        "yes_token_id": "38750731851285438878402039627138954260784341566099726003870333549922450058621",
+        "no_token_id": "23446261289206771305156678621353080698416368021043347679354508791031410104587",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be 5.75% at the end of 2027?",
+        "condition_id": "0x3b53482dff1b53de22091b30c253895c75175860da06107c10ac0b5b56a20cec",
+        "yes_token_id": "81290182035017354179108467625578476693792976340898035726567247623760772611743",
+        "no_token_id": "77736594457414956798391524714463048140696668936273955612049047403419080494407",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the upper bound of the target federal funds rate be \u22656.0% at the end of 2027?",
+        "condition_id": "0x2563ae12c0f9a5ee0d19717fc703162d4380ff6492814e8cef06d8342e9d172b",
+        "yes_token_id": "27354662737337160550618004601872259669828469759120947387059288280560057514914",
+        "no_token_id": "90004182708758387961572045736442022569708746533759233293968485305527720502011",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "Fed Rates",
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will the Fed increase interest rates by 50+ bps after the April 2027 meeting?",
+        "condition_id": "0xaaf1a74fa134a36e8ea4c4bf927081d63d4d3900b18b626368217c03696143c0",
+        "yes_token_id": "87111392629200251821241512983323141112564029898919169563335739701658247628265",
+        "no_token_id": "7409600213236868981748674822226517385591395676563865310144195640937775728419",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates",
+            "Jerome Powell"
+        ]
+    },
+    {
+        "question": "Will the Fed hike-pause-cut in the next three decisions (Dec-Jan-Mar)?",
+        "condition_id": "0xfc27fb9dbd5a286b79a9f3a6541fd00e481123e22a6c968158d28907381a7dee",
+        "yes_token_id": "94992308174822772161514531867778547333248164666819049725783529550877912644586",
+        "no_token_id": "18121597664293314622911538967401296322537245131146726345736767532849414447421",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the Fed decide differently in the next three decisions (Dec-Jan-Mar)?",
+        "condition_id": "0xeaee6b7a3bc466ffafb18b39567c02387811d50ddcbeab2c1657cd7390c0d7f5",
+        "yes_token_id": "25674333498114293982300779555540426388624900969777035689705667336760877861415",
+        "no_token_id": "96532912555225497148645464747458980965468749938189132661774943670547933770174",
+        "volume24hr": 0,
+        "tags": [
+            "Fed",
+            "FOMC",
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 10-year Treasury yield hit 6.0% before 2027?",
+        "condition_id": "0xb969b9e6e74080c23b5c707826db02ecf4325beddc8b6f3f4c1fb8e569ab4e18",
+        "yes_token_id": "33659372827600316727835785655881220724422400527200618608139639039116681963297",
+        "no_token_id": "45146369041790876198635366580415867517047049508141037239379654179930940776529",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 10-year Treasury yield dip below 3.5% before 2027?",
+        "condition_id": "0x01cd5a30163eea35cb9cf3cceac52c7334b686aa0116c3fb8281497a8a777d19",
+        "yes_token_id": "22843583070085866499779544111634722619527116140422802430947064336485548248817",
+        "no_token_id": "84389491616513714823666614754053572948282834121525668471568267103087673737349",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 10-year Treasury yield dip below 3.0% before 2027?",
+        "condition_id": "0x31c7f076e507e5bf5691bca1e66f620b0bfc16e001242fc638014c9656767f02",
+        "yes_token_id": "56991425040470014589708152891810902187001753015037609709825153921254989277828",
+        "no_token_id": "38952357974068357896293012176440716894628591320948514343279282400674861252347",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 10-year Treasury yield dip below 2.0% before 2027?",
+        "condition_id": "0x24f7bf5b4b6f1ce7059bb7c207fcd27b4910f2f90b812aca65c8ad7ae9ee6526",
+        "yes_token_id": "52157149300174818059363426658218018250717387200396727951520298136135654337625",
+        "no_token_id": "22546985065477684818810789793847501035824084989865746198974631283749451856194",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 10-year Treasury yield dip below 1.0% before 2027?",
+        "condition_id": "0x0828a02d7e64a7f79fde3e895356b6b102629344f801d930cb748a1e3a566c15",
+        "yes_token_id": "57362872515996779646330392792968364197447194546322339120726729263378672989286",
+        "no_token_id": "5844398675933130090117388080213768590698276127041585733344000174167054297813",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 10-year Treasury yield dip below 3.6% before 2027?",
+        "condition_id": "0x7e0ceecad047ef626172345ebdb96a89f0179fcee05311e8e01d62701e29cb3a",
+        "yes_token_id": "43996517466069168106802770900870289160182148869613632422121759080173172653462",
+        "no_token_id": "65352899435250001909112885455763971360013158662453391169470389250673340297697",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 10-year Treasury yield dip below 3.7% before 2027?",
+        "condition_id": "0x6a2359661ef25d22d985227b206111346585151faabbd8ad2b1f078aa107a45f",
+        "yes_token_id": "47444534299909833523895770503794407142886446645714999566458266374804914542946",
+        "no_token_id": "71464108500672983676536398854219674504864814997435981582754166649109871191554",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 10-year Treasury yield dip below 3.8% before 2027?",
+        "condition_id": "0x87de096eafda13dd2b6f759114a65b5397bd75cdf4d91bae9b651cf4e60f1eab",
+        "yes_token_id": "9347111990487733900636918391489984417162545174162283131843493265461066742663",
+        "no_token_id": "2310208690734501335165541918291506305479166801226183051157995198065529109620",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 10-year Treasury yield dip below 3.9% before 2027?",
+        "condition_id": "0x691fa7304e1077b562f51162e445da67de97f3b818a6a7210f66bca34fd2211e",
+        "yes_token_id": "98460221163491257582561784482909447764170654893388981688283099290558156631581",
+        "no_token_id": "106752699603266763784849736065272688687603139761745952185531728847192670959259",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 30-year Treasury yield hit 6.00% before 2027?",
+        "condition_id": "0x4eaf15e2e7c73107674df87ea7bb34246acbf84ef4f4a49006e79a8801e8eb8b",
+        "yes_token_id": "13614341747665554391951185438569106137092029054529466964123309569771642338363",
+        "no_token_id": "57377413010088196367948392294258503121743582306229848466133747307741662482823",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 30-year Treasury yield dip below 4.60% before 2027?",
+        "condition_id": "0x8b6c84cac4896699f05cf8b660ec0e24fc0a38a8fe2fe3c80e185ab98bda5fba",
+        "yes_token_id": "13185637010952296755517466726303070304297731015557770422507327424411262563484",
+        "no_token_id": "101352429912531171571718559406526871895627373071754143787253650470469100614930",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 30-year Treasury yield dip below 4.80% before 2027?",
+        "condition_id": "0x0337e7242402ed9a28ba6618db0281633ea252440011ab077f5bd603a53cbc65",
+        "yes_token_id": "42698531494791812624313324175741363674572821938532726995374151591882583857866",
+        "no_token_id": "83115484444502188802250764274258756932880889344485878675453855803960224093179",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 30-year Treasury yield dip below 4.90% before 2027?",
+        "condition_id": "0xe5a66b8d5d9b870bfda701e9cb470f5dc4b7ce59aaf48231068767a3be02be7d",
+        "yes_token_id": "51003754765173506517921668700141547687548144811197204956101829947220875171638",
+        "no_token_id": "17135337838590459615566318312599122784184129040182684648370807058679672211518",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 30-year Treasury yield dip below 4.95% before 2027?",
+        "condition_id": "0xee8e49c8e0c26fc8efe62a6d7da58815d3ba9c0ea201486c6637f168aa81fdee",
+        "yes_token_id": "90677040594452863292729889755374593333238852424292087593122192439159955440669",
+        "no_token_id": "71395336375300171294750758000283885862489740414524992585521735089363736518557",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 5-year Treasury yield dip below 4.00% before 2027?",
+        "condition_id": "0x9cf09a6d4606806d381b7937efdab6a65981924769b8004e10cd2e80b122f324",
+        "yes_token_id": "59255916367119350385622167085280483404030201867742785493428692742423338906820",
+        "no_token_id": "28325325091095935262834765686015319723291979534576986675223970218577351720763",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 5-year Treasury yield dip below 4.10% before 2027?",
+        "condition_id": "0xa8473ac77babf04cf807a98ff676e75d6762b47ac35816f5c601f99ab70477f3",
+        "yes_token_id": "96847215668100872480017876798381933161118527143626289901685094578147779813673",
+        "no_token_id": "113891194428340509753727981396113748651186120252977357646310761519337425359999",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 5-year Treasury yield dip below 4.20% before 2027?",
+        "condition_id": "0xd822b224fd41a050c8ee13cb0659502ab5788f42d4665debcc8c0fe065fdc96c",
+        "yes_token_id": "88147592862485780989695591118608847409709758592198462775332075701823033092297",
+        "no_token_id": "53551157983855300542761206908847946472697586610291383888009501644964753181512",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 5-year Treasury yield dip below 4.25% before 2027?",
+        "condition_id": "0x494a92d0b000363126f7794a65596b3e1257dd6e45bafe9509a37b56254836c3",
+        "yes_token_id": "64142367229022414376305221351645846926961724026671095060287221397668537209507",
+        "no_token_id": "4658002417065496126941111859423020909619888538069610747878004462180815135172",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 5-year Treasury yield dip below 4.30% before 2027?",
+        "condition_id": "0x4194baa5078a0060fab1a168b13041b204d9f786c1b72b2c2de7ffa93d23726c",
+        "yes_token_id": "101033871577566343725071300848886933399401824671729833812091954289949621013539",
+        "no_token_id": "30678756654744331759009605102122628275942653570624185725184346588129297215737",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 10-year Treasury yield dip below 4.1% before 2027?",
+        "condition_id": "0x3e365ffc235373f1b85766e4f284a4a3c68fd2c50a29443b3ce3ceaf04cdc916",
+        "yes_token_id": "11797829177249130751321130966633883625216578029615811573786065330150961482600",
+        "no_token_id": "94462914270850429189092678733161316953409353970013221784886695784770187316479",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 10-year Treasury yield dip below 4.2% before 2027?",
+        "condition_id": "0x75c1f9848130254e6489a2243b9f5a7bcdac0ea61d483d64e0852198854aa81f",
+        "yes_token_id": "42840903890643766721780657230749146728767244709620425387047732937391587397865",
+        "no_token_id": "4110056880674349869008406597586631727610426511221603274273081775172677688451",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 10-year Treasury yield dip below 4.3% before 2027?",
+        "condition_id": "0x1ea39b399c0ea9c1bc36e0b56731d782037e93705e046a083f389f78ec3615c0",
+        "yes_token_id": "34230006887909506414497009695749527712807325690979659822077655532057850515702",
+        "no_token_id": "5153349802855555454256242348326666645082703836713396847781790790795384195713",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 30-year Treasury yield hit 5.90% before 2027?",
+        "condition_id": "0x2b4b6f85aca7c669bd07110ddbe0d7c7fce5506d07b1bd51c71a513a3226ac69",
+        "yes_token_id": "23640678974626007761712441520423916120341733598131215335999116955666884997774",
+        "no_token_id": "68996831815038122489851796988635448808181234480494017023792983273095468559509",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 2-year Treasury yield hit 5.30% before 2027?",
+        "condition_id": "0x37b6199aea72dad4dd96d5ea905e87efb7b9525fabd23be5b54858d74db6a4ca",
+        "yes_token_id": "13453226768386682488854752492862875905341143135608454835862211559083264992559",
+        "no_token_id": "29057510464963677321687789667107138457576942166081571388707729157342348057604",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 2-year Treasury yield hit 5.40% before 2027?",
+        "condition_id": "0x6e02b81f5c8f6810dc9d92bf4c0aefb60fdb142a6b32a7c666620a2efa878f18",
+        "yes_token_id": "15688319876402819643992769148795085579162297802479892283952852815118627404690",
+        "no_token_id": "33334489539163534900804908438172727143503623642985011050718421418114969071543",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 2-year Treasury yield hit 5.50% before 2027?",
+        "condition_id": "0xd4700cc03919c34b185d46a0bce85a1841cf1c0ebc1abe4034a5250a157e6d80",
+        "yes_token_id": "5090330118045456093833374866516537267770690739139052027928853957907197771367",
+        "no_token_id": "17887919410576905367158010638110916830673836760314810734311511094060497677508",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 2-year Treasury yield hit 5.65% before 2027?",
+        "condition_id": "0x477402ca179ab090eeff4174a9908a1fcb13e12e9478b84b07cc77cb2949e5af",
+        "yes_token_id": "75972993738177226090618928137966858584413619047855846380974961666175564097986",
+        "no_token_id": "45639119654973267537303142789068120465079309894397399816581975856041471657481",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 2-year Treasury yield dip below 4.10% before 2027?",
+        "condition_id": "0xe61010f0ed5e4d43deb17b7fe7e2e899dcdd453de3250bc793fdcd56c5340859",
+        "yes_token_id": "65098970405519600163603173332474890579499349161509081534588680250930340477091",
+        "no_token_id": "59594773741256745408438983868342513851639589505480399818513156494546627163218",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 2-year Treasury yield dip below 4.00% before 2027?",
+        "condition_id": "0xc614f3eb0229ef5b842266281d294ef94710ccc73f635de41aae6619b3f9bc07",
+        "yes_token_id": "99671922667886708519882178038797424154174692848132751323765396116856902419051",
+        "no_token_id": "5923490744221321775103404380011562590210806471393734417822781619908785522999",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will the 2-year Treasury yield dip below 3.90% before 2027?",
+        "condition_id": "0xb1016ae2346deb65620d5df656862333cc913195617535bfa8ee5bad684e70c6",
+        "yes_token_id": "44059616065767899164010988851762944659820912758434943604806831507169503691484",
+        "no_token_id": "8665591009976087575728917874300257565578041834226123257099755421089447870313",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Rates"
+        ]
+    },
+    {
+        "question": "Will Kevin Warsh be confirmed as Fed Chair and will rates hit 2.5% or lower in 2026?",
+        "condition_id": "0x2454c412d48443a73e15d93ae01e20caefd5d64a3865b67bc0a465fdac459c77",
+        "yes_token_id": "46091239361932142478682480948008873970191467150785110396994502723691495289956",
+        "no_token_id": "21604618649648179239165697042911952381335935480672188760475095094501424754919",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Chair"
+        ]
+    },
+    {
+        "question": "Will Kevin Warsh be confirmed as Fed Chair and will rates stay above 2.5% in 2026?",
+        "condition_id": "0x81d603fe35c07415741bb9007bead4cdbddeb80fb35d5c9b6573eae9ee39fc1f",
+        "yes_token_id": "84046462467623575651564609695680328259011367863582645244986900444709317782077",
+        "no_token_id": "87568880774573784875060327448344352870458352367065142953649333272451455443517",
+        "volume24hr": 0,
+        "tags": [
+            "Fed Chair"
+        ]
+    }
+]
