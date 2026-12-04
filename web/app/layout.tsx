@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Clock } from "@/components/clock";
+import { DailyUpdate } from "@/components/daily-update";
 import { Nav } from "@/components/nav";
 
 import "./globals.css";
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
+        <DailyUpdate />
         <main className="container">{children}</main>
         <footer className="container footer">
           Public market data only. Nothing here places an order or connects to a trading account. Results are paper calculations on stored

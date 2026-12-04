@@ -167,7 +167,8 @@ export function SeekerDesk({ desk }: { desk: Desk }) {
     <section className="card desk">
       <div className="card__head">
         <h2>Ask the Seeker</h2>
-        <span className="muted">one fixed request to the agent in Langflow · it lists relations the Seeker derived and adds the pairs that can be tracked as candidates · approving stays with you</span>
+        <span className="desk__scope">Fed topic only</span>
+        <span className="muted">one fixed request to the agent in Langflow · it answers from the Seeker&apos;s run over the Fed and interest-rate contracts, lists the pairs it read from both rule texts and adds the ones that can be tracked as candidates · approving stays with you</span>
       </div>
 
       {!desk.ready && desk.problem && (

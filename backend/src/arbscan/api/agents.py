@@ -111,3 +111,40 @@ def list_seeker_tasks(
         query = query.where(TopicContractRow.family == family)
     rows = session.execute(query.order_by(SeekerTaskRow.created_at.desc(), TopicContractRow.venue, TopicContractRow.external_id).limit(limit)).all()
     return [_task_out(task, contract) for task, contract in rows]
+
+
+@router.get("/api/agents/daily")
+def daily_update(session: Db) -> dict:
+    """The "Daily update" bar of the web app: what the Verifier's latest run found changed, rules first.
+
+    Rules: every watchlist contract read again from its venue, and each rule text that changed since
+    the run before, with both texts; and the topic's contracts whose rule text changed. Then new
+    contracts, changed fee sources and the findings that ask for a person.
+    """
+    run = session.scalars(select(AgentRunRow).where(AgentRunRow.agent == verifier.AGENT).order_by(AgentRunRow.started_at.desc()).limit(1)).first()
+    interval = os.environ.get("VERIFIER_INTERVAL_HOURS")
+    hours = int(interval) if interval and interval.isdigit() else 24
+    if run is None or not run.report:
+        return {"run": None, "interval_hours": hours}
+    report = VerifierReport.model_validate(run.report)
+    watch = report.watchlist_rules
+    topic_changes = [
+        {**brief.model_dump(mode="json"), "venue": brief.venue.value}
+        for listing in report.listings
+        for brief in listing.rules_changed
+    ]
+    from datetime import timedelta
+
+    return {
+        "run": {"id": str(run.id), "status": run.status, "started_at": run.started_at, "finished_at": run.finished_at, "headline": run.headline},
+        "interval_hours": hours,
+        "next_due": (run.started_at + timedelta(hours=hours)) if run.started_at else None,
+        "baseline": report.baseline,
+        "watchlist": watch.model_dump(mode="json") if watch is not None else None,
+        "topic_rules_changed": sum(listing.rules_changed_total for listing in report.listings),
+        "topic_rule_changes": topic_changes,
+        "new_contracts": sum(listing.new_total for listing in report.listings),
+        "gone_contracts": sum(listing.gone_total for listing in report.listings),
+        "fee_sources_changed": [source.title for source in report.sources if source.state.value == "CHANGED"],
+        "review": [finding.model_dump(mode="json") for finding in report.findings if finding.severity is Severity.REVIEW],
+    }

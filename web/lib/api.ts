@@ -1,7 +1,7 @@
 // Server-side access to the API. Pages are rendered on the server, so the browser never talks to
 // the API directly and no CORS setup is needed. Everything here reads, except postReview.
 
-import type { Desk, EvaluationDetail, LivePair, Pair, PairDetail, PairHistory, ReviewDecision } from "./types";
+import type { DailyUpdate, Desk, EvaluationDetail, LivePair, Pair, PairDetail, PairHistory, ReviewDecision } from "./types";
 
 const API_BASE = (process.env.API_INTERNAL_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
@@ -86,4 +86,13 @@ export function postDeskQuestion(body: unknown): Promise<Response> {
 
 export function fetchDeskJob(jobId: string): Promise<Response> {
   return fetch(`${API_BASE}/api/desk/jobs/${encodeURIComponent(jobId)}`, { cache: "no-store" });
+}
+
+/** What the Verifier's latest daily run found changed. Null when the API cannot be reached. */
+export async function getDailyUpdate(): Promise<DailyUpdate | null> {
+  try {
+    return await get<DailyUpdate>("/api/agents/daily");
+  } catch {
+    return null;
+  }
 }
