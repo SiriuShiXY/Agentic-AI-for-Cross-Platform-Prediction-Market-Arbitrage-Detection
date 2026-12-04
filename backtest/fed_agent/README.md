@@ -1,6 +1,6 @@
 # The matching agent on the Fed markets
 
-The tool-calling agent of `experiments/baseline300/agent.py`, unchanged (prompt, tool, loop), on
+The tool-calling agent of `backtest/baseline300/agent.py`, unchanged (prompt, tool, loop), on
 the Fed markets of the recorded data set: 354 Kalshi and 140 Polymarket contracts. Each Kalshi
 market is answered twice, from the titles and with the rules text of both sides in the input,
 one repetition each. There are no labels for these markets, so the run ends in a page on which a
@@ -8,7 +8,7 @@ person marks every answer right or wrong; the page counts the marks.
 
 ```bash
 export OPENAI_API_KEY=...        # read from the environment, never written
-python experiments/fed_agent/run.py --contracts /Volumes/T7/data/Fed/contracts.jsonl \
+python backtest/fed_agent/run.py --contracts /Volumes/T7/data/Fed/contracts.jsonl \
     --pairs ../out_b/pairs.json --model gpt-4.1 --out out/fed-agent-gpt-4.1
 open out/fed-agent-gpt-4.1/review.html
 ```
@@ -56,12 +56,12 @@ in the browser, and saves or loads them as a file. Marks set in bulk are counted
 ## The relations run (`relations_run.py`)
 
 The run above asks for "the same" and "the opposite". The backtest also prices one market inside
-another and groups, so a second run asks the agent in its relations mode (`experiments/baseline300`,
+another and groups, so a second run asks the agent in its relations mode (`backtest/baseline300`,
 "Every relation a hedge can be built on") and writes what it finds as a pair file the backtest reads.
 
 ```bash
 export OPENAI_API_KEY=...        # read from the environment, never written
-python experiments/fed_agent/relations_run.py --contracts /Volumes/T7/data/Fed/contracts.jsonl \
+python backtest/fed_agent/relations_run.py --contracts /Volumes/T7/data/Fed/contracts.jsonl \
     --pairs ../out_b/pairs.json --model gpt-4.1 --out out/fed-relations-gpt-4.1
 ```
 

@@ -2,8 +2,8 @@
 # The Fed run on the Mac that holds the data and the key.
 #
 # Started by the waiting loop in the Terminal tab where the key was typed: the loop pulls this
-# branch every minute and runs this file once experiments/fed_agent/READY exists. It can also be
-# started by hand from that tab:   zsh experiments/fed_agent/mac_run.sh
+# branch every minute and runs this file once backtest/fed_agent/READY exists. It can also be
+# started by hand from that tab:   zsh backtest/fed_agent/mac_run.sh
 #
 # gpt-4.1 answers the 354 Kalshi markets twice, from the titles and then with the rules, one
 # repetition each. The key is read from the environment by llm.py and is never printed or
@@ -32,7 +32,7 @@ if [ ! -f "$CONTRACTS" ]; then
 fi
 for attempt in 1 2 3 4 5 6; do
   echo "--- attempt $attempt, $(date) ---" | tee -a "$LOG"
-  "$PY" -u experiments/fed_agent/run.py --contracts "$CONTRACTS" --pairs ../out_b/pairs.json \
+  "$PY" -u backtest/fed_agent/run.py --contracts "$CONTRACTS" --pairs ../out_b/pairs.json \
       --model gpt-4.1 --out "$OUT" 2>&1 | tee -a "$LOG"
   [ -f "$OUT/COMPLETE" ] && break
   if tail -n 5 "$LOG" | grep -q "was refused"; then

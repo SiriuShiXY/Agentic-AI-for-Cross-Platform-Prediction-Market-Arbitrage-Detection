@@ -2,12 +2,12 @@
 """The matching agent on the Fed markets, titles only and with the rules, and a page to judge by hand.
 Needs SEMANTIC_API_KEY or OPENAI_API_KEY.
 
-    python experiments/fed_agent/run.py --contracts /Volumes/T7/data/Fed/contracts.jsonl --model gpt-4.1 --out out/fed-agent-gpt-4.1
+    python backtest/fed_agent/run.py --contracts /Volumes/T7/data/Fed/contracts.jsonl --model gpt-4.1 --out out/fed-agent-gpt-4.1
 
 One command, three steps:
   1. items.py turns the data set's contracts.jsonl into one item per Kalshi contract (see there
      for how the Polymarket candidates of an item are chosen).
-  2. The agent of experiments/baseline300/agent.py answers every item twice, once from the titles
+  2. The agent of backtest/baseline300/agent.py answers every item twice, once from the titles
      and once with the rules text of both sides in its input. Prompt, tool and loop are that
      file's, unchanged; one repetition each. Conversations are cached per market, so a stopped
      run resumes and a second start asks only for what is missing.
@@ -20,7 +20,7 @@ There are no labels for these markets, so nothing here computes an accuracy: a p
 the page. The key is read from the environment and is never written anywhere. OUT/COMPLETE is
 written when both ways of running answered every market.
 
-    python experiments/fed_agent/run.py --contracts ... --out out/fed-check --check
+    python backtest/fed_agent/run.py --contracts ... --out out/fed-check --check
 
 --check asks no model and needs no key. It builds the items and the rules file, builds the two
 messages every market would be sent, says how long they are and whether every market has its

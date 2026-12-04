@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The Fed markets of the recorded data as input items for the matching agent. No model, no network.
 
-    python experiments/fed_agent/items.py --contracts /Volumes/T7/data/Fed/contracts.jsonl --out out/fed
+    python backtest/fed_agent/items.py --contracts /Volumes/T7/data/Fed/contracts.jsonl --out out/fed
 
 Reads the data set's own contracts.jsonl (one JSON record per contract of either venue, with its
 title and rules text) and writes
@@ -82,7 +82,7 @@ def load(path: str | Path) -> tuple[list[dict], list[dict]]:
 
 
 def _ranker(repo: str | Path | None = None):
-    sys.path.insert(0, str(Path(repo or ROOT) / 'backend' / 'src'))
+    sys.path.insert(0, str(Path(repo or ROOT) / 'demo' / 'backend' / 'src'))
     from arbscan.semantic_matching.discovery import candidates
     return candidates
 
