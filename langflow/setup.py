@@ -15,6 +15,10 @@ Each step can be repeated:
        seeker-reader       Chat Input -> Language Model -> Chat Output: the Seeker's own model
                            step, which reads the contracts no naming rule recognises
                            (``arbscan.agents.seeker_llm.LangflowFlow`` sends the questions)
+       seeker-agent        Chat Input -> Agent with the Check Sets tool -> Chat Output: the
+                           rules-reading Seeker, one Kalshi contract and its Polymarket candidates
+                           per conversation (``python -m arbscan.agents.rules_seeker`` sends them,
+                           with the agent's instructions as a tweak of the Agent node)
      (exit status 3 when Langflow still runs an older copy of the tool: restart it and repeat);
   4. create a Langflow API key named "arb-scanner" and write it to .env as LANGFLOW_API_KEY,
      unless .env already has one. The key is never printed;
@@ -40,14 +44,16 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DESK, CHECK, READER = "seeker-desk", "seeker-desk-check", "seeker-reader"
+DESK, CHECK, READER, SEEKER = "seeker-desk", "seeker-desk-check", "seeker-reader", "seeker-agent"
+SEEKER_NODE = "Agent-seeker"  # arbscan.agents.rules_seeker sends its instructions to this node with every item
 READER_NODE = "Model-reader"  # the Seeker overrides this node's system message with every question
 TOOL = "ext:arbscan:SeekerPairs@extra"
+SETS_TOOL = "ext:arbscan:CheckSets@extra"
 KEY_NAME = "arb-scanner"
 STALE = 3  # exit status: restart Langflow, then run this again
 NO_SUCH_REF = "0000000000"  # what the check flow asks to add: no relation has it, so nothing is added
 
-INSTRUCTIONS = """You work on a prediction-market arbitrage desk. Requests reach you in one fixed form:
+INSTRUCTIONS = """You work on a prediction-market arbitrage desk that covers one topic: the Fed and US interest rates (FOMC decisions, rate paths, cut and hike counts, dissents, Fed leadership, Treasury yields), in the recorded Kalshi and Polymarket data the tools return. Requests reach you in one fixed form:
 
     Give me some pairs of the contracts that are <relation> [more words] and add them to my watchlist for approval
 
@@ -74,7 +80,10 @@ How to answer
 - Then one numbered block per relation: the relation in words; each contract with its venue, label and id; what must hold between the prices; how firmly the relation holds; the position that pays at least $1 if the prices violate it; and what happened on the watchlist (added and waiting for approval, already there with its review status, or not added and why). For an added pair also say how its two contracts stand today, as `markets` says.
 - Last line: the added pairs wait for the person's approval; they are derived from each contract's stated claim, and the two rule texts have to be compared before approving.
 - If find_pairs returns nothing, say so and name the filter to drop.
-- If the request does not have the fixed form, say which form is expected and give one example. Do not call a tool."""
+- If the request does not have the fixed form, say which form is expected and give one example. Do not call a tool.
+- If the request is about anything other than the Fed and interest-rate contracts (another topic, general questions, chat), say in one sentence that this desk only covers the Fed topic data, give one example request, and do not call a tool."""
+
+SEEKER_PLACEHOLDER = "Set by arbscan.agents.rules_seeker with every item (the rules-reading Seeker's instructions)."
 
 
 READER_INSTRUCTIONS = """You read prediction-market contracts for the Seeker. Each message carries its own instructions and names the JSON to return. Return that JSON and nothing else: no prose, no code fence."""
@@ -168,18 +177,24 @@ def model_choice(langflow: Langflow, provider: str, name: str) -> list[dict]:
 def build_flows(langflow: Langflow, model: str) -> dict[str, dict]:
     catalogue = langflow.call("/api/v1/all")
     found = {name: entry for group in catalogue.values() if isinstance(group, dict) for name, entry in group.items() if isinstance(entry, dict) and "template" in entry}
-    missing = [name for name in ("ChatInput", "ChatOutput", "Agent", "LanguageModelComponent", TOOL) if name not in found]
+    missing = [name for name in ("ChatInput", "ChatOutput", "Agent", "LanguageModelComponent", TOOL, SETS_TOOL) if name not in found]
     if missing:
         raise SystemExit(f"Langflow does not list {missing}. Is langflow/components mounted at LANGFLOW_COMPONENTS_PATH?")
     plain = found[TOOL]
     on_disk = ROOT / "langflow" / "components" / "arbscan" / "seeker_pairs.py"
-    if on_disk.exists() and on_disk.read_text() != plain["template"]["code"]["value"]:
+    sets_on_disk = ROOT / "langflow" / "components" / "arbscan" / "check_sets.py"
+    if on_disk.exists() and on_disk.read_text() != plain["template"]["code"]["value"] or sets_on_disk.exists() and sets_on_disk.read_text() != found[SETS_TOOL]["template"]["code"]["value"]:
         print("Langflow is running an older copy of the Seeker Pairs tool: it loads components when it starts.", file=sys.stderr)
         raise SystemExit(STALE)
     as_tool = langflow.call("/api/v1/custom_component/update", "POST", {"code": plain["template"]["code"]["value"], "template": plain["template"], "field": "tool_mode", "field_value": True, "tool_mode": True, "frontend_node": plain})
     actions = [item["name"] for item in as_tool["template"]["tools_metadata"]["value"]]
     if as_tool.get("tool_mode") is not True or sorted(actions) != ["add_to_watchlist", "find_pairs", "seeker_status"]:
         raise SystemExit(f"Langflow did not turn Seeker Pairs into the three expected tools: {actions}")
+    sets_plain = found[SETS_TOOL]
+    sets_tool = langflow.call("/api/v1/custom_component/update", "POST", {"code": sets_plain["template"]["code"]["value"], "template": sets_plain["template"], "field": "tool_mode", "field_value": True, "tool_mode": True, "frontend_node": sets_plain})
+    sets_actions = [item["name"] for item in sets_tool["template"]["tools_metadata"]["value"]]
+    if sets_tool.get("tool_mode") is not True or sets_actions != ["check_sets"]:
+        raise SystemExit(f"Langflow did not turn Check Sets into the one expected tool: {sets_actions}")
 
     # The desk: a question in, an agent that may call the tool, an answer out.
     asked = node("ChatInput-desk", "ChatInput", found["ChatInput"], 0, 220)
@@ -205,9 +220,19 @@ def build_flows(langflow: Langflow, model: str) -> dict[str, dict]:
     model_node["data"]["node"]["display_name"] = "Seeker Reader"
     read = node("ChatOutput-reader", "ChatOutput", found["ChatOutput"], 900, 160)
     reader = {"nodes": [question, model_node, read], "edges": [edge(question, "message", model_node, "input_value"), edge(model_node, "text_output", read, "input_value")], "viewport": {"x": 40, "y": 40, "zoom": 0.8}}
+
+    # The rules-reading Seeker: one item in, an agent with the Check Sets tool, its last sentence out.
+    # The verdict is not that sentence: it is read from the tool calls the scanner kept.
+    item_in = node("ChatInput-seeker", "ChatInput", found["ChatInput"], 0, 220)
+    seeker_agent = node(SEEKER_NODE, "Agent", found["Agent"], 420, 60, {"system_prompt": SEEKER_PLACEHOLDER, "model": chosen, "max_iterations": 8, "add_current_date_tool": False})
+    seeker_agent["data"]["node"]["display_name"] = "Rules-reading Seeker"
+    sets = node("Tool-sets", SETS_TOOL, sets_tool, 0, 480)
+    said = node("ChatOutput-seeker", "ChatOutput", found["ChatOutput"], 900, 220)
+    agent_flow = {"nodes": [item_in, seeker_agent, sets, said], "edges": [edge(item_in, "message", seeker_agent, "input_value"), edge(sets, "component_as_tool", seeker_agent, "tools"), edge(seeker_agent, "response", said, "input_value")], "viewport": {"x": 40, "y": 40, "zoom": 0.8}}
     return {
         DESK: {"name": "Seeker Desk", "description": "Answers 'Give me some pairs of the contracts that are ...' with the relations the Seeker derived.", "data": desk},
         CHECK: {"name": "Seeker Desk - tool check", "description": "Runs the Seeker Pairs tool with fixed arguments and no model, to check the path from Langflow to the scanner's API. It adds nothing.", "data": check},
+        SEEKER: {"name": "Rules-reading Seeker", "description": "One Kalshi contract and its Polymarket candidates, with both rule texts: the agent writes each as a set of outcomes and the Check Sets tool decides by exact set arithmetic whether they pay in the same cases.", "data": agent_flow},
         READER: {"name": "Seeker Reader", "description": "The Seeker's model step: reads what a contract pays on from its rule text and returns JSON. The Seeker sends one question per event of contracts no naming rule recognises.", "data": reader},
     }
 

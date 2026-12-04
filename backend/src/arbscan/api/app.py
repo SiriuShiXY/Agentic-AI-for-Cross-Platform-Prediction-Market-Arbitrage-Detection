@@ -49,6 +49,7 @@ from arbscan.api.executor import router as executor_router
 from arbscan.api.history import router as history_router
 from arbscan.api.live import router as live_router
 from arbscan.api.ticker import router as ticker_router
+from arbscan.api.rules_seeker import router as rules_seeker_router
 from arbscan.db.queries import rule_version_as_of
 
 app = FastAPI(
@@ -63,6 +64,7 @@ app.include_router(seeker_router)
 app.include_router(desk_router)
 app.include_router(ticker_router)
 app.include_router(executor_router)
+app.include_router(rules_seeker_router)
 
 
 @app.get("/healthz")

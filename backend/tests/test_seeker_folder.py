@@ -120,7 +120,7 @@ def test_the_desk_says_where_its_pairs_come_from(monkeypatch):
     assert source_words(folder) == "the data folder Fed/ (2026-05-14 to 2026-05-22), contracts and the Fed as of 2026-05-14"
     assert "today" in source_words({"source": {"kind": "listing"}}) and "today" in source_words({})  # a run stored before sources were recorded
     monkeypatch.delenv("SEEKER_DESK_SOURCE", raising=False)
-    assert desk_source() == DEFAULT_SOURCE == "fed-folder"
+    assert desk_source() == DEFAULT_SOURCE == "fed-agent"
     monkeypatch.setenv("SEEKER_DESK_SOURCE", " fed ")
     assert desk_source() == "fed"
 

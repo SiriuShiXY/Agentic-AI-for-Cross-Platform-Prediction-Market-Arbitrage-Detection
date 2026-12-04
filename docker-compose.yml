@@ -52,9 +52,11 @@ services:
       LANGFLOW_URL: http://langflow:7860
       LANGFLOW_API_KEY: ${LANGFLOW_API_KEY:-}
       SEEKER_DESK_FLOW: ${SEEKER_DESK_FLOW:-seeker-desk}
-      # Which Seeker run the box finds pairs in: fed-folder (the recorded Fed data folder,
-      # `make seeker-fed`) or fed (what the venues list today).
-      SEEKER_DESK_SOURCE: ${SEEKER_DESK_SOURCE:-fed-folder}
+      # Which Seeker run the box finds pairs in: fed-agent (the rules-reading agent over the
+      # recorded Fed data folder, `make seeker-agent`), fed-folder (the relations Seeker over the
+      # same folder, `make seeker-fed`) or fed (what the venues list today). While the named
+      # source has no run, the newest Seeker run of any source stands in.
+      SEEKER_DESK_SOURCE: ${SEEKER_DESK_SOURCE:-fed-agent}
       # The Seeker's own model step: auto (Langflow's flow seeker-reader when it runs), langflow or off.
       SEEKER_LLM: ${SEEKER_LLM:-auto}
     depends_on:
