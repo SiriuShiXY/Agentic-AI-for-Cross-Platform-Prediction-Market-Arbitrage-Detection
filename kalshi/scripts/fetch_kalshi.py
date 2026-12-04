@@ -7,7 +7,7 @@ Writes (TS = UTC timestamp of the run):
   data/kalshi_markets_TS.json    full records, unified schema: one JSON array, one market per line
   data/kalshi_markets_TS.csv     top-of-book view without ladders, for eyeballing
   data/kalshi_report_TS.json     funnel, integrity checks, HTTP stats
-  data/watchlist.txt             kept tickers, read by record_snapshots.py
+  data/watchlist.txt             tickers that passed the filters
   samples/kalshi_sample.json     100 highest-volume records, pretty-printed, small enough to commit and share
 """
 import argparse

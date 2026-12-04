@@ -27,7 +27,9 @@ def summarize(engine, source="kalshi_rest", top_n=10) -> dict:
                              .order_by(orderbook_ticks.c.recv_ts_ms)).all()
         events = conn.execute(select(feed_events.c.event).where(feed_events.c.source == source)).scalars().all()
     if not rounds:
-        return {"error": "no rounds recorded"}
+        if ticks:  # push feed (websocket): no polling rounds
+            return summarize_push(engine, source, top_n)
+        return {"error": f"nothing recorded for source {source}"}
 
     ok = [r for r in rounds if not r["error"]]
     ts = [r["round_ts_ms"] for r in ok]
@@ -94,6 +96,91 @@ def summarize(engine, source="kalshi_rest", top_n=10) -> dict:
             for m, c in per_market.most_common(top_n)],
         "feed_events": dict(Counter(events)),
     }
+
+
+def summarize_push(engine, source="kalshi_ws", top_n=10) -> dict:
+    """Summary for a push feed (one row per change, no polling grid)."""
+    with engine.connect() as conn:
+        ticks = conn.execute(select(orderbook_ticks.c.market_id, orderbook_ticks.c.outcome,
+                                    orderbook_ticks.c.recv_ts_ms, orderbook_ticks.c.source_ts_ms,
+                                    orderbook_ticks.c.best_bid, orderbook_ticks.c.best_ask,
+                                    orderbook_ticks.c.best_bid_size, orderbook_ticks.c.best_ask_size)
+                             .where(orderbook_ticks.c.source == source)
+                             .order_by(orderbook_ticks.c.id)).all()
+        events = conn.execute(select(feed_events.c.ts_ms, feed_events.c.event)
+                              .where(feed_events.c.source == source).order_by(feed_events.c.id)).all()
+    if not ticks:
+        return {"error": f"nothing recorded for source {source}"}
+    starts = [e.ts_ms for e in events if e.event == "start"]
+    stops = [e.ts_ms for e in events if e.event == "stop"]
+    first_ms = starts[0] if starts else ticks[0].recv_ts_ms
+    last_ms = stops[-1] if stops else max(t.recv_ts_ms for t in ticks)
+    minutes = (last_ms - first_ms) / 60000 or None
+
+    # The first row of each book is its initial snapshot; every later row is a change.
+    seen, changes = set(), []
+    for t in ticks:
+        key = (t.market_id, t.outcome)
+        if key in seen:
+            changes.append(t)
+        seen.add(key)
+    yes_changes = [t for t in changes if t.outcome == "YES"]
+    per_market = Counter(t.market_id for t in yes_changes)
+
+    last_top, last_recv = {}, {}
+    top_moved = depth_only = same_second = within_1s = 0
+    for t in ticks:
+        if t.outcome != "YES":
+            continue
+        top = (t.best_bid, t.best_bid_size, t.best_ask, t.best_ask_size)
+        if t.market_id in last_top:
+            if last_top[t.market_id] == top:
+                depth_only += 1
+            else:
+                top_moved += 1
+            prev = last_recv[t.market_id]
+            # A 1-second REST poll sees at most one state per wall-clock second, so a change in the
+            # same second as the previous one would have been merged into it.
+            same_second += t.recv_ts_ms // 1000 == prev // 1000
+            within_1s += t.recv_ts_ms - prev < 1000
+        last_top[t.market_id], last_recv[t.market_id] = top, t.recv_ts_ms
+
+    lag = [t.recv_ts_ms - t.source_ts_ms for t in changes if t.source_ts_ms is not None]
+    # Time without a connection: from each disconnect to the next connect (or to the stop).
+    offline, down_since = [], None
+    for e in events:
+        if e.event == "disconnect":
+            down_since = e.ts_ms
+        elif e.event in ("connect", "stop") and down_since is not None:
+            if e.event == "connect":
+                offline.append({"from_ms": down_since, "to_ms": e.ts_ms, "seconds": round((e.ts_ms - down_since) / 1000, 3)})
+            down_since = None
+    return {
+        "source": source,
+        "first_round_ms": first_ms,   # recording start (name kept for the report script)
+        "last_round_ms": last_ms,
+        "span_minutes": round(minutes, 2) if minutes else 0,
+        "markets_recorded": len({t.market_id for t in ticks}),
+        "rows": {"total": len(ticks), "initial_snapshot": len(ticks) - len(changes), "changes": len(changes)},
+        "yes_book_changes": {
+            "total": len(yes_changes),
+            "per_minute": round(len(yes_changes) / minutes, 2) if minutes else None,
+            "top_of_book_moved": top_moved,
+            "depth_only": depth_only,
+            "markets_that_changed": len(per_market),
+            "same_wall_clock_second_as_previous": same_second,
+            "within_1s_of_previous": within_1s,
+        },
+        "exchange_to_receive_lag_ms": {"p50": _pct(lag, 0.5), "p95": _pct(lag, 0.95), "max": max(lag) if lag else None},
+        "offline_periods": offline,
+        "most_active_markets": [{"market_id": m, "changes": c} for m, c in per_market.most_common(top_n)],
+        "feed_events": dict(Counter(e.event for e in events)),
+    }
+
+
+def sources_in(engine) -> list:
+    with engine.connect() as conn:
+        return sorted(conn.execute(select(orderbook_ticks.c.source).distinct()).scalars().all())
 
 
 def latest_book(engine, market_id, outcome="YES", source="kalshi_rest", levels=5):
