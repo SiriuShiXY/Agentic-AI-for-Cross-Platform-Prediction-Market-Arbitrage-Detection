@@ -96,6 +96,115 @@ function fee(model: string | null, rate: string | null, pip: number): number | n
   return model === "PER_CONTRACT" ? Number(rate) : Number(rate) * x * (1 - x);
 }
 
+
+interface LiveProfit {
+  direction: "A" | "B";
+  qty: number;
+  netProfit: number;
+}
+
+/** Estimate profit-maximising size from the available live book depth. */
+function profitMax(
+  pair: LivePair,
+  kalshi: Book,
+  polymarket: Book,
+  direction: "A" | "B",
+): LiveProfit {
+  const complement = (levels: Level[]) =>
+    levels.map((level) => ({
+      pip: PIP - level.pip,
+      size: level.size,
+    }));
+
+  const kAsks = direction === "A"
+    ? kalshi.asks
+    : complement(kalshi.bids);
+
+  const pAsks = direction === "A"
+    ? complement(polymarket.bids)
+    : polymarket.asks;
+
+  let kIndex = 0;
+  let pIndex = 0;
+  let kLeft = kAsks[0]?.size ?? 0;
+  let pLeft = pAsks[0]?.size ?? 0;
+
+  let qty = 0;
+  let netProfit = 0;
+
+  while (
+    kIndex < kAsks.length &&
+    pIndex < pAsks.length
+  ) {
+    const kLevel = kAsks[kIndex];
+    const pLevel = pAsks[pIndex];
+
+    const kFee = fee(
+      pair.kalshi_fee_model,
+      pair.kalshi_fee_rate,
+      kLevel.pip,
+    );
+
+    const pFee = fee(
+      pair.polymarket_fee_model,
+      pair.polymarket_fee_rate,
+      pLevel.pip,
+    );
+
+    if (kFee === null || pFee === null) break;
+
+    const unitNet =
+      (PIP - kLevel.pip - pLevel.pip) / PIP
+      - kFee - pFee;
+
+    if (!Number.isFinite(unitNet) || unitNet <= 1e-12) break;
+
+    const take = Math.min(kLeft, pLeft);
+
+    if (!Number.isFinite(take) || take <= 0) break;
+
+    qty += take;
+    netProfit += take * unitNet;
+
+    kLeft -= take;
+    pLeft -= take;
+
+    if (kLeft <= 1e-9) {
+      kIndex += 1;
+      kLeft = kAsks[kIndex]?.size ?? 0;
+    }
+
+    if (pLeft <= 1e-9) {
+      pIndex += 1;
+      pLeft = pAsks[pIndex]?.size ?? 0;
+    }
+  }
+
+  return { direction, qty, netProfit };
+}
+
+/** Only calculate directions whose existing Cross is filled green. */
+function liveProfitOf(
+  pair: LivePair,
+  quote: Quote,
+  kalshi: Book | undefined,
+  polymarket: Book | undefined,
+): LiveProfit[] {
+  if (!kalshi || !polymarket) return [];
+
+  const results: LiveProfit[] = [];
+
+  if (quote.netA !== null && quote.netA > 0) {
+    results.push(profitMax(pair, kalshi, polymarket, "A"));
+  }
+
+  if (quote.netB !== null && quote.netB > 0) {
+    results.push(profitMax(pair, kalshi, polymarket, "B"));
+  }
+
+  return results;
+}
+
 /** The levels that differ between two readings of one side, inside the price range both readings cover. */
 function sideChanges(before: Level[], after: Level[], side: Side): Array<{ pip: number; size: number; delta: number }> {
   const far = side === "bid" ? -Infinity : Infinity;
@@ -262,7 +371,7 @@ function Ladder({ title, venue, book, note }: { title: string; venue: Venue; boo
   );
 }
 
-function CrossBox({ label, legs, pips, fees, net }: { label: string; legs: string; pips: number | null; fees: number | null; net: number | null }) {
+function CrossBox({ label, legs, pips, fees, net, profit }: { label: string; legs: string; pips: number | null; fees: number | null; net: number | null; profit?: LiveProfit }) {
   const pays = net !== null && net > 0;
   return (
     <div className={`crossbox${pays ? " crossbox--pos" : ""}`}>
@@ -274,6 +383,32 @@ function CrossBox({ label, legs, pips, fees, net }: { label: string; legs: strin
       <div className="crossbox__note">
         fees ≈ {fees === null ? "unknown" : fees.toFixed(4)} · net ≈ <strong className={pays ? "bid" : ""}>{net === null ? "—" : signed(net, 4)}</strong> per contract
       </div>
+      {pays && profit && (
+        <div style={{
+          borderTop: "1px solid rgba(0, 220, 150, 0.2)",
+          marginTop: "10px",
+          paddingTop: "10px",
+          display: "grid",
+          gridTemplateColumns: "1fr auto",
+          gap: "6px 12px",
+          fontSize: "12px",
+        }}>
+          <span className="muted">Max Executable Qty</span>
+          <strong>
+            <Tick value={profit.qty}>
+              {profit.qty.toLocaleString("en-US", {
+                maximumFractionDigits: 4,
+              })}
+            </Tick>
+          </strong>
+          <span className="muted">Theoretical Net Profit</span>
+          <strong className="bid">
+            <Tick value={profit.netProfit}>
+              +${profit.netProfit.toFixed(4)}
+            </Tick>
+          </strong>
+        </div>
+      )}
     </div>
   );
 }
@@ -489,6 +624,12 @@ export function LiveBoard({ pairs }: { pairs: LivePair[] }) {
 
   const pair = byId.get(selected) ?? pairs[0];
   const quote = quotes.get(pair.id)!;
+  const profits = liveProfitOf(
+    pair,
+    quote,
+    state.kalshi.get(pair.id),
+    state.polymarket.get(pair.id),
+  );
   const pick = (id: string) => {
     chosen.current = true;
     setSelected(id);
@@ -598,6 +739,8 @@ export function LiveBoard({ pairs }: { pairs: LivePair[] }) {
             A = buy Kalshi YES and Polymarket NO: Polymarket&apos;s YES bid minus Kalshi&apos;s YES ask. B = buy Kalshi NO and Polymarket YES:
             Kalshi&apos;s YES bid minus Polymarket&apos;s YES ask. Per contract, before fees. Green outline: the two best prices cross. Filled green:
             still positive after both venues&apos; taker fees, estimated at those prices.
+            The selected pair's green detail box shows estimated maximum quantity and net profit across the available book depth.
+            They exclude fee rounding and minimum order constraints and do not guarantee execution.
           </p>
         </section>
 
@@ -618,6 +761,7 @@ export function LiveBoard({ pairs }: { pairs: LivePair[] }) {
                 pips={quote.a}
                 fees={quote.feesA}
                 net={quote.netA}
+                profit={profits.find((result) => result.direction === "A")}
               />
               <CrossBox
                 label="B · Kalshi NO + Polymarket YES"
@@ -625,6 +769,7 @@ export function LiveBoard({ pairs }: { pairs: LivePair[] }) {
                 pips={quote.b}
                 fees={quote.feesB}
                 net={quote.netB}
+                profit={profits.find((result) => result.direction === "B")}
               />
             </div>
             <p className="footnote">
