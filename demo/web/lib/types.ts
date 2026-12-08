@@ -439,6 +439,8 @@ export interface LiveBook {
 export interface KalshiBooks {
   read_at: string;
   took_ms: number;
+  source: "websocket" | "rest"; // websocket: the API's own Kalshi stream; rest: a public snapshot read now
+  note: string | null; // with rest: why the stream was not used
   books: Record<string, LiveBook>;
 }
 

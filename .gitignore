@@ -1,6 +1,10 @@
 .env
 .DS_Store
 
+# Venue keys (the Kalshi WebSocket key; see .env.example)
+secrets/
+*.pem
+
 # Python
 .venv/
 __pycache__/

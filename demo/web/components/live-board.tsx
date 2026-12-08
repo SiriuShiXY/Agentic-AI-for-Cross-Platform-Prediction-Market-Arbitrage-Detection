@@ -3,8 +3,10 @@
 // The Live page's moving parts.
 //
 // Polymarket's books come over its public WebSocket straight into the browser, every change as it
-// happens. Kalshi's stream needs an account, so its books are read once a second through this app
-// (app/live/books). Nothing is stored and nothing here is the scanner's result: the page shows
+// happens. Kalshi's stream needs an API key, which stays on the server: the API holds that
+// connection and this page reads its books through this app (app/live/books) four times a second.
+// Without a key the API reads Kalshi's public REST books instead, and the page asks once a second.
+// Nothing is stored and nothing here is the scanner's result: the page shows
 // what the venues show, and the fees beside it are a per-contract estimate at the best prices.
 //
 // On both venues an offer of NO at q is a bid for YES at 1 - q, so a venue's YES book is its
@@ -19,7 +21,8 @@ import type { KalshiBooks, LivePair } from "@/lib/types";
 
 const PIP = 10_000;
 const POLYMARKET_STREAM = "wss://ws-subscriptions-clob.polymarket.com/ws/market";
-const KALSHI_EVERY_MS = 1000;
+const KALSHI_EVERY_MS = 1000; // while the API reads Kalshi over REST
+const KALSHI_STREAM_EVERY_MS = 250; // while the API holds Kalshi's WebSocket
 const KALSHI_DEPTH = 12; // levels per side the API sends; a full list may be cut off at its far end
 const RENDER_EVERY_MS = 120;
 const LADDER_DEPTH = 8;
@@ -57,6 +60,8 @@ interface Feeds {
   polymarket: "connecting" | "streaming" | "reconnecting";
   kalshi: "waiting" | "reading" | "failing";
   kalshiMs: number | null;
+  kalshiSource: "websocket" | "rest" | null;
+  kalshiNote: string | null;
   events: number;
 }
 
@@ -426,7 +431,7 @@ export function LiveBoard({ pairs }: { pairs: LivePair[] }) {
     stamps: [],
     nextId: 1,
     dirty: false,
-    feeds: { polymarket: "connecting", kalshi: "waiting", kalshiMs: null, events: 0 },
+    feeds: { polymarket: "connecting", kalshi: "waiting", kalshiMs: null, kalshiSource: null, kalshiNote: null, events: 0 },
   });
   const [, setVersion] = useState(0);
   const [selected, setSelected] = useState<string>(pairs[0].id);
@@ -549,7 +554,8 @@ export function LiveBoard({ pairs }: { pairs: LivePair[] }) {
     };
   }, [pairs, byToken]);
 
-  // Kalshi: every pair's book in one read, once a second, while the page is in view.
+  // Kalshi: every pair's book in one read, while the page is in view: four times a second from the
+  // API's WebSocket, once a second when the API has to read REST.
   useEffect(() => {
     const state = store.current;
     let stopped = false;
@@ -584,15 +590,19 @@ export function LiveBoard({ pairs }: { pairs: LivePair[] }) {
         try {
           const response = await fetch("/live/books", { cache: "no-store" });
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
-          apply((await response.json()) as KalshiBooks);
+          const data = (await response.json()) as KalshiBooks;
+          apply(data);
           state.feeds.kalshi = "reading";
+          state.feeds.kalshiSource = data.source ?? "rest";
+          state.feeds.kalshiNote = data.note ?? null;
           state.feeds.kalshiMs = Math.round(performance.now() - began);
         } catch {
           state.feeds.kalshi = "failing";
         }
         state.dirty = true;
       }
-      if (!stopped) timer = setTimeout(read, state.feeds.kalshi === "failing" ? 3000 : KALSHI_EVERY_MS);
+      const every = state.feeds.kalshiSource === "websocket" ? KALSHI_STREAM_EVERY_MS : KALSHI_EVERY_MS;
+      if (!stopped) timer = setTimeout(read, state.feeds.kalshi === "failing" ? 3000 : every);
     };
 
     read();
@@ -643,11 +653,16 @@ export function LiveBoard({ pairs }: { pairs: LivePair[] }) {
           <strong>POLYMARKET</strong>
           {state.feeds.polymarket === "streaming" ? `streaming · ${state.polymarket.size}/${pairs.length} books` : state.feeds.polymarket}
         </span>
-        <span className={`feed ${state.feeds.kalshi === "reading" ? "feed--on" : state.feeds.kalshi === "failing" ? "feed--off" : ""}`}>
+        <span
+          className={`feed ${state.feeds.kalshi === "reading" ? "feed--on" : state.feeds.kalshi === "failing" ? "feed--off" : ""}`}
+          title={state.feeds.kalshiNote ?? undefined}
+        >
           <span className="feed__dot" />
           <strong>KALSHI</strong>
           {state.feeds.kalshi === "reading"
-            ? `every ${KALSHI_EVERY_MS / 1000} s · ${state.feeds.kalshiMs} ms · ${state.kalshi.size}/${pairs.length} books`
+            ? state.feeds.kalshiSource === "websocket"
+              ? `streaming · ${state.feeds.kalshiMs} ms · ${state.kalshi.size}/${pairs.length} books`
+              : `REST every ${KALSHI_EVERY_MS / 1000} s · ${state.feeds.kalshiMs} ms · ${state.kalshi.size}/${pairs.length} books`
             : state.feeds.kalshi === "failing"
               ? "cannot be read, retrying"
               : "first read"}

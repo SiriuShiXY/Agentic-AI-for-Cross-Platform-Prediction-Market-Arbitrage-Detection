@@ -18,7 +18,8 @@ export default async function LivePage() {
         <h1>Live</h1>
         <p>
           Both venues&apos; order books as they move, straight from their public feeds into this page. Polymarket streams every change. Kalshi&apos;s
-          stream needs an account, so its books are read once a second instead. Nothing here is stored, and fees are only estimated per contract at
+          stream needs an API key, so the API holds it and this page reads its books four times a second; without a key the API reads
+          Kalshi&apos;s public books once a second instead, and the Kalshi badge says which. Nothing here is stored, and fees are only estimated per contract at
           the best prices: what the scanner prices and keeps is on the <Link href="/watchlist">Watchlist</Link>.
         </p>
       </div>
