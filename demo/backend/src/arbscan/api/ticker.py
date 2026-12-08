@@ -2,17 +2,23 @@
 
 Everything else in the API reads what the worker stored. These two exist so that a browser can
 watch the books move. Polymarket streams its books to the browser directly over its public
-WebSocket; Kalshi's stream needs an account, so its public REST endpoint is read here instead -
-at most once a second, however many pages are open, in one batched call.
+WebSocket. Kalshi's WebSocket needs an API key, which must not reach a browser, so the API holds
+that connection and serves its books from memory (``arbscan.venues.kalshi_ws``): with
+``KALSHI_API_KEY_ID`` and a private key in the environment, every change is applied as it comes.
+Without a key, while the stream is connecting, or whenever it cannot be trusted, the public REST
+endpoint is read instead - at most once a second, however many pages are open, in one batched
+call. The answer says which source it came from.
 
 Nothing read here is stored, and nothing is priced: the Live page shows what the venues show.
 """
 
 from __future__ import annotations
 
+import os
 import threading
 import time
 from datetime import datetime, timezone
+from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
@@ -26,6 +32,7 @@ from arbscan.db.queries import verdict_for_rule_versions
 from arbscan.review import review_status
 from arbscan.settings import Settings
 from arbscan.venues import kalshi as kalshi_venue
+from arbscan.venues import kalshi_ws
 from arbscan.venues.http import JsonHttp, VenueError
 
 router = APIRouter()
@@ -33,9 +40,18 @@ router = APIRouter()
 DEPTH = 12  # price levels per side sent to the page
 MIN_INTERVAL = 0.9  # seconds between two reads of Kalshi
 
+MARKETS_TTL = 5.0  # seconds the list of Live markets is reused while the stream serves the books
+
 _lock = threading.Lock()
 _http = JsonHttp(timeout=5.0, attempts=1)  # no retry: the page asks again a second later
 _cached: tuple[float, KalshiBooksOut] | None = None
+
+_stream_lock = threading.Lock()
+_stream: kalshi_ws.KalshiStream | None = None
+_stream_problem: str | None = None
+_stream_ready = False
+_markets_lock = threading.Lock()
+_markets_cache: tuple[float, dict[str, Decimal]] | None = None
 
 
 def _live_pairs(session: Session) -> list[tuple[CandidatePairRow, ReviewStatus]]:
@@ -88,23 +104,53 @@ def live_pairs(session: Db) -> list[LivePairOut]:
     return out
 
 
-def _read_kalshi(session: Session) -> KalshiBooksOut:
-    markets = {pair.kalshi_market.external_id: pair.kalshi_market for pair, _ in _live_pairs(session)}
-    client = kalshi_venue.KalshiClient(_http, Settings.from_env().kalshi_base_url)
-    read_at, began = datetime.now(timezone.utc), time.monotonic()
-    raw = client.orderbooks(list(markets), DEPTH) if markets else {}
-    took_ms = round((time.monotonic() - began) * 1000)
+def _books_out(raw: dict[str, dict], ticks: dict[str, Decimal], read_at: datetime) -> dict[str, LiveBookOut]:
     books = {}
     for ticker, orderbook in raw.items():
         # The YES book: its bids as Kalshi lists them, its asks rebuilt from the NO side's bids at 1 - price.
-        yes, _ = kalshi_venue.book_snapshots(ticker, orderbook, tick=kalshi_venue.tick_size(markets[ticker].raw_payload), captured_at=read_at, depth=DEPTH)
+        yes, _ = kalshi_venue.book_snapshots(ticker, orderbook, tick=ticks[ticker], captured_at=read_at, depth=DEPTH)
         books[ticker] = LiveBookOut(bids=[(level.price, level.size) for level in yes.bids], asks=[(level.price, level.size) for level in yes.asks])
-    return KalshiBooksOut(read_at=read_at, took_ms=took_ms, books=books)
+    return books
 
 
-@router.get("/api/live/kalshi-books", response_model=KalshiBooksOut)
-def kalshi_books(session: Db) -> KalshiBooksOut:
-    """Kalshi's YES book of every pair on the Live page, read now - or less than a second ago, if another page just asked."""
+def _live_ticks(session: Session) -> dict[str, Decimal]:
+    """The Kalshi market of every Live pair, with its price step."""
+    return {
+        pair.kalshi_market.external_id: kalshi_venue.tick_size(pair.kalshi_market.raw_payload or {}) for pair, _ in _live_pairs(session)
+    }
+
+
+def _read_kalshi(session: Session) -> KalshiBooksOut:
+    ticks = _live_ticks(session)
+    client = kalshi_venue.KalshiClient(_http, Settings.from_env().kalshi_base_url)
+    read_at, began = datetime.now(timezone.utc), time.monotonic()
+    raw = client.orderbooks(list(ticks), DEPTH) if ticks else {}
+    took_ms = round((time.monotonic() - began) * 1000)
+    return KalshiBooksOut(read_at=read_at, took_ms=took_ms, source="rest", books=_books_out(raw, ticks, read_at))
+
+
+def _get_stream() -> kalshi_ws.KalshiStream | None:
+    """The API's one Kalshi WebSocket, made on first use when a key is configured; None without one."""
+    global _stream, _stream_problem, _stream_ready
+    with _stream_lock:
+        if not _stream_ready:
+            credentials, _stream_problem = kalshi_ws.credentials_from_env()
+            if credentials is not None:
+                _stream = kalshi_ws.KalshiStream(credentials, os.environ.get("KALSHI_WS_URL") or kalshi_ws.DEFAULT_WS_URL)
+            _stream_ready = True
+        return _stream
+
+
+def _cached_ticks(session: Session) -> dict[str, Decimal]:
+    """``_live_ticks``, reused for a few seconds: the stream path is asked several times a second."""
+    global _markets_cache
+    with _markets_lock:
+        if _markets_cache is None or time.monotonic() - _markets_cache[0] >= MARKETS_TTL:
+            _markets_cache = (time.monotonic(), _live_ticks(session))
+        return _markets_cache[1]
+
+
+def _read_rest(session: Session) -> KalshiBooksOut:
     global _cached
     with _lock:
         if _cached is not None and time.monotonic() - _cached[0] < MIN_INTERVAL:
@@ -115,3 +161,18 @@ def kalshi_books(session: Db) -> KalshiBooksOut:
             raise HTTPException(status_code=502, detail=f"Kalshi could not be read: {error}") from error
         _cached = (time.monotonic(), books)
         return books
+
+
+@router.get("/api/live/kalshi-books", response_model=KalshiBooksOut)
+def kalshi_books(session: Db) -> KalshiBooksOut:
+    """Kalshi's YES book of every pair on the Live page: from the WebSocket when it streams, else read over REST now
+    (or less than a second ago, if another page just asked)."""
+    stream = _get_stream()
+    if stream is None:
+        return _read_rest(session).model_copy(update={"note": _stream_problem})
+    ticks = _cached_ticks(session)
+    raw = stream.books_for(ticks)
+    if raw is not None:
+        read_at = datetime.now(timezone.utc)
+        return KalshiBooksOut(read_at=read_at, took_ms=0, source="websocket", books=_books_out(raw, ticks, read_at))
+    return _read_rest(session).model_copy(update={"note": stream.status()})

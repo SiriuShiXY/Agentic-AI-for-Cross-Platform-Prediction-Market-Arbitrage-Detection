@@ -59,6 +59,15 @@ services:
       SEEKER_DESK_SOURCE: ${SEEKER_DESK_SOURCE:-fed-agent}
       # The Seeker's own model step: auto (Langflow's flow seeker-reader when it runs), langflow or off.
       SEEKER_LLM: ${SEEKER_LLM:-auto}
+      # Optional. A Kalshi API key lets the Live page read Kalshi over its WebSocket (every change)
+      # instead of REST once a second. Read-only market data; no order is ever sent. Either put the
+      # private key file at secrets/kalshi_private_key.pem (mounted below) or the PEM itself in
+      # KALSHI_PRIVATE_KEY in .env. Without a key the Live page reads REST, as before.
+      KALSHI_API_KEY_ID: ${KALSHI_API_KEY_ID:-}
+      KALSHI_PRIVATE_KEY: ${KALSHI_PRIVATE_KEY:-}
+      KALSHI_PRIVATE_KEY_PATH: /run/secrets/kalshi/kalshi_private_key.pem
+    volumes:
+      - ./secrets:/run/secrets/kalshi:ro
     depends_on:
       postgres:
         condition: service_healthy

@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20,<2",
     "anthropic>=1,<2",
+    "cryptography>=51,<52",
     "fastapi>=0.165,<1",
     "httpx>=0.28,<1",
     "psycopg[binary]>=3.3,<4",
@@ -14,6 +15,7 @@ dependencies = [
     "sqlalchemy>=2.1,<2.2",
     "sympy>=1.14,<2",
     "uvicorn>=0.55,<1",
+    "websockets>=17.4,<18",
 ]
 
 [dependency-groups]

@@ -48,6 +48,18 @@ make live
 | Watchlist | <http://localhost:3000/watchlist> | Tracked pairs with live quotes, and candidates waiting for a person to approve or reject them. Opening a pair shows its rule texts, its review form and a chart of its price history; "Detail" on a quote shows the whole calculation behind it |
 | API | <http://localhost:8000/docs> | Every endpoint, with what it returns |
 
+**Kalshi over its WebSocket (optional).** Without a key the Live page reads Kalshi's public REST books once a second. With a Kalshi API key the API holds Kalshi's WebSocket and the page gets every change (the Kalshi badge on the page says `streaming` or `REST every 1 s`; hover it for the reason when it is REST). Only market data is read. Put the key ID in `.env` and the private key next to it, never in git:
+
+```bash
+# .env
+KALSHI_API_KEY_ID=<your key id>
+# then either the key file (a Mac):    secrets/kalshi_private_key.pem
+# or the PEM itself in .env (a server): KALSHI_PRIVATE_KEY=-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----
+make live
+```
+
+Whoever runs `make live` needs a key of their own on that machine; the repository never holds one.
+
 <http://localhost:3000> opens the Live page. The web app has only these two pages; everything else that is stored is read through the API or printed by a command:
 
 | What | Where |
@@ -309,7 +321,7 @@ The method is in `demo/backend/src/arbscan/history.py`, the order-book replay in
 | Other history | Best bid and ask of each minute (candlesticks at 1 minute, 1 hour or 1 day) back to the market's listing; every trade | The midpoint of each token's book (1-minute steps for about 8 days, 5-minute for about 60, 30-minute for about 90, coarser for ever); every fill with its taker side for three years. No past bid or ask |
 | Taker fee | `0.07 × contracts × price × (1 − price)` × the series multiplier; each fill rounded up to $0.000001, the order rounded up to the balance grid | `rate × shares × price × (1 − price)`, rate from the market (0.01 for Economics), rounded to 5 decimals; makers pay nothing |
 
-Live, Polymarket streams every book change over a public WebSocket, and the Live page connects to it from the browser. Kalshi's WebSocket needs an account, so the Live page reads Kalshi's public REST book once a second through the API instead (one batched call for every pair, whatever the number of open pages). The Live page shows a cross as positive after fees using each venue's taker rate at the best price, per contract; depth and rounding are priced only by the scanner's own rounds.
+Live, Polymarket streams every book change over a public WebSocket, and the Live page connects to it from the browser. Kalshi's WebSocket needs an API key, which must stay on the server, so the API holds that connection (`demo/backend/src/arbscan/venues/kalshi_ws.py`): it subscribes to the Live pairs' markets, applies every `orderbook_delta` in `seq` order, reconnects for fresh snapshots on a gap or when the pairs change, and the Live page reads those books from the API four times a second. Without a key, while the stream connects, or whenever it cannot be trusted, the API reads Kalshi's public REST book instead, at most once a second (one batched call for every pair, whatever the number of open pages), and says so in its answer (`source`, `note`). The worker's scan rounds still read REST. The Live page shows a cross as positive after fees using each venue's taker rate at the best price, per contract; depth and rounding are priced only by the scanner's own rounds.
 
 Neither venue serves past order books, so full depth on both venues has to be collected going forward. That is what the worker does, and it is why the history is kept in tables of its own, apart from what the scanner collected itself. The Kalshi fee coefficient is the one that reproduces the worked example in Kalshi's API documentation, which the Verifier recomputes every day; the fee-schedule PDF itself is on a site that refuses programs, so open it by hand before relying on the fee figures.
 

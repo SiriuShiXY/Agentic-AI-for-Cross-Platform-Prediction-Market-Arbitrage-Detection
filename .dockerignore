@@ -5,6 +5,8 @@ collectors/
 backtest/
 docs/
 .env
+secrets/
+**/*.pem
 .git/
 **/.venv/
 **/__pycache__/

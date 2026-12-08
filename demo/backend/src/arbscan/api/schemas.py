@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -530,8 +530,10 @@ class LiveBookOut(BaseModel):
 
 
 class KalshiBooksOut(BaseModel):
-    read_at: UtcDatetime  # when Kalshi was asked
-    took_ms: int  # how long Kalshi took to answer
+    read_at: UtcDatetime  # when Kalshi was asked (REST), or when the books were taken from the stream (websocket)
+    took_ms: int  # how long Kalshi took to answer; 0 for the websocket, whose books are already in memory
+    source: Literal["websocket", "rest"] = "rest"
+    note: str | None = None  # with REST: why the websocket was not used (no key, connecting, ...)
     books: dict[str, LiveBookOut]  # by ticker
 
 
