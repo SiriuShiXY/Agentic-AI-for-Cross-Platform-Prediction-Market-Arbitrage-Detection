@@ -54,7 +54,7 @@ Unknown config keys raise an error, so a typo cannot silently fall back to a def
 | `data/kalshi_markets_<TS>.json` | **Main output.** One JSON array, one market per line (`json.load` reads it directly) |
 | `data/kalshi_markets_<TS>.csv` | Same markets as a table, without the order-book ladders, for a quick look |
 | `data/kalshi_report_<TS>.json` | Filter funnel, missing rates, integrity checks, HTTP stats |
-| `data/watchlist.txt` | Tickers that passed the filters (input to the snapshot recorder) |
+| `data/watchlist.txt` | Tickers that passed the filters |
 | `samples/kalshi_sample.json` | The 100 highest-volume records, pretty-printed |
 
 `<TS>` is the UTC start time of the run, e.g. `20261201T211028`. `data/` is git-ignored because a full pull is about 41 MB. Two small samples are committed:
@@ -128,7 +128,7 @@ Every run writes these to the report. Figures from the same run:
 | Settlement source is an unfilled template | 2 markets (e.g. a name ending in "official government sources of ") |
 | HTTP | 230 requests, 5 rate-limited and retried, 0 failures |
 
-## Live order-book recorder (REST polling → SQL)
+## Live order-book recorder (REST polling or websocket → SQL)
 
 Records the Fed-topic markets (series `KXFEDDECISION`, `KXFED`, same volume / days-to-close filters as above) into a SQL database, **once per second on the wall clock** (rounds start at :00.000, :01.000, …, so a Polymarket recorder on the same grid lines up). Only books that changed are written. No API key is needed.
 
@@ -149,17 +149,24 @@ Tables (full description and open questions for the Polymarket side in [`docs/li
 | `poll_rounds` | polling round, including rounds where nothing changed, with timing, request count, errors and skipped ticks |
 | `feed_events` | start, stop, error, watchlist update |
 
-**This is a 1-second snapshot feed, not a tick feed.** Each row is a complete L2 book as of one poll, but a change that appears and disappears between two polls is not seen, and the time of a change is known only to the second. Kalshi's tick feed (websocket `orderbook_delta`) needs a Kalshi API key, which needs a US SSN; the pmxt hosted websocket answered 403 for our key. The table has a `source` column so a tick source can be added later without changing readers.
+Two sources write the same tables and the same row format; the `source` column tells them apart.
 
-## Order-book snapshot recorder (optional, currently off)
+| `--source` | `source` column | What a row means | Needs |
+|---|---|---|---|
+| `rest` (default) | `kalshi_rest` | the full book as of one poll; at most one row per book per second | nothing (fallback when no key is configured; also used to cross-check the websocket books) |
+| `ws` | `kalshi_ws` | the full book right after one change (tick by tick); `source_ts_ms` is Kalshi's timestamp | Kalshi API key (read-only is enough) |
 
-The API keeps no past depth, so measuring how long an opportunity lasts needs our own snapshots. `scripts/record_snapshots.py` polls the tickers in `data/watchlist.txt` every few minutes and appends only the books that changed.
+**REST is a 1-second snapshot feed, not a tick feed.** A change that appears and disappears between two polls is not seen, and the time of a change is known only to the second.
+
+**Websocket (tick by tick).** Kalshi sends one `orderbook_snapshot` per market, then one `orderbook_delta` per change with a per-subscription `seq`. The recorder applies the deltas in order and writes the changed book after each one, in exactly the REST row format (`round_ts_ms` is null, `poll_rounds` is unused). A missing `seq` is logged as `seq_gap`, then the recorder reconnects and starts from fresh snapshots; connects and disconnects are logged in `feed_events`.
 
 ```bash
-python scripts/record_snapshots.py --interval 5 --depth 10      # add --once for a single round
+# .env: KALSHI_API_KEY_ID=...  KALSHI_PRIVATE_KEY_PATH=secrets/kalshi_private_key.pem  (see .env.example)
+python scripts/run_live.py --source ws --duration 1m
+python scripts/live_report.py --source kalshi_ws
 ```
 
-Output: `data/snapshots/books_<date>.jsonl.gz` (one line per changed book) and `data/snapshots/rounds.jsonl` (one line per round, with `gap: true` when a round was missed, e.g. the laptop slept). It ran for 130 rounds on 2026-12-01 and is stopped for now. Run it on an always-on machine if we turn it back on.
+Check on 2026-12-04, 12:40:55–12:41:55 ET, both recorders running side by side on the same 98 Fed markets: every one of the 592 REST rows appears as a book in the websocket data; at the REST receive time, 11,506 of 11,564 book states (99.5%) were identical, and the other 58 matched within ±1 s. The websocket wrote 1,572 changes against REST's 396; 592 of 786 YES changes came in the same wall-clock second as the previous change of that book, which a 1-second poll merges. Exchange-to-receive lag p50 21 ms, p95 99 ms. Sample: `samples/live/kalshi_ws_1min_20261204T174054.sqlite`.
 
 ## Known pitfalls (failure analysis)
 
@@ -198,15 +205,15 @@ collectors/kalshi/
     book.py        Kalshi book -> YES and NO rows, exact Decimal, L1, hash
     db.py          SQL tables and writes (SQLAlchemy; SQLite or Postgres)
     rest_source.py wall-clock polling loop, change detection, round logging
+    ws_source.py   websocket: auth, snapshot + deltas in seq order, resync on gaps
     watchlist.py   Fed-topic markets
     report.py      coverage, gaps and change-rate summary
   scripts/
     fetch_kalshi.py       one full pull, writes data/ and samples/
-    run_live.py           live recorder (REST polling -> SQL)
+    run_live.py           live recorder (--source rest | ws -> SQL)
     live_report.py        summary of a recording
-    record_snapshots.py   older 5-minute snapshot recorder
   docs/live_schema.md     live table schema (draft)
-  tests/                  offline tests; fixtures are real API responses saved on 2026-12-01
+  tests/                  offline tests; fixtures are real API responses (REST 2026-12-01, websocket 2026-12-04)
   samples/                small committed samples
 ```
 

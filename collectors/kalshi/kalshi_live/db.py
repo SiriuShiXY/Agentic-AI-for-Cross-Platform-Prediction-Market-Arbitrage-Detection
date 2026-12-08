@@ -1,8 +1,8 @@
-"""SQL storage for the live recorder. SQLite by default, any SQLAlchemy URL (e.g. Postgres) works.
+"""SQL storage for the live recorders (REST polling and websocket). SQLite by default, any SQLAlchemy URL (e.g. Postgres) works.
 
 Three tables (see docs/live_schema.md):
   orderbook_ticks  one row per (market, outcome) each time its book changes
-  poll_rounds      one row per polling round, so "no row" can be told apart from "not polled"
+  poll_rounds      one row per polling round (REST only), so "no row" can be told apart from "not polled"
   feed_events      start / stop / error / watchlist changes, for gap and failure analysis
 """
 from sqlalchemy import (BigInteger, Column, Index, Integer, MetaData, Numeric, String, Table, Text,
@@ -21,7 +21,7 @@ orderbook_ticks = Table(
     Column("venue", String(16), nullable=False),          # KALSHI / POLYMARKET
     Column("market_id", String(128), nullable=False),     # Kalshi ticker
     Column("outcome", String(8), nullable=False),         # YES / NO
-    Column("source", String(32), nullable=False),         # kalshi_rest / kalshi_ws / pmxt_ws
+    Column("source", String(32), nullable=False),         # kalshi_rest / kalshi_ws (Polymarket: polymarket_ws)
     Column("round_ts_ms", BigInteger),                    # scheduled polling tick (UTC ms); joins poll_rounds
     Column("recv_ts_ms", BigInteger, nullable=False),     # when our server received this book (UTC ms)
     Column("source_ts_ms", BigInteger),                   # timestamp from the data source; Kalshi REST gives none
@@ -58,7 +58,7 @@ feed_events = Table(
     Column("id", Integer, primary_key=True, autoincrement=True),
     Column("ts_ms", BigInteger, nullable=False),
     Column("source", String(32), nullable=False),
-    Column("event", String(32), nullable=False),          # start / stop / error / watchlist_update
+    Column("event", String(32), nullable=False),          # start / stop / error / watchlist_update; ws: connect / subscribed / disconnect / seq_gap
     Column("detail", Text),
 )
 
@@ -74,6 +74,12 @@ class Store:
             if ticks:
                 conn.execute(insert(orderbook_ticks), ticks)
             conn.execute(insert(poll_rounds), [round_row])
+
+    def write_ticks(self, ticks: list):
+        """Rows from a push feed (no polling round)."""
+        if ticks:
+            with self.engine.begin() as conn:
+                conn.execute(insert(orderbook_ticks), ticks)
 
     def event(self, ts_ms: int, source: str, event: str, detail: str | None = None):
         with self.engine.begin() as conn:

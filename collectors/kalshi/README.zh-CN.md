@@ -57,7 +57,7 @@ records, report = result["records"], result["report"]          # 输出 dict，�
 | `data/kalshi_markets_<TS>.json` | **主数据**：一个 JSON 数组，一个市场占一行，`json.load` 可以直接读 |
 | `data/kalshi_markets_<TS>.csv` | 表格版，不含订单簿档位，方便直接看 |
 | `data/kalshi_report_<TS>.json` | 过滤漏斗、缺失率、完整性检查、HTTP 统计 |
-| `data/watchlist.txt` | 过滤后剩下的 ticker（快照记录器读取这个文件） |
+| `data/watchlist.txt` | 过滤后剩下的 ticker |
 | `samples/kalshi_sample.json` | 交易量最高的 100 条，带缩进 |
 
 `<TS>` 是这次运行开始时的 UTC 时间。`data/` 不提交到仓库，因为一次完整拉取约 41MB。仓库里有两份小样本：
@@ -127,7 +127,7 @@ asks_no  = [(1 − p, q) 对每个 YES bid (p, q)]
 | 结算来源是没填完的模板 | 2 个市场 |
 | HTTP | 230 次请求，5 次被限流后重试成功，0 次失败 |
 
-## 实时订单簿录制器（REST 轮询 → SQL 数据库）
+## 实时订单簿录制器（REST 轮询或 WebSocket → SQL 数据库）
 录美联储话题的市场（series `KXFEDDECISION`、`KXFED`，过滤条件和上面一样：成交量和截止天数），写进 SQL 数据库。**按时钟每秒一轮**：每轮都在整秒（:00.000、:01.000……）开始，Polymarket 那边按同样的节奏录，两边就能对齐。只写有变化的订单簿，不需要 API key。
 ```bash
 python scripts/run_live.py                         # 一直录到 Ctrl-C；默认存在 data/kalshi_live.sqlite
@@ -145,14 +145,22 @@ python scripts/live_report.py                      # 覆盖率、缺口、变化
 | `poll_rounds` | 一轮轮询，没有任何变化的轮次也会记，包括耗时、请求次数、错误、跳过的轮次 |
 | `feed_events` | 启动、停止、出错、市场列表变动 |
 
-**这是每秒一张的快照，不是逐笔数据。** 每一行都是某次轮询时完整的 L2 订单簿，但两次轮询之间出现又消失的变化看不到，变化发生的时间也只能精确到秒。Kalshi 的逐笔推送（WebSocket `orderbook_delta`）需要 Kalshi API key，开户要美国 SSN；pmxt 的托管 WebSocket 对我们的 key 返回 403。表里有 `source` 列，以后接上逐笔数据源，读数据的代码不用改。
+两种数据源写进同样的表、同样的行格式，用 `source` 列区分：
 
-## 订单簿快照记录器（可选，目前已停用）
-API 不保留历史深度，要分析一个套利机会持续了多久，只能自己定时存快照。`scripts/record_snapshots.py` 每隔几分钟拉一次 `data/watchlist.txt` 里那些市场的订单簿，只把有变化的订单簿追加到文件末尾。
+| `--source` | `source` 列 | 一行代表 | 需要 |
+|---|---|---|---|
+| `rest`（默认） | `kalshi_rest` | 某次轮询时的完整订单簿，每个订单簿每秒最多一行 | 不需要 key（没配 key 时的备用方案，也用来核对 WebSocket 拼出的订单簿） |
+| `ws` | `kalshi_ws` | 每变一次之后的完整订单簿（逐笔），`source_ts_ms` 是 Kalshi 给的时间 | Kalshi API key（只读权限就够） |
+
+**REST 是每秒一张的快照，不是逐笔数据。** 两次轮询之间出现又消失的变化看不到，变化时间只能精确到秒。
+
+**WebSocket（逐笔）。** Kalshi 先给每个市场推一张完整订单簿（`orderbook_snapshot`），之后每变一次推一条增量（`orderbook_delta`），带顺序号 `seq`。录制器按顺序把增量加到订单簿上，每条之后写一行变化后的完整订单簿，格式和 REST 完全一样（`round_ts_ms` 为空，不用 `poll_rounds`）。顺序号断了就记一条 `seq_gap`，然后重连、从新的完整订单簿开始；连接和断开都记在 `feed_events`。
 ```bash
-python scripts/record_snapshots.py --interval 5 --depth 10      # 加 --once 只拉一轮
+# .env 里要有 KALSHI_API_KEY_ID 和 KALSHI_PRIVATE_KEY_PATH（见 .env.example）
+python scripts/run_live.py --source ws --duration 1m
+python scripts/live_report.py --source kalshi_ws
 ```
-2026-12-01 当天跑了 130 轮，现在已停用。以后如果重新启用，最好放到一直开着的机器上跑，因为电脑休眠时会漏掉轮次（`rounds.jsonl` 里会标 `gap: true`）。
+2026-12-04 美东 12:40:55–12:41:55，两个录制器同时录同样 98 个 Fed 市场做了核对：REST 的 592 行，每一行的订单簿都在 WebSocket 数据里出现过；在 REST 收到数据的时刻，11,564 个订单簿状态里 11,506 个（99.5%）和 WebSocket 完全一样，其余 58 个在前后 1 秒内对得上。WebSocket 写了 1,572 次变化，REST 是 396 次；786 次 YES 变化里有 592 次和同一订单簿的上一次变化在同一秒内，每秒轮询会把它们合并。从 Kalshi 时间戳到我们收到，中位数 21 毫秒，95% 分位 99 毫秒。样本：`samples/live/kalshi_ws_1min_20261204T174054.sqlite`。
 
 ## 已知的坑（failure analysis）
 | 坑 | 现象 | 怎么处理的 |
@@ -177,9 +185,8 @@ python scripts/record_snapshots.py --interval 5 --depth 10      # 加 --once 只
 ```
 collectors/kalshi/
   kalshi_agent/   config.py client.py fetch.py filters.py normalize.py quality.py agent.py
-  kalshi_live/    book.py（订单簿 → YES/NO 两行） db.py（数据表） rest_source.py（每秒轮询） watchlist.py（Fed 市场） report.py（录制统计）
-  scripts/        fetch_kalshi.py（完整拉取一次） run_live.py（实时录制） live_report.py（录制统计）
-                  record_snapshots.py（旧的 5 分钟快照记录器）
+  kalshi_live/    book.py（订单簿 → YES/NO 两行） db.py（数据表） rest_source.py（每秒轮询） ws_source.py（WebSocket 逐笔） watchlist.py（Fed 市场） report.py（录制统计）
+  scripts/        fetch_kalshi.py（完整拉取一次） run_live.py（实时录制，--source rest 或 ws） live_report.py（录制统计）
   docs/           live_schema.md（实时数据表结构草案）
   tests/          离线测试；fixtures 是 2026-12-01 保存的真实 API 返回
   samples/        提交到仓库的小样本
