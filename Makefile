@@ -96,7 +96,7 @@ seeker-live: .env ## Run the same Seeker flow over the open Fed markets the scan
 	$(COMPOSE) --progress quiet --profile agent run --rm -T --no-deps api \
 		python -m arbscan.agents.rules_seeker --source live $(SEEKER_AGENT_ARGS)
 
-collect-kalshi: ## Record Kalshi's Fed order books (1 s REST polling) into SQLite with the collectors/kalshi/ recorder; needs uv
+collect-kalshi: ## Record Kalshi's Fed order books into SQLite with the collectors/kalshi/ recorder (REST every second; COLLECT_ARGS="--source ws" for the tick-by-tick websocket, needs a Kalshi key); needs uv
 	cd collectors/kalshi && uv run --python 3.13 --with-requirements requirements.txt python scripts/run_live.py $(COLLECT_ARGS)
 
 collect-polymarket: ## Record Polymarket's Fed L2 books (WebSocket) into SQL with the collectors/polymarket/ recorder; needs uv

@@ -336,7 +336,7 @@ demo/          everything `make demo` / `make live` / `make agent` run: the web 
   fixtures/      the synthetic sample
   scripts/       guard-live-data.sh (used by `make demo`), set-api-key.sh
 collectors/    getting order books into SQL
-  kalshi/        the Kalshi recorder (REST order books -> SQL)
+  kalshi/        the Kalshi recorder (REST or websocket order books -> SQL)
   polymarket/    the Polymarket recorder (WebSocket L2 books -> SQL)
   pmxt/          cutting the Fed markets out of pmxt's order-book archive, checking them, loading them into the tick store
 backtest/      research and backtests; none of it is needed to run the demo
@@ -387,6 +387,7 @@ To work on the backend locally: `cd demo/backend && uv sync && uv run pytest`. D
 
 ```bash
 make collect-kalshi COLLECT_ARGS="--duration 15m"   # REST, every second, no key
+make collect-kalshi COLLECT_ARGS="--source ws --duration 15m"   # websocket, every change; key in collectors/kalshi/.env
 make collect-polymarket                              # public WebSocket, full L2 books
 ```
 

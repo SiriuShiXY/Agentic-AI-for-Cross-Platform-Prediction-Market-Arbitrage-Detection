@@ -1,0 +1,132 @@
+{
+  "source": "kalshi_ws",
+  "first_round_ms": 1796406055100,
+  "last_round_ms": 1796406115228,
+  "span_minutes": 1.0,
+  "markets_recorded": 98,
+  "rows": {
+    "total": 1768,
+    "initial_snapshot": 196,
+    "changes": 1572
+  },
+  "yes_book_changes": {
+    "total": 786,
+    "per_minute": 784.33,
+    "top_of_book_moved": 55,
+    "depth_only": 731,
+    "markets_that_changed": 21,
+    "same_wall_clock_second_as_previous": 592,
+    "within_1s_of_previous": 666
+  },
+  "exchange_to_receive_lag_ms": {
+    "p50": 21,
+    "p95": 99,
+    "max": 293
+  },
+  "offline_periods": [],
+  "most_active_markets": [
+    {
+      "market_id": "KXFED-27APR-T4.50",
+      "changes": 344
+    },
+    {
+      "market_id": "KXFEDDECISION-27MAR-H25",
+      "changes": 109
+    },
+    {
+      "market_id": "KXFEDDECISION-26DEC-H25",
+      "changes": 70
+    },
+    {
+      "market_id": "KXFEDDECISION-27MAR-H0",
+      "changes": 63
+    },
+    {
+      "market_id": "KXFEDDECISION-27JAN-H25",
+      "changes": 52
+    },
+    {
+      "market_id": "KXFED-27MAR-T4.00",
+      "changes": 52
+    },
+    {
+      "market_id": "KXFEDDECISION-27MAR-C25",
+      "changes": 25
+    },
+    {
+      "market_id": "KXFEDDECISION-27JAN-H0",
+      "changes": 15
+    },
+    {
+      "market_id": "KXFEDDECISION-26DEC-H0",
+      "changes": 12
+    },
+    {
+      "market_id": "KXFEDDECISION-27JAN-H26",
+      "changes": 10
+    }
+  ],
+  "feed_events": {
+    "start": 1,
+    "connect": 1,
+    "subscribed": 1,
+    "disconnect": 1,
+    "stop": 1
+  },
+  "example_latest_yes_book": {
+    "id": 1725,
+    "venue": "KALSHI",
+    "market_id": "KXFEDDECISION-26DEC-H25",
+    "outcome": "YES",
+    "source": "kalshi_ws",
+    "round_ts_ms": null,
+    "recv_ts_ms": 1796406113131,
+    "source_ts_ms": 1796406113082,
+    "best_bid": "0.9600",
+    "best_bid_size": "220916.85",
+    "best_ask": "0.9700",
+    "best_ask_size": "607484.37",
+    "n_bid_levels": 73,
+    "n_ask_levels": 3,
+    "bids": [
+      [
+        "0.9600",
+        "220916.85"
+      ],
+      [
+        "0.9500",
+        "387087.96"
+      ],
+      [
+        "0.9400",
+        "78305.15"
+      ],
+      [
+        "0.9300",
+        "55854.29"
+      ],
+      [
+        "0.9200",
+        "7547.84"
+      ]
+    ],
+    "asks": [
+      [
+        "0.9700",
+        "607484.37"
+      ],
+      [
+        "0.9800",
+        "610251.61"
+      ],
+      [
+        "0.9900",
+        "512303.81"
+      ]
+    ],
+    "book_hash": "c7dfe2c43c49cca2e511c5e1d6eb65a73634d2c4"
+  },
+  "first_round_utc": "2026-12-04T17:40:55+00:00",
+  "last_round_utc": "2026-12-04T17:41:55+00:00",
+  "db_size_mb": 2.02
+}
