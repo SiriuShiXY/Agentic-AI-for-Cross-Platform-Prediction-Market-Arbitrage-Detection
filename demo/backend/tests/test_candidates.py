@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 from uuid import uuid4
 
 from arbscan.agents import candidates
@@ -12,7 +13,9 @@ from arbscan.agents.candidates import CLEARED, CLEARED_AT, FINISHED, LAST_ITEM_A
 from arbscan.agents.propose import not_eligible
 from arbscan.agents.rules_seeker import items, run, tool
 from arbscan.agents.seeker_folder import read_lines
+from arbscan.contracts import ReviewDecision, ReviewStatus
 from arbscan.db.models import AgentRunRow
+from arbscan.review import ReviewError
 
 NOW = datetime(2026, 12, 9, 3, 0, tzinfo=timezone.utc)
 KALSHI = "KXFEDDECISION-26JUN-H0"
@@ -33,8 +36,11 @@ def _folder(polymarket_rules: str = "Resolves Yes if there is no change in the t
 
 
 class _Session:
-    def __init__(self, row):
+    """The Seeker's newest live run (or none), and the stored pairs."""
+
+    def __init__(self, row, pairs=()):
         self.row = row
+        self.pairs = list(pairs)
 
     def get(self, _model, _ident, with_for_update=False):
         return self.row
@@ -44,6 +50,9 @@ class _Session:
 
     def first(self):
         return None if self.row is None else self.row.id
+
+    def all(self):
+        return self.pairs
 
 
 def _run(lines=None, *, status="RUNNING", started=NOW - timedelta(minutes=1)):
@@ -150,18 +159,56 @@ def test_clearing_takes_the_run_off_the_list_and_keeps_it():
     _answer(built, row, {"0xa": ["hold"], "0xb": ["cut 25"]})
     kept = json.dumps(row.report, sort_keys=True)
 
-    before = candidates.clear(_Session(row), NOW)
+    before = candidates.clear(_Session(row), NOW).before
     assert before.state == FINISHED and before.same == {(KALSHI, "0xa")}
     after = candidates.of_run(row, NOW + timedelta(minutes=1))
     assert (after.state, after.cleared_at) == (CLEARED, NOW) and not after.shows("RULE_BASED", KALSHI, "0xa")
     assert after.same == {(KALSHI, "0xa")} and row.status == "ATTENTION"  # the run is as it was, apart from the mark
     assert json.dumps({name: value for name, value in row.report.items() if name != CLEARED_AT}, sort_keys=True) == kept
 
-    again = candidates.clear(_Session(row), NOW + timedelta(hours=1))
+    again = candidates.clear(_Session(row), NOW + timedelta(hours=1)).before
     # Clearing again moves the mark: what the box added since the first time goes off the list too.
     assert again.state == CLEARED and again.cleared_at == NOW and row.report[CLEARED_AT] == (NOW + timedelta(hours=1)).isoformat()
     assert candidates.of_run(row, NOW + timedelta(hours=2)).emptied_at == NOW + timedelta(hours=1)
-    assert candidates.clear(_Session(None), NOW).state == NONE
+    nothing = candidates.clear(_Session(None), NOW)
+    assert nothing.before.state == NONE and nothing.released == 0
+
+
+def _stored_pair(status: ReviewStatus, *, origin: str = "LIVE", rules: bool = True):
+    market = SimpleNamespace(data_origin=origin)
+    return SimpleNamespace(id=uuid4(), status=status, rules=rules, kalshi_market=market, polymarket_market=SimpleNamespace(data_origin="LIVE"))
+
+
+def test_clearing_takes_every_rejection_back(monkeypatch):
+    rejected, also_rejected = _stored_pair(ReviewStatus.REJECTED), _stored_pair(ReviewStatus.REJECTED)
+    approved, pending = _stored_pair(ReviewStatus.APPROVED), _stored_pair(ReviewStatus.PENDING)
+    sample = _stored_pair(ReviewStatus.REJECTED, origin="SYNTHETIC")  # the offline sample's pair: not on the Watchlist
+    no_rules = _stored_pair(ReviewStatus.REJECTED, rules=False)  # nothing a verdict could be recorded for
+    pairs = [rejected, approved, pending, sample, no_rules, also_rejected]
+    by_id = {pair.id: pair for pair in pairs}
+    recorded = []
+
+    def review(session, pair_id, decision, *, reviewer, note, now):
+        if not by_id[pair_id].rules:
+            raise ReviewError("the pair has no rule text on one side yet, so there is nothing to review")
+        recorded.append((pair_id, decision, reviewer, note, now))
+
+    monkeypatch.setattr(candidates, "current_status", lambda session, pair, now: pair.status)
+    monkeypatch.setattr(candidates, "review_pair", review)
+
+    built, row = _run(status="ATTENTION")
+    done = candidates.clear(_Session(row, pairs), NOW)
+    # Both rejected pairs wait for review again, under the name of the command; nothing else is touched.
+    assert done.released == 2 and done.before.state == FINISHED and row.report[CLEARED_AT] == NOW.isoformat()
+    assert recorded == [(pair.id, ReviewDecision.RESET, candidates.RELEASED_BY, candidates.RELEASE_NOTE, NOW) for pair in (rejected, also_rejected)]
+
+    recorded.clear()
+    without_run = candidates.clear(_Session(None, pairs), NOW)  # no live run to mark: the rejections are taken back all the same
+    assert without_run.before.state == NONE and without_run.released == 2 and len(recorded) == 2
+
+    recorded.clear()
+    kept = candidates.clear(_Session(row, pairs), NOW + timedelta(minutes=5), release=False)
+    assert kept.released == 0 and recorded == [] and row.report[CLEARED_AT] == (NOW + timedelta(minutes=5)).isoformat()
 
 
 def test_when_the_seeker_put_a_pair_forward_outside_its_live_run():

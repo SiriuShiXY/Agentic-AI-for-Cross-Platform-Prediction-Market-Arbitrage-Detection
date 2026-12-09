@@ -96,8 +96,8 @@ seeker-live: .env ## Run the same Seeker flow over the open Fed markets the scan
 	$(COMPOSE) --progress quiet --profile agent run --rm -T --no-deps api \
 		python -m arbscan.agents.rules_seeker --source live $(SEEKER_AGENT_ARGS)
 
-seeker-clear: .env ## With WATCHLIST_CANDIDATES=seeker: empty the Watchlist's candidates (the run's and the ones the box added) until the next make seeker-live or the next ask in the box. Keeps every pair, run and decision
-	$(RUN) python -m arbscan.agents.candidates clear
+seeker-clear: .env ## With WATCHLIST_CANDIDATES=seeker: empty the Watchlist's candidates (the run's and the ones the box added) until the next make seeker-live or the next ask in the box, and put every rejected pair back to awaiting review so it can be found again. Keeps every pair, run and decision; approved pairs stay approved. SEEKER_CLEAR_ARGS=--keep-rejected leaves rejections in force
+	$(RUN) python -m arbscan.agents.candidates clear $(SEEKER_CLEAR_ARGS)
 
 seeker-today: .env ## Run the Seeker over the contracts both venues list today (the Verifier's listing); stored as fed. With SEEKER_DESK_SOURCE=fed the "Ask the Seeker" box finds its pairs in it. By naming rule only: about three minutes, no model call
 	$(COMPOSE) --progress quiet run --rm -T --no-deps --env SEEKER_LLM=off api python -m arbscan.agents.seeker --show 8

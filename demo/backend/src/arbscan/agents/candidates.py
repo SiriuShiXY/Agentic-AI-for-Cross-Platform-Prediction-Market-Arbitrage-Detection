@@ -17,6 +17,12 @@ again with the next run. ``clear`` (``make seeker-clear``) empties it without a 
 the newest run with the moment, and what was listed before that moment is off the list - the
 run's own pairs and the ones added through the box. The run itself is kept.
 
+``clear`` also takes every rejection back, so that a pair someone rejected can be found and listed
+again (a rejected pair is not scanned, and neither a run nor the box lists it). Each one is
+recorded like a person's "Back to awaiting review": a new verdict under the name of the command,
+with the rejection kept in the pair's review history. Approved pairs are left as they are, and a
+new run does not take rejections back: only ``clear`` does.
+
 Only what the list shows changes. No pair is written or deleted here: the pairs stay stored, the
 worker keeps pricing the open ones and the Live page keeps showing them (unless
 ``LIVE_PAIRS=approved`` keeps that page to approved pairs, see ``arbscan.api.ticker``). A pair a
@@ -26,6 +32,7 @@ listing stored by itself - is held back until one of the two ways above lists it
 
     python -m arbscan.agents.candidates          # what feeds the list now
     python -m arbscan.agents.candidates clear    # empty it until the Seeker's next run or the next pair the box adds
+    python -m arbscan.agents.candidates clear --keep-rejected   # the same, leaving rejected pairs rejected
 """
 
 from __future__ import annotations
@@ -42,7 +49,9 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from arbscan.agents import seeker
 from arbscan.agents.report import AgentStatus
-from arbscan.db.models import AgentRunRow
+from arbscan.contracts import DataOrigin, ReviewDecision, ReviewStatus
+from arbscan.db.models import AgentRunRow, CandidatePairRow
+from arbscan.review import ReviewError, current_status, review_pair
 
 MATCHER, SEEKER = "matcher", "seeker"  # the values of WATCHLIST_CANDIDATES
 RUN_NAME = "fed-live"  # what `python -m arbscan.agents.rules_seeker --source live` stores its runs under
@@ -53,6 +62,8 @@ THROUGH_DESK = ("asked_through", "desk")  # in a pair's suggestion: the box crea
 CLEARED_AT = "candidates_cleared_at"  # in a run's report: when `clear` last emptied the list
 LAST_ITEM_AT = "last_item_at"  # in a run's report: when its latest item was answered
 STALE = timedelta(minutes=15)  # a running run that kept nothing for this long has stopped (one item may take ten minutes)
+RELEASED_BY = "make seeker-clear"  # the name a released rejection is recorded under, in the pair's review history
+RELEASE_NOTE = "Rejection taken back when the candidates list was emptied, so the pair can be found again. Not a review of the rules."
 
 # What the list is fed by right now.
 ALL = "all"  # matcher mode: every pending pair
@@ -178,21 +189,53 @@ def feed(session: Session, now: datetime) -> Feed:
     return of_run(session.get(AgentRunRow, newest) if newest is not None else None, now)
 
 
-def clear(session: Session, now: datetime) -> Feed:
+def release_rejected(session: Session, now: datetime) -> int:
+    """Take the rejection of every pair on the Watchlist back; returns how many pairs that was.
+
+    A released pair waits for review again: the worker scans it, and the Seeker's next run or the
+    box can list it. Nothing is deleted: the release is one more verdict (``arbscan.review``), and
+    the rejection stays in the pair's history. The sample's pairs are not on the Watchlist and are
+    left alone.
+    """
+    released = 0
+    for pair in session.scalars(select(CandidatePairRow)).all():
+        if any(market.data_origin != DataOrigin.LIVE.value for market in (pair.kalshi_market, pair.polymarket_market)):
+            continue
+        if current_status(session, pair, now) is not ReviewStatus.REJECTED:
+            continue
+        try:
+            review_pair(session, pair.id, ReviewDecision.RESET, reviewer=RELEASED_BY, note=RELEASE_NOTE, now=now)
+        except ReviewError:  # no rule text on one side any more: nothing a verdict could be recorded for
+            continue
+        released += 1
+    return released
+
+
+@dataclass
+class Cleared:
+    """What ``clear`` did."""
+
+    before: Feed  # what fed the list until now
+    released: int = 0  # rejected pairs that wait for review again
+
+
+def clear(session: Session, now: datetime, *, release: bool = True) -> Cleared:
     """Empty the list: the Seeker's newest run over the live markets no longer feeds it, and neither does what the box added before now.
 
-    Returns what fed the list before. Clearing again moves the mark, so pairs the box added since
-    the last time go too. The mark is kept with the newest run: without one there is nothing to
-    keep it with, and nothing is cleared.
+    Clearing again moves the mark, so pairs the box added since the last time go too. The mark is
+    kept with the newest run: without one there is nothing to keep it with, and the list is not
+    emptied. With ``release`` every rejection is taken back as well (``release_rejected``), run or
+    no run.
     """
+    released = release_rejected(session, now) if release else 0
     newest = _newest_id(session)
     if newest is None:
-        return Feed(mode=SEEKER, state=NONE)
+        return Cleared(Feed(mode=SEEKER, state=NONE), released)
     run = session.get(AgentRunRow, newest, with_for_update=True)  # a run in progress writes its report too
     before = of_run(run, now)
     run.report[CLEARED_AT] = now.isoformat()
     flag_modified(run, "report")
-    return before
+    return Cleared(before, released)
 
 
 def _words(found: Feed) -> str:
@@ -216,6 +259,7 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(prog="python -m arbscan.agents.candidates", description=__doc__.split("\n\n")[0])
     parser.add_argument("action", nargs="?", choices=("show", "clear"), default="show")
+    parser.add_argument("--keep-rejected", action="store_true", help="with clear: leave rejected pairs rejected")
     args = parser.parse_args(argv)
     now = datetime.now(timezone.utc)
     with session_scope() as session:
@@ -224,11 +268,12 @@ def main(argv: list[str] | None = None) -> int:
             besides = "" if found.state == ALL else " Pairs added through the \"Ask the Seeker\" box since the list was last emptied are listed too."
             print("Candidates awaiting review: " + _words(found) + "." + besides)
             return 0
-        before = clear(session, now)
+        done = clear(session, now, release=not args.keep_rejected)
+    before = done.before
     again = "The Seeker's next run fills the list again (make seeker-live), and so does asking in the \"Ask the Seeker\" box."
     if before.state == NONE:
         print(
-            "Nothing cleared: the mark is kept with the Seeker's newest run over the live markets, and it has not run yet (make seeker-live). "
+            "The list was not emptied: the mark is kept with the Seeker's newest run over the live markets, and it has not run yet (make seeker-live). "
             "Pairs added through the box stay listed until then."
         )
     elif before.state == CLEARED:
@@ -238,6 +283,14 @@ def main(argv: list[str] | None = None) -> int:
             f"Cleared: the Seeker's run of {before.run.started_at:%Y-%m-%d %H:%M} UTC ({len(before.same)} read as the same) no longer feeds the list, "
             "and pairs added through the box are off it too. The run, every pair and every decision are kept. " + again
         )
+    if done.released:
+        one = done.released == 1
+        print(
+            f"Released: {done.released} rejected pair{' waits' if one else 's wait'} for review again, so the Seeker or the box can list {'it' if one else 'them'} again. "
+            f"The rejection{'' if one else 's'} stay{'s' if one else ''} in the review history."
+        )
+    elif not args.keep_rejected:
+        print("No pair was rejected, so none was released.")
     if mode() != SEEKER:
         print("Note: WATCHLIST_CANDIDATES is not 'seeker', so the Watchlist lists every pending pair whatever the Seeker read.")
     return 0

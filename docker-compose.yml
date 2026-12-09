@@ -64,8 +64,8 @@ services:
       # matcher proposes, from the first minute. seeker: a pair only once the Seeker's newest run
       # over the live markets (`make seeker-live`) has read it as paying in the same cases, or the
       # "Ask the Seeker" box has added it, so the list starts empty and fills while that run reads
-      # or the box is asked; `make seeker-clear` empties it again. No pair is deleted either way,
-      # and the Live page is the same.
+      # or the box is asked; `make seeker-clear` empties it again and puts rejected pairs back to
+      # awaiting review. No pair is deleted either way, and the Live page is the same.
       WATCHLIST_CANDIDATES: ${WATCHLIST_CANDIDATES:-matcher}
       # Which pairs the Live page shows. all: every open pair nobody rejected, the ones the worker
       # scans. approved: only pairs a person approved on the Watchlist, so the page starts empty and
