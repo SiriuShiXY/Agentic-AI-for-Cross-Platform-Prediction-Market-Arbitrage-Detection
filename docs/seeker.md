@@ -51,6 +51,10 @@ python -m arbscan.agents.seeker --dry-run  # the same, printed and not stored
   `seeker-reader` in the project's Langflow (`make agent`), whose model and key are Langflow's
   own, entered under Settings -> Model Providers; the answers already recorded. Without any, the
   contracts wait in the queue.
+- `make seeker-today` is that run in the stack, by naming rule only (`SEEKER_LLM=off`): about
+  three and a half minutes for the 868 contracts listed on 2026-12-09, no model call. It is stored
+  as `fed`; with `SEEKER_DESK_SOURCE=fed` the "Ask the Seeker" box finds its pairs in it, and those
+  are contracts that are open now.
 - `make seeker-fed` runs the Seeker over the recorded Fed data folder instead of today's
   listing: the contracts with order books for 2026-05-14 to 2026-05-22, the Fed as of the first
   day. The run is stored as `fed-folder`, handles no queue and proposes no pair by itself.

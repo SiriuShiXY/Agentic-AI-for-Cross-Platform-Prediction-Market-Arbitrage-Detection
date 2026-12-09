@@ -31,7 +31,7 @@ from arbscan.api.schemas import (
     ReviewRequest,
     StopReason,
 )
-from arbscan.contracts import DataOrigin, EvaluationStatus, ReviewStatus, RunMode, RunStatus, Stage
+from arbscan.contracts import DataOrigin, EvaluationStatus, MarketStatus, ReviewStatus, RunMode, RunStatus, Stage
 from arbscan.db.convert import market_contract
 from arbscan.db.models import ArbEpisodeRow, CandidatePairRow, EvaluationRow, MarketRow, MatchVerdictRow, ScanRunRow
 from arbscan.db.queries import history_counts, rule_version_as_of, verdict_for_rule_versions
@@ -164,14 +164,21 @@ def list_candidates(session: Db) -> CandidatesOut:
     feed = candidates.feed(session, now)
     pairs = _pairs_of_origin(session, DataOrigin.LIVE)
     pending = [pair for pair in pairs if review_status(verdict_for_rule_versions(session, pair, now)) is ReviewStatus.PENDING]
-    shown = [pair for pair in pending if feed.shows(pair.source, pair.kalshi_market.external_id, pair.polymarket_market.external_id)]
+    shown = [
+        pair
+        for pair in pending
+        if feed.shows(pair.source, pair.kalshi_market.external_id, pair.polymarket_market.external_id, candidates.put_forward_at(pair.source, pair.suggestion, pair.created_at))
+    ]
     stored = {(pair.kalshi_market.external_id, pair.polymarket_market.external_id) for pair in pairs}
+    listed = {pair.id for pair in shown}
+    # A pair of a closed market is not counted: neither the Seeker's run over the open markets nor a later scan round concerns it.
+    waiting = [pair for pair in pending if pair.id not in listed and all(market.status == MarketStatus.OPEN.value for market in (pair.kalshi_market, pair.polymarket_market))]
     run = feed.run
     return CandidatesOut(
         mode=feed.mode,
         state=feed.state,
         pair_ids=[pair.id for pair in shown],
-        held_back=len(pending) - len(shown),
+        held_back=len(waiting),
         cleared_at=feed.cleared_at,
         run=None
         if run is None

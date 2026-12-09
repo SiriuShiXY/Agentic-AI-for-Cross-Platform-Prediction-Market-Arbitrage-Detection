@@ -173,9 +173,11 @@ By default the Watchlist's "Candidates awaiting review" holds every pair the wor
 WATCHLIST_CANDIDATES=seeker     # in .env, then `make live` again
 ```
 
-the Seeker feeds that list instead (`agents/candidates.py`). The list starts empty. `make seeker-live` reads each open Kalshi Fed contract with its Polymarket candidates and both rule texts, and a name-matched pair appears on the list as soon as the run reads it as paying in exactly the same cases: one pair after another while the run is going, with the page following it. The next run starts the list empty again, and `make seeker-clear` empties it without a run.
+the Seeker feeds that list instead (`agents/candidates.py`). The list starts empty. `make seeker-live` reads each open Kalshi Fed contract with its Polymarket candidates and both rule texts, and a name-matched pair appears on the list as soon as the run reads it as paying in exactly the same cases: one pair after another while the run is going, with the page following it. A pair the "Ask the Seeker" box adds (below) appears on the list too, from the moment it is added. The next run starts the list empty again, and `make seeker-clear` empties it without a run: what the run read and what the box added before that moment are both off the list.
 
-Only what the list shows changes. The name-matched pairs stay stored, the worker prices them every round and the Live page shows all of them (unless `LIVE_PAIRS=approved`, below); no pair, run or decision is deleted. Pairs a person approved or rejected are never held back, and neither are pairs added through the box below or by hand. Nothing here creates a pair either: one the run reads as the same but the name matcher did not pair is counted on the page and not listed.
+Only what the list shows changes. The pairs stay stored, the worker prices the open ones every round and the Live page shows all of them (unless `LIVE_PAIRS=approved`, below); no pair, run or decision is deleted. Pairs a person approved or rejected are never held back, and neither are pairs proposed by hand. The run creates no pair: one it reads as the same but the name matcher did not pair is counted on the page and not listed.
+
+A pair can therefore be stored without being listed. The box treats such a pair as not yet on the watchlist: asked for it, it puts the pair on the list (nothing new is stored; the pair is stamped with the moment) and answers "added".
 
 In this mode the live run does not become the run the box below answers from, unless no other Seeker run is stored or `SEEKER_DESK_SOURCE=fed-live` names it.
 
@@ -191,7 +193,9 @@ LIVE_PAIRS=approved             # in .env, then `make live` again
 
 it shows a pair only once a person has approved it. The page starts empty and says so. On the Watchlist, "Compare rules and decide" opens a candidate with both rule texts; "Approve and track" there needs the reviewer's name, and the pair is then on the Live page with both venues' books. "Back to awaiting review" or "Reject" takes it off again, and so does a rule text that a venue changes, because the approval was for the two texts as they were.
 
-Only the Live page changes (`api/ticker.py`): Kalshi's books are read for the pairs on it, and the worker scans and prices the same pairs as before. `GET /api/live/view` says which pairs the page shows and how many wait for an approval. Together with `WATCHLIST_CANDIDATES=seeker` the path of a pair is: the Seeker reads both rule texts, the pair becomes a candidate, a person approves it, and it is tracked and on the Live page.
+The page streams order books, so it can only show a pair whose two markets are open. An approved pair of a market that has closed or settled (a pair from the recorded data folder, say) is tracked on the Watchlist and not shown here; the page and the notice after the approval say so.
+
+Only the Live page changes (`api/ticker.py`): Kalshi's books are read for the pairs on it, and the worker scans and prices the same pairs as before. `GET /api/live/view` says which pairs the page shows, how many wait for an approval and how many approved pairs have closed. Together with `WATCHLIST_CANDIDATES=seeker` the path of a pair is: the Seeker reads both rule texts (or the box adds the pair), the pair becomes a candidate, a person approves it, and it is tracked and on the Live page.
 
 ### Ask the Seeker
 
@@ -207,13 +211,22 @@ The blank is one of the five relations, optionally followed by a few words. The 
 
 The desk covers one topic, the Fed and interest rates: its agent declines anything else and says which request it takes.
 
-**Where the pairs come from.** The box finds its pairs in one stored run of the Seeker, the one named by `SEEKER_DESK_SOURCE`. The default, `fed-agent`, is the rules-reading agent's run (`make seeker-agent`); while it has none, the newest Seeker run of any source stands in. `fed-folder` is the relations Seeker's run over the recorded Fed data folder: the 494 contracts of both venues that have order books for 2026-05-14 to 2026-05-22 (`/Volumes/T7/data/Fed/contracts.jsonl`), with the Fed read as of the window's first day. `fed` switches the box to the run over what the venues list today. The box names its source under the form, and the agent names it in the first line of every answer.
+**Where the pairs come from.** The box finds its pairs in one stored run of the Seeker, the one named by `SEEKER_DESK_SOURCE`. The default, `fed-agent`, is the rules-reading agent's run (`make seeker-agent`); while it has none, the newest Seeker run of any source stands in. `fed-folder` is the relations Seeker's run over the recorded Fed data folder: the 494 contracts of both venues that have order books for 2026-05-14 to 2026-05-22 (`/Volumes/T7/data/Fed/contracts.jsonl`), with the Fed read as of the window's first day. `fed` switches the box to the run over what the venues list today. The box names its source under the form, and the agent names it in the first line of every answer, with the day the listing was read when that was not today.
+
+The two folder sources answer about a window in May 2026, so most of their contracts have settled since: a pair they add can be reviewed and replayed, and it never has a live book. For pairs that are trading now:
+
+```bash
+SEEKER_DESK_SOURCE=fed          # in .env, then `make live` again
+make seeker-today               # the Seeker over what both venues list today; run it again whenever the listing should be fresh
+```
+
+`make seeker-today` reads the Verifier's listing (`make verifier`; the worker refreshes it daily) by naming rule only, without a model: on 2026-12-09 that was 868 open contracts, 447 of them read, 1,337 relations and 61 strict equivalences across the two venues, in about three and a half minutes. Like every run over the listing it handles the Verifier's queue, and it stores a pair by itself where both markets are already stored (with `WATCHLIST_CANDIDATES=seeker` such a pair is not listed until the box is asked for it). Every pair the box adds from this source is open on both venues, so once approved it is tracked, scanned every round and, with `LIVE_PAIRS=approved`, on the Live page.
 
 ```bash
 make seeker-fed
 ```
 
-makes that run. The folder's contract list is piped into the container (Docker needs no access to the drive), the naming rules read the contracts they recognise, and a model reads the rest through the flow `seeker-reader` in Langflow: one question per event, each answer kept under `demo/langflow/answers/fed-folder/`, so a repeat asks nothing again. Then code derives the relations, as on every run. On 2026-12-03 that was 330 contracts read by naming rule and 164 by `gpt-5.6-luna` (25 questions, 91,197 tokens), 854 relations, 43 of them strict equivalences across the two venues - the kind the watchlist takes.
+makes the folder run. The folder's contract list is piped into the container (Docker needs no access to the drive), the naming rules read the contracts they recognise, and a model reads the rest through the flow `seeker-reader` in Langflow: one question per event, each answer kept under `demo/langflow/answers/fed-folder/`, so a repeat asks nothing again. Then code derives the relations, as on every run. On 2026-12-03 that was 330 contracts read by naming rule and 164 by `gpt-5.6-luna` (25 questions, 91,197 tokens), 854 relations, 43 of them strict equivalences across the two venues - the kind the watchlist takes.
 
 | Piece | Where | What it does |
 | --- | --- | --- |

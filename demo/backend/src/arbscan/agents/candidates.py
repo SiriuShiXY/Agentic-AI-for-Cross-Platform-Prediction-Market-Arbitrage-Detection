@@ -4,23 +4,28 @@ Discovery's name matcher proposes a pair for every Fed-decision outcome both ven
 as the worker starts. So by default (``WATCHLIST_CANDIDATES=matcher``) the list is full from the
 first minute.
 
-With ``WATCHLIST_CANDIDATES=seeker`` the Seeker feeds the list instead. A name-matched pair is
-listed only once the Seeker's newest run over the live markets (``make seeker-live``, stored as
-``fed-live``) has read both rule texts and found that the two contracts pay in exactly the same
-cases. The list is empty before that run, fills while it reads, and starts empty again with the
-next run.
+With ``WATCHLIST_CANDIDATES=seeker`` the Seeker feeds the list instead, in two ways:
 
-Only what the list shows changes. No pair is written or deleted here: the name-matched pairs stay
-stored, the worker keeps pricing them and the Live page keeps showing them (unless
+- its newest run over the live markets (``make seeker-live``, stored as ``fed-live``): a pair is
+  listed once that run has read both rule texts and found that the two contracts pay in exactly
+  the same cases;
+- the "Ask the Seeker" box: a pair the box adds is listed from that moment
+  (``arbscan.agents.propose`` stamps it), whether the pair was stored before or not.
+
+The list is empty before either, fills while the run reads or the box is asked, and starts empty
+again with the next run. ``clear`` (``make seeker-clear``) empties it without a new run: it marks
+the newest run with the moment, and what was listed before that moment is off the list - the
+run's own pairs and the ones added through the box. The run itself is kept.
+
+Only what the list shows changes. No pair is written or deleted here: the pairs stay stored, the
+worker keeps pricing the open ones and the Live page keeps showing them (unless
 ``LIVE_PAIRS=approved`` keeps that page to approved pairs, see ``arbscan.api.ticker``). A pair a
-person has approved or rejected is never held back, and neither is one proposed through the
-"Ask the Seeker" box or by hand.
-
-``clear`` (``make seeker-clear``) empties the list without a new run: it marks the newest run as
-no longer feeding it. The run itself is kept.
+person has approved or rejected is never held back, and neither is one proposed by hand. A pair
+that code proposed without being asked - the name matcher's, or one the Seeker's run over the
+listing stored by itself - is held back until one of the two ways above lists it.
 
     python -m arbscan.agents.candidates          # what feeds the list now
-    python -m arbscan.agents.candidates clear    # empty it until the Seeker's next run
+    python -m arbscan.agents.candidates clear    # empty it until the Seeker's next run or the next pair the box adds
 """
 
 from __future__ import annotations
@@ -41,8 +46,11 @@ from arbscan.db.models import AgentRunRow
 
 MATCHER, SEEKER = "matcher", "seeker"  # the values of WATCHLIST_CANDIDATES
 RUN_NAME = "fed-live"  # what `python -m arbscan.agents.rules_seeker --source live` stores its runs under
-HELD_BACK = "RULE_BASED"  # the source of the pairs the name matcher proposes: the only ones ever held back
-CLEARED_AT = "candidates_cleared_at"  # in a run's report: when `clear` took it off the list
+HELD_BACK = "RULE_BASED"  # the source of the pairs the name matcher proposes: held back until the Seeker puts them forward
+BY_SEEKER = "SEEKER"  # the source of a pair the Seeker created: through the box, or as a listing run's own proposal
+ASKED_AT = "asked_at"  # in a pair's suggestion: when the "Ask the Seeker" box last put it on the list
+THROUGH_DESK = ("asked_through", "desk")  # in a pair's suggestion: the box created it (arbscan.agents.propose.pair_note)
+CLEARED_AT = "candidates_cleared_at"  # in a run's report: when `clear` last emptied the list
 LAST_ITEM_AT = "last_item_at"  # in a run's report: when its latest item was answered
 STALE = timedelta(minutes=15)  # a running run that kept nothing for this long has stopped (one item may take ten minutes)
 
@@ -93,6 +101,19 @@ def _moment(text: Any) -> datetime | None:
         return None
 
 
+def put_forward_at(source: str, suggestion: dict[str, Any] | None, created_at: datetime | None) -> datetime | None:
+    """When the "Ask the Seeker" box last put a pair on the list, or None when it never did.
+
+    That is the stamp ``arbscan.agents.propose`` leaves (``ASKED_AT``); for a pair the box created
+    before stamps were kept, the moment it was created.
+    """
+    suggestion = suggestion or {}
+    stamp = suggestion.get(ASKED_AT)
+    if stamp and _moment(stamp) is not None:
+        return _moment(stamp)
+    return created_at if source == BY_SEEKER and suggestion.get(THROUGH_DESK[0]) == THROUGH_DESK[1] else None
+
+
 @dataclass
 class Feed:
     """What the list is fed by, as of one moment."""
@@ -106,12 +127,17 @@ class Feed:
     problem: str | None = None  # why, for the first of them
     same: set[tuple[str, str]] = field(default_factory=set)  # what the run read as the same so far
     cleared_at: datetime | None = None
+    emptied_at: datetime | None = None  # when the list last started empty: the run's start, or the last `clear`
 
-    def shows(self, source: str, kalshi_id: str, polymarket_id: str) -> bool:
-        """Whether a pending pair is listed."""
-        if self.mode != SEEKER or source != HELD_BACK:
+    def shows(self, source: str, kalshi_id: str, polymarket_id: str, put_forward: datetime | None = None) -> bool:
+        """Whether a pending pair is listed. ``put_forward``: see ``put_forward_at``."""
+        if self.mode != SEEKER:
             return True
-        return self.state in (RUNNING, STOPPED, FINISHED) and (kalshi_id, polymarket_id) in self.same
+        if self.state in (RUNNING, STOPPED, FINISHED) and (kalshi_id, polymarket_id) in self.same:
+            return True
+        if put_forward is not None:  # through the box: listed until the list is emptied again
+            return self.emptied_at is None or put_forward > self.emptied_at
+        return source not in (HELD_BACK, BY_SEEKER)  # proposed by code and never asked for: held back
 
 
 def of_run(run: AgentRunRow | None, now: datetime) -> Feed:
@@ -131,7 +157,8 @@ def of_run(run: AgentRunRow | None, now: datetime) -> Feed:
     }
     cleared = _moment(report.get(CLEARED_AT)) if report.get(CLEARED_AT) else None
     if cleared is not None:
-        return Feed(mode=SEEKER, state=CLEARED, cleared_at=cleared, **counted)
+        return Feed(mode=SEEKER, state=CLEARED, cleared_at=cleared, emptied_at=cleared, **counted)
+    counted["emptied_at"] = run.started_at
     if run.status != AgentStatus.RUNNING.value:
         return Feed(mode=SEEKER, state=FINISHED, **counted)
     latest = max(filter(None, (run.started_at, _moment(report.get(LAST_ITEM_AT)))))
@@ -152,30 +179,34 @@ def feed(session: Session, now: datetime) -> Feed:
 
 
 def clear(session: Session, now: datetime) -> Feed:
-    """Take the Seeker's newest run over the live markets off the list. Returns what fed the list before."""
+    """Empty the list: the Seeker's newest run over the live markets no longer feeds it, and neither does what the box added before now.
+
+    Returns what fed the list before. Clearing again moves the mark, so pairs the box added since
+    the last time go too. The mark is kept with the newest run: without one there is nothing to
+    keep it with, and nothing is cleared.
+    """
     newest = _newest_id(session)
     if newest is None:
         return Feed(mode=SEEKER, state=NONE)
     run = session.get(AgentRunRow, newest, with_for_update=True)  # a run in progress writes its report too
     before = of_run(run, now)
-    if before.state != CLEARED:
-        run.report[CLEARED_AT] = now.isoformat()
-        flag_modified(run, "report")
+    run.report[CLEARED_AT] = now.isoformat()
+    flag_modified(run, "report")
     return before
 
 
 def _words(found: Feed) -> str:
-    """What feeds the list, for the command line."""
+    """What feeds the list, for the command line. Pairs the box added since the list was last emptied are listed besides."""
     if found.state == ALL:
         return "every pending pair (WATCHLIST_CANDIDATES is not 'seeker')"
     if found.state == NONE:
-        return "empty, because the Seeker has not read the live markets yet (make seeker-live)"
+        return "nothing from a run, because the Seeker has not read the live markets yet (make seeker-live)"
     started = f"{found.run.started_at:%Y-%m-%d %H:%M} UTC"
     counts = f"{found.read} of {found.contracts} Kalshi contracts answered, {len(found.same)} read as the same as a Polymarket contract"
     if found.failed:
         counts += f", {found.failed} not answered ({found.problem or 'no reason kept'})"
     if found.state == CLEARED:
-        return f"empty, because the Seeker's run of {started} was taken off the list at {found.cleared_at:%Y-%m-%d %H:%M} UTC ({counts})"
+        return f"nothing from a run, because the Seeker's run of {started} was taken off the list at {found.cleared_at:%Y-%m-%d %H:%M} UTC ({counts})"
     state = {RUNNING: "is reading now", STOPPED: "stopped before the end", FINISHED: "has finished"}[found.state]
     return f"fed by the Seeker's run of {started}, which {state} ({counts})"
 
@@ -189,17 +220,23 @@ def main(argv: list[str] | None = None) -> int:
     now = datetime.now(timezone.utc)
     with session_scope() as session:
         if args.action == "show":
-            print("Candidates awaiting review: " + _words(feed(session, now)) + ".")
+            found = feed(session, now)
+            besides = "" if found.state == ALL else " Pairs added through the \"Ask the Seeker\" box since the list was last emptied are listed too."
+            print("Candidates awaiting review: " + _words(found) + "." + besides)
             return 0
         before = clear(session, now)
+    again = "The Seeker's next run fills the list again (make seeker-live), and so does asking in the \"Ask the Seeker\" box."
     if before.state == NONE:
-        print("Nothing to clear: the Seeker has not read the live markets yet, so it lists no candidates.")
+        print(
+            "Nothing cleared: the mark is kept with the Seeker's newest run over the live markets, and it has not run yet (make seeker-live). "
+            "Pairs added through the box stay listed until then."
+        )
     elif before.state == CLEARED:
-        print(f"Already cleared at {before.cleared_at:%Y-%m-%d %H:%M} UTC. The Seeker's next run fills the list again (make seeker-live).")
+        print(f"Cleared again (the last time was {before.cleared_at:%Y-%m-%d %H:%M} UTC): pairs added through the box since then are off the list too. " + again)
     else:
         print(
-            f"Cleared: the Seeker's run of {before.run.started_at:%Y-%m-%d %H:%M} UTC ({len(before.same)} read as the same) no longer feeds the list. "
-            "The run, every pair and every decision are kept. The Seeker's next run fills the list again (make seeker-live)."
+            f"Cleared: the Seeker's run of {before.run.started_at:%Y-%m-%d %H:%M} UTC ({len(before.same)} read as the same) no longer feeds the list, "
+            "and pairs added through the box are off it too. The run, every pair and every decision are kept. " + again
         )
     if mode() != SEEKER:
         print("Note: WATCHLIST_CANDIDATES is not 'seeker', so the Watchlist lists every pending pair whatever the Seeker read.")

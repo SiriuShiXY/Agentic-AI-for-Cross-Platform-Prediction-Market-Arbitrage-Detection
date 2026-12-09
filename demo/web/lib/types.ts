@@ -437,6 +437,8 @@ export interface LiveView {
   shown: number;
   /** Open pairs awaiting review that the page holds back until a person approves them; 0 while it shows every pair. */
   held_back: number;
+  /** Approved pairs the page cannot show: one of their markets has closed or settled, so it has no live book. */
+  closed: number;
 }
 
 /** One YES book, best price first on each side, as [price, size]. */
@@ -468,13 +470,13 @@ export interface Desk {
 
 /** What the Watchlist lists under "Candidates awaiting review", and what feeds that list (GET /api/candidates). */
 export interface Candidates {
-  /** matcher: every pending pair. seeker: a name-matched pair only once the Seeker read it as paying in the same cases. */
+  /** matcher: every pending pair. seeker: a pair only once the Seeker's live run read it as paying in the same cases, or the box added it. */
   mode: "matcher" | "seeker";
   /** all (matcher mode), or where the Seeker's newest run over the live markets stands. */
   state: "all" | "none" | "cleared" | "running" | "stopped" | "finished";
   /** The pending pairs the list shows. */
   pair_ids: string[];
-  /** Pending name-matched pairs it does not show. */
+  /** Pending pairs of two open markets it does not show: stored, and waiting for the Seeker's run or the box. */
   held_back: number;
   cleared_at: string | null;
   run: {

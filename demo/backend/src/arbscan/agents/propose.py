@@ -23,6 +23,10 @@ A pair from a data folder may tie contracts that have closed since the window. S
 is stored from the record the run kept of it (``arbscan.agents.seeker_folder``), as CLOSED or
 SETTLED: the pair can be reviewed and its recorded books replayed, and nothing is collected live
 for it. A contract its venue still lists as open is stored from the venue, like any other.
+
+With ``WATCHLIST_CANDIDATES=seeker`` a pair can be stored and still not be on the Watchlist's
+list of candidates (``arbscan.agents.candidates``). Asking for such a pair here puts it on that
+list: nothing new is stored, the pair is stamped with the moment, and the answer says "added".
 """
 
 from __future__ import annotations
@@ -30,7 +34,7 @@ from __future__ import annotations
 import hashlib
 import os
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any
 
@@ -38,7 +42,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from arbscan.agents import candidates, seeker, seeker_folder
-from arbscan.contracts import MarketStatus, NormalizedMarket
+from arbscan.contracts import MarketStatus, NormalizedMarket, ReviewStatus
 from arbscan.db.models import AgentRunRow, CandidatePairRow, MarketRow, TopicContractRow
 from arbscan.review import current_status
 from arbscan.store import ensure_pair, upsert_market
@@ -103,11 +107,14 @@ def desk_run(session: Session, source: str | None = None) -> AgentRunRow | None:
     return run or _newest_run(session)
 
 
-def source_words(report: dict[str, Any] | None) -> str:
-    """Where a run's contracts came from, in one phrase."""
+def source_words(report: dict[str, Any] | None, started_at: datetime | None = None, today: date | None = None) -> str:
+    """Where a run's contracts came from, in one phrase. A listing is "today's" only on the day the run read it."""
     source = (report or {}).get("source") or {}
     if source.get("kind") == "folder":
         return f"{source.get('what') or 'a data folder'}, contracts and the Fed as of {source.get('as_of') or (report or {}).get('as_of')}"
+    read_on = started_at.astimezone(timezone.utc).date().isoformat() if started_at is not None else str((report or {}).get("as_of") or "")[:10]
+    if read_on and read_on != (today or datetime.now(timezone.utc).date()).isoformat():
+        return f"the contracts both venues listed as open on {read_on}"
     return "the contracts both venues list as open today"
 
 
@@ -190,6 +197,7 @@ def propose(session: Session, venues: Venues, refs: list[str], *, dry_run: bool 
     """Put the named relations on the watchlist as candidates. One result per ref, in the order asked."""
     now = now or datetime.now(timezone.utc)
     run = desk_run(session)
+    listing = candidates.feed(session, now)  # which pending pairs the Watchlist lists now
     report = (run.report or {}) if run is not None else {}
     folder = report.get("source") if (report.get("source") or {}).get("kind") == "folder" else None
     records = report.get("contract_records") or {}
@@ -221,8 +229,18 @@ def propose(session: Session, venues: Venues, refs: list[str], *, dry_run: bool 
         if kalshi_row is not None and polymarket_row is not None:
             pair = session.scalars(select(CandidatePairRow).where(CandidatePairRow.kalshi_market_id == kalshi_row.id, CandidatePairRow.polymarket_market_id == polymarket_row.id)).first()
             if pair is not None:
-                result.status, result.pair_id, result.page = "already_listed", str(pair.id), f"/pairs/{pair.id}"
-                result.review_status = current_status(session, pair, now).value
+                status = current_status(session, pair, now)
+                result.pair_id, result.page, result.review_status = str(pair.id), f"/pairs/{pair.id}", status.value
+                if status is not ReviewStatus.PENDING or listing.shows(pair.source, kalshi_id, polymarket_id, candidates.put_forward_at(pair.source, pair.suggestion, pair.created_at)):
+                    result.status = "already_listed"
+                    continue
+                # Stored, but not among the candidates the Watchlist lists: being asked for puts it there.
+                result.reason = "the pair was stored already and not listed; it is now listed under Candidates awaiting review"
+                if dry_run:
+                    result.status = "would_add"
+                    continue
+                pair.suggestion = {**(pair.suggestion or {}), candidates.ASKED_AT: now.isoformat()}
+                result.status = "added"
                 continue
 
         if folder is not None:
@@ -257,6 +275,7 @@ def propose(session: Session, venues: Venues, refs: list[str], *, dry_run: bool 
             note, suggestion = pair_note(item)
             suggestion["found_in"] = {name: folder.get(name) for name in ("what", "window", "as_of")}
             suggestion["checks"].append(f"Found in {source_words(report)}. Check that neither contract's rules changed after that day, and what each venue did when it settled.")
+            suggestion[candidates.ASKED_AT] = now.isoformat()
             pair, created = ensure_pair(session, kalshi_row, polymarket_row, source="SEEKER", note=f"{note} (from {folder.get('what') or 'a data folder'})", suggestion=suggestion)
             result.status = "added" if created else "already_listed"
             result.pair_id, result.page, result.review_status = str(pair.id), f"/pairs/{pair.id}", current_status(session, pair, now).value
@@ -285,17 +304,32 @@ def propose(session: Session, venues: Venues, refs: list[str], *, dry_run: bool 
         kalshi_row, _, _ = upsert_market(session, kalshi_market, now=now)
         polymarket_row, _, _ = upsert_market(session, polymarket_market, now=now)
         note, suggestion = pair_note(item)
+        suggestion[candidates.ASKED_AT] = now.isoformat()
         pair, created = ensure_pair(session, kalshi_row, polymarket_row, source="SEEKER", note=note, suggestion=suggestion)
         result.status = "added" if created else "already_listed"
         result.pair_id, result.page, result.review_status = str(pair.id), f"/pairs/{pair.id}", current_status(session, pair, now).value
     return out
 
 
-def listed_pairs(session: Session) -> set[tuple[str, str]]:
-    """(Kalshi ticker, Polymarket condition id) of every pair on the watchlist, whatever its review state."""
+def listed_pairs(session: Session, now: datetime | None = None) -> set[tuple[str, str]]:
+    """(Kalshi ticker, Polymarket condition id) of every pair a person finds on the Watchlist page, whatever its review state.
+
+    With ``WATCHLIST_CANDIDATES=seeker`` a pending pair can be stored without being listed
+    (``arbscan.agents.candidates``). Such a pair is left out, so the desk still offers to add it.
+    """
+    now = now or datetime.now(timezone.utc)
     kalshi, polymarket = {}, {}
     pairs = session.scalars(select(CandidatePairRow)).all()
     wanted = {pair.kalshi_market_id for pair in pairs} | {pair.polymarket_market_id for pair in pairs}
     for row in session.scalars(select(MarketRow).where(MarketRow.id.in_(wanted))) if wanted else []:
         (kalshi if row.venue == "KALSHI" else polymarket)[row.id] = row.external_id
-    return {(kalshi[pair.kalshi_market_id], polymarket[pair.polymarket_market_id]) for pair in pairs if pair.kalshi_market_id in kalshi and pair.polymarket_market_id in polymarket}
+    listing = candidates.feed(session, now)
+    found = set()
+    for pair in pairs:
+        if pair.kalshi_market_id not in kalshi or pair.polymarket_market_id not in polymarket:
+            continue
+        ids = (kalshi[pair.kalshi_market_id], polymarket[pair.polymarket_market_id])
+        # Only a pending pair can be held back, so the review state is read for the ones the list does not show.
+        if listing.shows(pair.source, *ids, candidates.put_forward_at(pair.source, pair.suggestion, pair.created_at)) or current_status(session, pair, now) is not ReviewStatus.PENDING:
+            found.add(ids)
+    return found

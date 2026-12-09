@@ -52,11 +52,11 @@ export default async function PairPage({
   const { pair, kalshi_market, polymarket_market, history } = data;
   const checks = pair.suggestion?.checks ?? [];
   // LIVE_PAIRS=approved: an approval is also what puts the pair on the Live page (the rule of /api/live/pairs), so the notice leads there.
-  const nowOnLive =
-    saved === "APPROVE" &&
-    pair.review_status === "APPROVED" &&
-    [pair.kalshi_market, pair.polymarket_market].every((market) => market.status === "OPEN" && market.data_origin === "LIVE") &&
-    (await getLiveView())?.pairs === "approved";
+  const approvedNow = saved === "APPROVE" && pair.review_status === "APPROVED" && (await getLiveView())?.pairs === "approved";
+  const trading = [pair.kalshi_market, pair.polymarket_market].every((market) => market.status === "OPEN" && market.data_origin === "LIVE");
+  const nowOnLive = approvedNow && trading;
+  // An approved pair of a closed or settled market is tracked, and the Live page has nothing to stream for it.
+  const notOnLive = approvedNow && !trading && [pair.kalshi_market, pair.polymarket_market].every((market) => market.data_origin === "LIVE");
 
   return (
     <>
@@ -87,6 +87,7 @@ export default async function PairPage({
                 It is on the <Link href="/live">Live page</Link> now, with both venues&apos; books.
               </>
             )}
+            {notOnLive && " It is not on the Live page: a market of this pair has closed or settled, so there are no live books for it."}
           </span>
         </div>
       )}

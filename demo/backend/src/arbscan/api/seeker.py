@@ -103,10 +103,11 @@ def get_seeker(
 
     matching = [item for item in items if keep(item)]
     # The stored flag is from the moment of the run; pairs are also added afterwards, through the desk.
+    # A pair that is stored but held back from the Watchlist's candidates counts as not on it, so it can be asked for.
     listed = listed_pairs(session)
     shown = []
     for item in matching[:limit]:
         ids = {member.get("venue"): member.get("id") for member in item.get("members") or []}
         on_watchlist = item.get("shape") == "SAME" and (ids.get("KALSHI"), ids.get("POLYMARKET")) in listed
         shown.append({**item, "ref": ref_of(item["key"]), "on_watchlist": on_watchlist, "cannot_add_because": None if on_watchlist else not_eligible(item)})
-    return SeekerOut(run=_run_out(run), source=source_words(report), report=report, recommendations=shown, matching=len(matching), stored=len(items), runs=[_run_out(item) for item in recent])
+    return SeekerOut(run=_run_out(run), source=source_words(report, run.started_at), report=report, recommendations=shown, matching=len(matching), stored=len(items), runs=[_run_out(item) for item in recent])

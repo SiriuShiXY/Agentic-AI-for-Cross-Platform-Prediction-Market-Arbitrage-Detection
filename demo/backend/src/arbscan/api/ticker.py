@@ -80,6 +80,17 @@ def _open_pairs(session: Session) -> list[tuple[CandidatePairRow, ReviewStatus]]
     return sorted(pairs, key=lambda item: (item[0].kalshi_market.close_at, item[0].kalshi_market.external_id))
 
 
+def _approved_but_closed(session: Session) -> int:
+    """Approved pairs with a market that has closed or settled. Nothing streams for them, so the Live page cannot show them."""
+    now = datetime.now(timezone.utc)
+    count = 0
+    for pair in session.scalars(select(CandidatePairRow)):
+        markets = (pair.kalshi_market, pair.polymarket_market)
+        if all(market.data_origin == DataOrigin.LIVE.value for market in markets) and any(market.status != MarketStatus.OPEN.value for market in markets):
+            count += review_status(verdict_for_rule_versions(session, pair, now)) is ReviewStatus.APPROVED
+    return count
+
+
 def _live_pairs(session: Session) -> list[tuple[CandidatePairRow, ReviewStatus]]:
     """The pairs the Live page shows, and so the Kalshi books that are read for it."""
     pairs = _open_pairs(session)
@@ -126,13 +137,14 @@ def live_pairs(session: Db) -> list[LivePairOut]:
 
 @router.get("/api/live/view", response_model=LiveViewOut)
 def live_view(session: Db) -> LiveViewOut:
-    """Which pairs the Live page shows (LIVE_PAIRS), and how many open pairs wait for a person's approval before it shows them."""
+    """Which pairs the Live page shows (LIVE_PAIRS), how many open pairs wait for a person's approval before it shows them, and how many approved pairs have closed."""
     mode = pairs_mode()
     statuses = [status for _, status in _open_pairs(session)]
     approved = statuses.count(ReviewStatus.APPROVED)
+    closed = _approved_but_closed(session)
     if mode == APPROVED:
-        return LiveViewOut(pairs=mode, shown=approved, held_back=len(statuses) - approved)
-    return LiveViewOut(pairs=mode, shown=len(statuses), held_back=0)
+        return LiveViewOut(pairs=mode, shown=approved, held_back=len(statuses) - approved, closed=closed)
+    return LiveViewOut(pairs=mode, shown=len(statuses), held_back=0, closed=closed)
 
 
 def _books_out(raw: dict[str, dict], ticks: dict[str, Decimal], read_at: datetime) -> dict[str, LiveBookOut]:

@@ -54,16 +54,18 @@ services:
       SEEKER_DESK_FLOW: ${SEEKER_DESK_FLOW:-seeker-desk}
       # Which Seeker run the box finds pairs in: fed-agent (the rules-reading agent over the
       # recorded Fed data folder, `make seeker-agent`), fed-folder (the relations Seeker over the
-      # same folder, `make seeker-fed`) or fed (what the venues list today). While the named
-      # source has no run, the newest Seeker run of any source stands in.
+      # same folder, `make seeker-fed`) or fed (what the venues list today, `make seeker-today`:
+      # the one source whose pairs are all open now). While the named source has no run, the
+      # newest Seeker run of any source stands in.
       SEEKER_DESK_SOURCE: ${SEEKER_DESK_SOURCE:-fed-agent}
       # The Seeker's own model step: auto (Langflow's flow seeker-reader when it runs), langflow or off.
       SEEKER_LLM: ${SEEKER_LLM:-auto}
       # What the Watchlist lists under "Candidates awaiting review". matcher: every pair the name
-      # matcher proposes, from the first minute. seeker: a name-matched pair only once the Seeker's
-      # newest run over the live markets (`make seeker-live`) has read it as paying in the same
-      # cases, so the list starts empty and fills while that run reads; `make seeker-clear` empties
-      # it again. No pair is deleted either way, and the Live page is the same.
+      # matcher proposes, from the first minute. seeker: a pair only once the Seeker's newest run
+      # over the live markets (`make seeker-live`) has read it as paying in the same cases, or the
+      # "Ask the Seeker" box has added it, so the list starts empty and fills while that run reads
+      # or the box is asked; `make seeker-clear` empties it again. No pair is deleted either way,
+      # and the Live page is the same.
       WATCHLIST_CANDIDATES: ${WATCHLIST_CANDIDATES:-matcher}
       # Which pairs the Live page shows. all: every open pair nobody rejected, the ones the worker
       # scans. approved: only pairs a person approved on the Watchlist, so the page starts empty and

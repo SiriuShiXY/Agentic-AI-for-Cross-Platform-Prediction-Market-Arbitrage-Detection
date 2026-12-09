@@ -80,7 +80,7 @@ def test_approved_keeps_the_page_to_pairs_a_person_approved(monkeypatch, stored)
     assert list(ticker._live_ticks(stored)) == ["KXFEDDECISION-26DEC-H0"]
     # Three more wait for a decision: two never reviewed and one whose approval was taken back. The rejected pair is not one of them.
     view = ticker.live_view(stored)
-    assert (view.pairs, view.shown, view.held_back) == ("approved", 1, 3)
+    assert (view.pairs, view.shown, view.held_back, view.closed) == ("approved", 1, 3, 0)
 
 
 def test_a_pair_joins_the_page_when_it_is_approved_and_leaves_when_that_is_taken_back(monkeypatch, stored):
@@ -102,6 +102,18 @@ def test_an_approved_pair_whose_market_closed_is_on_neither_page(monkeypatch):
     for value in ("all", "approved"):
         monkeypatch.setenv("LIVE_PAIRS", value)
         assert _tickers(ticker.live_pairs(session)) == ["H25"], value
+        assert ticker.live_view(session).closed == 1, value  # the page can say why an approved pair is missing
+
+
+def test_only_approved_pairs_of_a_closed_market_are_counted_as_closed(monkeypatch):
+    monkeypatch.setenv("LIVE_PAIRS", "approved")
+    monkeypatch.setattr(ticker, "verdict_for_rule_versions", lambda session, pair, now: pair.verdict)
+    settled = [_pair("H0", Verdict.EQUIVALENT, kalshi_status="SETTLED"), _pair("C25", None, kalshi_status="SETTLED"), _pair("C26", Verdict.NON_EQUIVALENT, kalshi_status="SETTLED")]
+    view = ticker.live_view(_Session(settled))
+    assert (view.shown, view.held_back, view.closed) == (0, 0, 1)  # approved and settled: tracked, and nothing to stream
+    sample = _pair("H25", Verdict.EQUIVALENT, kalshi_status="CLOSED")
+    sample.kalshi_market.data_origin = sample.polymarket_market.data_origin = "SYNTHETIC"  # the demo sample is not a live pair
+    assert ticker.live_view(_Session([sample])).closed == 0
 
 
 def test_with_nothing_approved_the_page_is_empty_and_no_book_is_read(monkeypatch):

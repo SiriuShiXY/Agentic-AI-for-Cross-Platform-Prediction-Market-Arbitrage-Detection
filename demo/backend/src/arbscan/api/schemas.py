@@ -194,10 +194,10 @@ class CandidateRun(BaseModel):
 class CandidatesOut(BaseModel):
     """What the Watchlist lists under "Candidates awaiting review" (arbscan.agents.candidates)."""
 
-    mode: str  # matcher: every pending pair. seeker: a name-matched pair only once the Seeker read it as the same
+    mode: str  # matcher: every pending pair. seeker: a pair only once the Seeker's live run read it as the same, or the box added it
     state: str  # all | none | cleared | running | stopped | finished
     pair_ids: list[UUID]  # the pending pairs the list shows
-    held_back: int  # pending name-matched pairs it does not show
+    held_back: int  # pending pairs of two open markets it does not show: stored, and waiting for the Seeker's run or the box
     cleared_at: UtcDatetime | None
     run: CandidateRun | None
 
@@ -554,6 +554,7 @@ class LiveViewOut(BaseModel):
     pairs: Literal["all", "approved"]  # all: every open pair nobody rejected. approved: only pairs a person approved
     shown: int
     held_back: int  # open pairs awaiting review, kept off the page until a person approves them; 0 while every pair is shown
+    closed: int  # approved pairs the page cannot show: one of their markets has closed or settled, so it has no live book
 
 
 class LiveBookOut(BaseModel):

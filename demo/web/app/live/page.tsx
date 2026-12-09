@@ -17,6 +17,9 @@ export default async function LivePage() {
   // LIVE_PAIRS=approved: a pair is shown only once a person approved it on the Watchlist.
   const approvedOnly = view?.pairs === "approved";
   const waiting = approvedOnly ? (view?.held_back ?? 0) : 0;
+  // Approved pairs with a market that closed or settled: tracked on the Watchlist, but nothing streams for them.
+  const closed = approvedOnly ? (view?.closed ?? 0) : 0;
+  const closedLine = `${count(closed, "approved pair")} ${closed === 1 ? "has" : "have"} a market that closed or settled, so there are no live books for ${closed === 1 ? "it" : "them"}.`;
 
   return (
     <>
@@ -31,6 +34,7 @@ export default async function LivePage() {
         {approvedOnly && pairs.length > 0 && (
           <p className="muted">
             Shown: the {count(pairs.length, "pair")} a person approved on the Watchlist.
+            {closed > 0 && ` Not shown: ${closedLine}`}
             {waiting > 0 && ` ${count(waiting, "more pair")} ${waiting === 1 ? "is" : "are"} stored and priced, and ${waiting === 1 ? "it appears" : "each appears"} here once it is approved.`}
           </p>
         )}
@@ -42,9 +46,10 @@ export default async function LivePage() {
         <section className="card empty">
           {/* Nothing is streaming yet, so the page can simply ask again: the first approval then shows up by itself. */}
           <AutoRefresh seconds={5} />
-          <h2>No approved pair yet</h2>
+          <h2>{closed > 0 ? "No approved pair is trading" : "No approved pair yet"}</h2>
           <p>
-            This page shows a pair once a person has approved it. Open a candidate on the <Link href="/watchlist">Watchlist</Link>, compare the two rule
+            This page shows a pair once a person has approved it{closed > 0 ? ", while both its markets are open" : ""}.{closed > 0 && ` ${closedLine}`} Open a
+            candidate on the <Link href="/watchlist">Watchlist</Link>, compare the two rule
             texts and choose <strong>Approve and track</strong>: the pair appears here with both venues&apos; books.
             {waiting > 0 && ` ${count(waiting, "pair")} ${waiting === 1 ? "is" : "are"} stored and priced in the meantime.`}
           </p>

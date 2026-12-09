@@ -116,7 +116,7 @@ def get_desk(session: Db) -> DeskOut:
         flow=desk().settings.flow,
         ready=problem is None,
         problem=problem,
-        source=source_words(run.report) if run is not None else None,
+        source=source_words(run.report, run.started_at) if run is not None else None,
         run_at=run.started_at.isoformat() if run is not None else None,
     )
 

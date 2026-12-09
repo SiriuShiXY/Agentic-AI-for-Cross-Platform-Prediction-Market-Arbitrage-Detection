@@ -26,7 +26,7 @@ FED_WINDOW ?= 2026-05-14 to 2026-05-22
 SEEKER_ANSWERS ?= $(CURDIR)/demo/langflow/answers/fed-folder
 
 .DEFAULT_GOAL := help
-.PHONY: help demo sample live backfill verifier executor agent seeker-fed seeker-agent seeker-live seeker-clear collect-kalshi collect-polymarket up down reset build migrate seed evaluate verify urls test logs ps psql
+.PHONY: help demo sample live backfill verifier executor agent seeker-fed seeker-agent seeker-live seeker-clear seeker-today collect-kalshi collect-polymarket up down reset build migrate seed evaluate verify urls test logs ps psql
 
 help: ## List the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -96,8 +96,11 @@ seeker-live: .env ## Run the same Seeker flow over the open Fed markets the scan
 	$(COMPOSE) --progress quiet --profile agent run --rm -T --no-deps api \
 		python -m arbscan.agents.rules_seeker --source live $(SEEKER_AGENT_ARGS)
 
-seeker-clear: .env ## With WATCHLIST_CANDIDATES=seeker: empty the Watchlist's candidates until the next make seeker-live. Keeps every pair, run and decision
+seeker-clear: .env ## With WATCHLIST_CANDIDATES=seeker: empty the Watchlist's candidates (the run's and the ones the box added) until the next make seeker-live or the next ask in the box. Keeps every pair, run and decision
 	$(RUN) python -m arbscan.agents.candidates clear
+
+seeker-today: .env ## Run the Seeker over the contracts both venues list today (the Verifier's listing); stored as fed. With SEEKER_DESK_SOURCE=fed the "Ask the Seeker" box finds its pairs in it. By naming rule only: about three minutes, no model call
+	$(COMPOSE) --progress quiet run --rm -T --no-deps --env SEEKER_LLM=off api python -m arbscan.agents.seeker --show 8
 
 collect-kalshi: ## Record Kalshi's Fed order books into SQLite with the collectors/kalshi/ recorder (REST every second; COLLECT_ARGS="--source ws" for the tick-by-tick websocket, needs a Kalshi key); needs uv
 	cd collectors/kalshi && uv run --python 3.13 --with-requirements requirements.txt python scripts/run_live.py $(COLLECT_ARGS)

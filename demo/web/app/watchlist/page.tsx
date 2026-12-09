@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Watchlist" };
 
 export default async function WatchlistPage() {
   const [pairs, desk, feed, live] = await Promise.all([listPairs(), getDesk(), getCandidates(), getLiveView()]);
-  // WATCHLIST_CANDIDATES=seeker: a name-matched pair is a candidate only once the Seeker read it as paying in the same cases.
+  // WATCHLIST_CANDIDATES=seeker: a pair is a candidate only once the Seeker's live run read it as paying in the same cases, or the box below added it.
   const bySeeker = feed?.mode === "seeker";
   // LIVE_PAIRS=approved: the Live page shows a pair only once it is approved here.
   const liveNeedsApproval = live?.pairs === "approved";
@@ -33,7 +33,7 @@ export default async function WatchlistPage() {
           Pairs a person has approved are tracked: every scan round prices both directions, and only they can count as an arbitrage
           {liveNeedsApproval ? " or appear on the Live page" : ""}.{" "}
           {bySeeker
-            ? "Candidates are the pairs the Seeker read as paying in the same cases from both rule texts, and each one waits here until someone compares the two rule texts and approves or rejects it."
+            ? "Candidates are the pairs the Seeker read as paying in the same cases from both rule texts, and the ones added through the box below. Each one waits here until someone compares the two rule texts and approves or rejects it."
             : "Candidates are proposed by matching market names, so each one waits here until someone compares the two rule texts and approves or rejects it."}
         </p>
         <p className="muted">{lastScan ? `Quotes from the scan round of ${formatTime(lastScan)}; the page refreshes itself.` : "No scan round yet."}</p>
@@ -74,7 +74,7 @@ export default async function WatchlistPage() {
           <div className="card__head">
             <h2>Candidates awaiting review</h2>
             <span className="muted">
-              {pending.length} read as the same by the Seeker, or proposed through the box above · open ones are scanned every round, but not counted until
+              {pending.length} read as the same by the Seeker, or added through the box above · open ones are scanned every round, but not counted until
               approved
             </span>
           </div>
@@ -116,9 +116,8 @@ function SeekerFeed({ feed, onLive }: { feed: Candidates; onLive: boolean }) {
   const howToFill = (
     <>
       Run <code>make seeker-live</code>: it reads each Kalshi contract with its Polymarket candidates and both rule texts, and a pair appears here as soon as it
-      is read as paying in the same cases.
-      {held > 0 &&
-        ` ${count(held, "pair")} matched by name ${held === 1 ? "waits" : "wait"} for that, stored and priced in the meantime${onLive ? " and shown on the Live page" : ""}.`}
+      is read as paying in the same cases. A pair the box above adds appears here too.
+      {held > 0 && ` ${count(held, "stored pair")} ${held === 1 ? "waits" : "wait"} for one or the other${onLive ? ", shown on the Live page in the meantime" : ""}.`}
     </>
   );
   if (!run || feed.state === "none") {
@@ -136,7 +135,7 @@ function SeekerFeed({ feed, onLive }: { feed: Candidates; onLive: boolean }) {
   const notListed = [
     run.unpaired > 0 && `${count(run.unpaired, "pair")} it read as the same ${run.unpaired === 1 ? "is" : "are"} not stored as a pair, so the list cannot show ${run.unpaired === 1 ? "it" : "them"}.`,
     held > 0 &&
-      `${count(held, "pair")} matched by name ${held === 1 ? "is" : "are"} not listed: the Seeker has not read ${held === 1 ? "it" : "them"} as the same${feed.state === "running" ? " so far" : ""}.`,
+      `${count(held, "stored pair")} ${held === 1 ? "is" : "are"} not listed: the Seeker has not read ${held === 1 ? "it" : "them"} as the same${feed.state === "running" ? " so far" : ""}, and the box above was not asked for ${held === 1 ? "it" : "them"}.`,
   ].filter(Boolean);
   return (
     <>

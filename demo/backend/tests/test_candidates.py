@@ -136,8 +136,9 @@ def test_which_pending_pairs_are_listed():
     built, row = _run()
     nothing_read = candidates.of_run(row, NOW)
     assert not nothing_read.shows("RULE_BASED", KALSHI, "0xa")
-    assert nothing_read.shows("SEEKER", KALSHI, "0xa") and nothing_read.shows("MANUAL", KALSHI, "0xa")  # only name-matched pairs are held back
-    assert not Feed(mode="seeker", state=NONE).shows("RULE_BASED", KALSHI, "0xa")
+    assert not nothing_read.shows("SEEKER", KALSHI, "0xa")  # a pair a listing run of the Seeker stored by itself: nobody asked for it either
+    assert nothing_read.shows("MANUAL", KALSHI, "0xa")  # a pair proposed by hand is never held back
+    assert not Feed(mode="seeker", state=NONE).shows("RULE_BASED", KALSHI, "0xa") and not Feed(mode="seeker", state=NONE).shows("SEEKER", KALSHI, "0xa")
 
     _answer(built, row, {"0xa": ["hold"], "0xb": ["cut 25"]})
     read = candidates.of_run(row, NOW)
@@ -157,8 +158,48 @@ def test_clearing_takes_the_run_off_the_list_and_keeps_it():
     assert json.dumps({name: value for name, value in row.report.items() if name != CLEARED_AT}, sort_keys=True) == kept
 
     again = candidates.clear(_Session(row), NOW + timedelta(hours=1))
-    assert again.state == CLEARED and row.report[CLEARED_AT] == NOW.isoformat()  # the first mark stands
+    # Clearing again moves the mark: what the box added since the first time goes off the list too.
+    assert again.state == CLEARED and again.cleared_at == NOW and row.report[CLEARED_AT] == (NOW + timedelta(hours=1)).isoformat()
+    assert candidates.of_run(row, NOW + timedelta(hours=2)).emptied_at == NOW + timedelta(hours=1)
     assert candidates.clear(_Session(None), NOW).state == NONE
+
+
+def test_when_the_seeker_put_a_pair_forward_outside_its_live_run():
+    created, asked = NOW - timedelta(days=3), NOW - timedelta(minutes=5)
+    stamp = {candidates.ASKED_AT: asked.isoformat(), "checks": []}
+    assert candidates.put_forward_at("RULE_BASED", stamp, created) == asked  # a stored pair the box was asked for
+    assert candidates.put_forward_at("SEEKER", stamp, created) == asked  # the newest ask counts, not the day it was created
+    assert candidates.put_forward_at("SEEKER", {"asked_through": "desk"}, created) == created  # the box created it before stamps were kept
+    assert candidates.put_forward_at("SEEKER", {"matcher": "seeker-1"}, created) is None and candidates.put_forward_at("SEEKER", None, created) is None  # a listing run's own proposal: nobody asked
+    assert candidates.put_forward_at("RULE_BASED", {"checks": []}, created) is None and candidates.put_forward_at("MANUAL", None, created) is None
+    assert candidates.put_forward_at("RULE_BASED", {candidates.ASKED_AT: "yesterday"}, created) is None  # an unreadable stamp is no stamp
+
+
+def test_a_pair_the_box_adds_is_listed_until_the_list_is_emptied_again():
+    asked = NOW - timedelta(minutes=5)
+    # Before the Seeker's first live run nothing can empty the list, so what the box adds stays.
+    assert Feed(mode="seeker", state=NONE).shows("RULE_BASED", KALSHI, "0xb", asked) and Feed(mode="seeker", state=NONE).shows("SEEKER", KALSHI, "0xb", asked)
+    assert Feed(mode="matcher", state="all").shows("RULE_BASED", KALSHI, "0xb", asked)
+
+    built, row = _run(status="ATTENTION", started=NOW - timedelta(hours=1))
+    _answer(built, row, {"0xa": ["hold"], "0xb": ["cut 25"]})
+    finished = candidates.of_run(row, NOW)
+    assert finished.emptied_at == NOW - timedelta(hours=1)
+    assert finished.shows("RULE_BASED", KALSHI, "0xb", asked)  # not read as the same, but asked for after the run began
+    assert not finished.shows("RULE_BASED", KALSHI, "0xb", NOW - timedelta(hours=2))  # asked for before it: the run started the list empty
+    assert not finished.shows("SEEKER", KALSHI, "0xb", NOW - timedelta(hours=2)) and finished.shows("SEEKER", KALSHI, "0xb", asked)
+    assert finished.shows("RULE_BASED", KALSHI, "0xa", NOW - timedelta(hours=2)) and finished.shows("SEEKER", KALSHI, "0xa", NOW - timedelta(days=2))  # read as the same: listed whatever else
+    assert finished.shows("MANUAL", KALSHI, "0xb")  # a pair proposed by hand is never held back
+
+    candidates.clear(_Session(row), NOW)
+    cleared = candidates.of_run(row, NOW + timedelta(minutes=1))
+    assert cleared.emptied_at == NOW
+    assert not cleared.shows("RULE_BASED", KALSHI, "0xb", asked) and not cleared.shows("SEEKER", KALSHI, "0xb", asked)  # emptied: the box's pairs go too
+    assert not cleared.shows("RULE_BASED", KALSHI, "0xa", asked)  # and so does what the run read
+    assert cleared.shows("RULE_BASED", KALSHI, "0xb", NOW + timedelta(seconds=30)) and cleared.shows("SEEKER", KALSHI, "0xb", NOW + timedelta(seconds=30))  # asked for again afterwards
+
+    _, new = _run()  # the next run starts the list empty, for the box's pairs as well
+    assert not candidates.of_run(new, NOW).shows("RULE_BASED", KALSHI, "0xb", asked)
 
 
 def test_a_new_run_starts_the_list_empty_again():
