@@ -1,7 +1,7 @@
 // Server-side access to the API. Pages are rendered on the server, so the browser never talks to
 // the API directly and no CORS setup is needed. Everything here reads, except postReview.
 
-import type { Candidates, DailyUpdate, Desk, EvaluationDetail, LivePair, Pair, PairDetail, PairHistory, ReviewDecision } from "./types";
+import type { Candidates, DailyUpdate, Desk, EvaluationDetail, LivePair, LiveView, Pair, PairDetail, PairHistory, ReviewDecision } from "./types";
 
 const API_BASE = (process.env.API_INTERNAL_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
@@ -53,6 +53,15 @@ export function getPairHistory(pairId: string, days: number, bins = 240): Promis
 /** The pairs the Live page shows, with where each venue's book is found. */
 export function getLivePairs(): Promise<LivePair[]> {
   return get<LivePair[]>("/api/live/pairs");
+}
+
+/** Which pairs the Live page shows. Null when the API cannot be reached or does not have this yet: the pages then read as if it showed every pair. */
+export async function getLiveView(): Promise<LiveView | null> {
+  try {
+    return await get<LiveView>("/api/live/view");
+  } catch {
+    return null;
+  }
 }
 
 /** Kalshi's current books, passed through as-is so the Live page can ask for them from the web app's own origin. */

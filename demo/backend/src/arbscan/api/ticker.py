@@ -10,6 +10,11 @@ endpoint is read instead - at most once a second, however many pages are open, i
 call. The answer says which source it came from.
 
 Nothing read here is stored, and nothing is priced: the Live page shows what the venues show.
+
+Which pairs: every pair of two open markets that nobody rejected, the ones the worker scans. With
+``LIVE_PAIRS=approved`` only the pairs a person approved on the Watchlist, so the page starts
+empty and a pair appears once it is approved. Nothing but this page changes: the worker scans the
+same pairs either way.
 """
 
 from __future__ import annotations
@@ -25,7 +30,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from arbscan.api.deps import Db
-from arbscan.api.schemas import KalshiBooksOut, LiveBookOut, LivePairOut
+from arbscan.api.schemas import KalshiBooksOut, LiveBookOut, LivePairOut, LiveViewOut
 from arbscan.contracts import DataOrigin, MarketStatus, Outcome, ReviewStatus
 from arbscan.db.models import CandidatePairRow, MarketRow
 from arbscan.db.queries import verdict_for_rule_versions
@@ -53,8 +58,15 @@ _stream_ready = False
 _markets_lock = threading.Lock()
 _markets_cache: tuple[float, dict[str, Decimal]] | None = None
 
+ALL, APPROVED = "all", "approved"  # the values of LIVE_PAIRS
 
-def _live_pairs(session: Session) -> list[tuple[CandidatePairRow, ReviewStatus]]:
+
+def pairs_mode() -> str:
+    """Which pairs the Live page shows. Anything but ``approved`` is ``all``, so a typing mistake changes nothing."""
+    return APPROVED if (os.environ.get("LIVE_PAIRS") or "").strip().lower() == APPROVED else ALL
+
+
+def _open_pairs(session: Session) -> list[tuple[CandidatePairRow, ReviewStatus]]:
     """Pairs of two open live markets that nobody has rejected - the ones the worker scans."""
     now = datetime.now(timezone.utc)
     pairs = []
@@ -66,6 +78,14 @@ def _live_pairs(session: Session) -> list[tuple[CandidatePairRow, ReviewStatus]]
         if status is not ReviewStatus.REJECTED:
             pairs.append((pair, status))
     return sorted(pairs, key=lambda item: (item[0].kalshi_market.close_at, item[0].kalshi_market.external_id))
+
+
+def _live_pairs(session: Session) -> list[tuple[CandidatePairRow, ReviewStatus]]:
+    """The pairs the Live page shows, and so the Kalshi books that are read for it."""
+    pairs = _open_pairs(session)
+    if pairs_mode() == APPROVED:
+        return [(pair, status) for pair, status in pairs if status is ReviewStatus.APPROVED]
+    return pairs
 
 
 def _fee(market: MarketRow) -> tuple[str | None, str | None]:
@@ -102,6 +122,17 @@ def live_pairs(session: Db) -> list[LivePairOut]:
             )
         )
     return out
+
+
+@router.get("/api/live/view", response_model=LiveViewOut)
+def live_view(session: Db) -> LiveViewOut:
+    """Which pairs the Live page shows (LIVE_PAIRS), and how many open pairs wait for a person's approval before it shows them."""
+    mode = pairs_mode()
+    statuses = [status for _, status in _open_pairs(session)]
+    approved = statuses.count(ReviewStatus.APPROVED)
+    if mode == APPROVED:
+        return LiveViewOut(pairs=mode, shown=approved, held_back=len(statuses) - approved)
+    return LiveViewOut(pairs=mode, shown=len(statuses), held_back=0)
 
 
 def _books_out(raw: dict[str, dict], ticks: dict[str, Decimal], read_at: datetime) -> dict[str, LiveBookOut]:

@@ -65,6 +65,10 @@ services:
       # cases, so the list starts empty and fills while that run reads; `make seeker-clear` empties
       # it again. No pair is deleted either way, and the Live page is the same.
       WATCHLIST_CANDIDATES: ${WATCHLIST_CANDIDATES:-matcher}
+      # Which pairs the Live page shows. all: every open pair nobody rejected, the ones the worker
+      # scans. approved: only pairs a person approved on the Watchlist, so the page starts empty and
+      # a pair appears once it is approved. The worker scans the same pairs either way.
+      LIVE_PAIRS: ${LIVE_PAIRS:-all}
       # Optional. A Kalshi API key lets the Live page read Kalshi over its WebSocket (every change)
       # instead of REST once a second. Read-only market data; no order is ever sent. Either put the
       # private key file at secrets/kalshi_private_key.pem (mounted below) or the PEM itself in

@@ -680,7 +680,9 @@ export function LiveBoard({ pairs }: { pairs: LivePair[] }) {
         <section className="card">
           <div className="card__head">
             <h2>Best prices, YES side</h2>
-            <span className="muted">{pairs.length} pairs · price over size · a figure lights up when it moves · pick a row to see its books</span>
+            <span className="muted">
+              {pairs.length} {pairs.length === 1 ? "pair" : "pairs"} · price over size · a figure lights up when it moves · pick a row to see its books
+            </span>
           </div>
           <div className="table-wrap">
             <table className="table table--tight quotes">

@@ -8,7 +8,7 @@ import { HistoryChart } from "@/components/history-chart";
 import { PairMarkets, QuoteHead, QuoteRow, ReviewBadge } from "@/components/pairs";
 import { RulesPanel } from "@/components/rules";
 import { Amount, Badge, Meta } from "@/components/ui";
-import { ApiError, getPair, getPairHistory } from "@/lib/api";
+import { ApiError, getLiveView, getPair, getPairHistory } from "@/lib/api";
 import { REVIEW_LABEL, VERDICT_SOURCE_LABEL, formatDecimal, formatDuration, formatMinute, formatQty, formatShare, formatTime } from "@/lib/format";
 import type { PairDetail, PairHistory } from "@/lib/types";
 
@@ -51,6 +51,12 @@ export default async function PairPage({
   }
   const { pair, kalshi_market, polymarket_market, history } = data;
   const checks = pair.suggestion?.checks ?? [];
+  // LIVE_PAIRS=approved: an approval is also what puts the pair on the Live page (the rule of /api/live/pairs), so the notice leads there.
+  const nowOnLive =
+    saved === "APPROVE" &&
+    pair.review_status === "APPROVED" &&
+    [pair.kalshi_market, pair.polymarket_market].every((market) => market.status === "OPEN" && market.data_origin === "LIVE") &&
+    (await getLiveView())?.pairs === "approved";
 
   return (
     <>
@@ -73,7 +79,15 @@ export default async function PairPage({
       {saved && SAVED[saved] && (
         <div className="notice notice--info" role="status">
           <strong>Saved</strong>
-          <span>{SAVED[saved]}</span>
+          <span>
+            {SAVED[saved]}
+            {nowOnLive && (
+              <>
+                {" "}
+                It is on the <Link href="/live">Live page</Link> now, with both venues&apos; books.
+              </>
+            )}
+          </span>
         </div>
       )}
       {error && ERRORS[error] && (

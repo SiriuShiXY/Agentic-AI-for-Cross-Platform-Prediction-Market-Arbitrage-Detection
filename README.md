@@ -175,11 +175,23 @@ WATCHLIST_CANDIDATES=seeker     # in .env, then `make live` again
 
 the Seeker feeds that list instead (`agents/candidates.py`). The list starts empty. `make seeker-live` reads each open Kalshi Fed contract with its Polymarket candidates and both rule texts, and a name-matched pair appears on the list as soon as the run reads it as paying in exactly the same cases: one pair after another while the run is going, with the page following it. The next run starts the list empty again, and `make seeker-clear` empties it without a run.
 
-Only what the list shows changes. The name-matched pairs stay stored, the worker prices them every round and the Live page shows all of them; no pair, run or decision is deleted. Pairs a person approved or rejected are never held back, and neither are pairs added through the box below or by hand. Nothing here creates a pair either: one the run reads as the same but the name matcher did not pair is counted on the page and not listed.
+Only what the list shows changes. The name-matched pairs stay stored, the worker prices them every round and the Live page shows all of them (unless `LIVE_PAIRS=approved`, below); no pair, run or decision is deleted. Pairs a person approved or rejected are never held back, and neither are pairs added through the box below or by hand. Nothing here creates a pair either: one the run reads as the same but the name matcher did not pair is counted on the page and not listed.
 
 In this mode the live run does not become the run the box below answers from, unless no other Seeker run is stored or `SEEKER_DESK_SOURCE=fed-live` names it.
 
 `GET /api/candidates` returns the listed pairs and where the run stands; a run that kept nothing for 15 minutes is shown as stopped. The five-contract sample above took about 5 s per contract, so the 50 Kalshi contracts open in December 2026 are an estimated 4 to 5 minutes; `make seeker-live SEEKER_AGENT_ARGS="--limit 10"` reads the first ten.
+
+### Only approved pairs on the Live page
+
+By default the Live page shows every open pair nobody rejected, so it is full as soon as the worker has proposed its pairs. With
+
+```bash
+LIVE_PAIRS=approved             # in .env, then `make live` again
+```
+
+it shows a pair only once a person has approved it. The page starts empty and says so. On the Watchlist, "Compare rules and decide" opens a candidate with both rule texts; "Approve and track" there needs the reviewer's name, and the pair is then on the Live page with both venues' books. "Back to awaiting review" or "Reject" takes it off again, and so does a rule text that a venue changes, because the approval was for the two texts as they were.
+
+Only the Live page changes (`api/ticker.py`): Kalshi's books are read for the pairs on it, and the worker scans and prices the same pairs as before. `GET /api/live/view` says which pairs the page shows and how many wait for an approval. Together with `WATCHLIST_CANDIDATES=seeker` the path of a pair is: the Seeker reads both rule texts, the pair becomes a candidate, a person approves it, and it is tracked and on the Live page.
 
 ### Ask the Seeker
 

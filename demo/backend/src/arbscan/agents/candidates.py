@@ -11,9 +11,10 @@ cases. The list is empty before that run, fills while it reads, and starts empty
 next run.
 
 Only what the list shows changes. No pair is written or deleted here: the name-matched pairs stay
-stored, the worker keeps pricing them and the Live page keeps showing them. A pair a person has
-approved or rejected is never held back, and neither is one proposed through the "Ask the Seeker"
-box or by hand.
+stored, the worker keeps pricing them and the Live page keeps showing them (unless
+``LIVE_PAIRS=approved`` keeps that page to approved pairs, see ``arbscan.api.ticker``). A pair a
+person has approved or rejected is never held back, and neither is one proposed through the
+"Ask the Seeker" box or by hand.
 
 ``clear`` (``make seeker-clear``) empties the list without a new run: it marks the newest run as
 no longer feeding it. The run itself is kept.

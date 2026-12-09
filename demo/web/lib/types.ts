@@ -430,6 +430,15 @@ export interface LivePair {
   polymarket_fee_rate: Decimal | null;
 }
 
+/** Which pairs the Live page shows (GET /api/live/view, set by LIVE_PAIRS). */
+export interface LiveView {
+  /** all: every open pair nobody rejected. approved: only pairs a person approved on the Watchlist. */
+  pairs: "all" | "approved";
+  shown: number;
+  /** Open pairs awaiting review that the page holds back until a person approves them; 0 while it shows every pair. */
+  held_back: number;
+}
+
 /** One YES book, best price first on each side, as [price, size]. */
 export interface LiveBook {
   bids: Array<[Decimal, Decimal]>;

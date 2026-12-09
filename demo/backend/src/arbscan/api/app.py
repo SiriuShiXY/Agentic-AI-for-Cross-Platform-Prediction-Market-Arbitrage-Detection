@@ -9,11 +9,13 @@ that reads a venue is the Live page's relay of Kalshi's current books (``arbscan
     GET  /api/overview                                     arbitrage episodes of the last N days
     GET  /api/pairs, /api/pairs/{pair_id}                  candidate pairs, review state, latest quotes
     POST /api/pairs/{pair_id}/review                       approve / reject / reset a pair
+    GET  /api/candidates                                   which pending pairs the Watchlist lists, and what feeds that list (WATCHLIST_CANDIDATES)
     GET  /api/funnel, /api/funnel.csv, /api/episodes.csv   stage survival and exports
     GET  /api/agents/verifier                              the Verifier's latest report, recent runs, the Seeker's queue
     GET  /api/agents/seeker/tasks                          contracts handed to the Seeker
     GET  /api/desk, POST /api/desk/ask, GET /api/desk/jobs/{id}   the "Ask the Seeker" box: one fixed question to the Langflow agent
     GET  /api/live/pairs, /api/live/kalshi-books           the Live page: its pairs, and Kalshi's books this second
+    GET  /api/live/view                                    which pairs the Live page shows: all, or only approved ones (LIVE_PAIRS)
     GET  /api/executor                                     the simulated executor's runs, one in detail, and the tick store
     GET  /api/executor/runs/{run_id}/trades.csv            every decision of one run
     GET  /healthz                                          liveness, including the database

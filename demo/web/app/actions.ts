@@ -27,6 +27,7 @@ export async function submitReview(formData: FormData): Promise<void> {
     throw error;
   }
   revalidatePath("/watchlist");
+  revalidatePath("/live"); // with LIVE_PAIRS=approved a decision changes which pairs that page shows
   revalidatePath(page);
   redirect(`${page}?saved=${decision}`);
 }

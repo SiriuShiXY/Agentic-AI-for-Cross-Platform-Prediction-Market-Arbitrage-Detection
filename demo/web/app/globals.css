@@ -706,6 +706,12 @@ code {
   color: inherit;
 }
 
+/* A link in a notice takes the notice's colour, so the underline is what marks it. */
+.notice a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .notice--synthetic {
   color: var(--synthetic);
   background: var(--synthetic-bg);

@@ -548,6 +548,14 @@ class LivePairOut(BaseModel):
     polymarket_fee_rate: Decimal | None
 
 
+class LiveViewOut(BaseModel):
+    """Which pairs the Live page shows (``LIVE_PAIRS``)."""
+
+    pairs: Literal["all", "approved"]  # all: every open pair nobody rejected. approved: only pairs a person approved
+    shown: int
+    held_back: int  # open pairs awaiting review, kept off the page until a person approves them; 0 while every pair is shown
+
+
 class LiveBookOut(BaseModel):
     """One YES book, best price first on each side, as ``[price, size]``."""
 

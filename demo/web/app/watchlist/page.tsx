@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { PairQuotes, QuoteHead } from "@/components/pairs";
 import { SeekerDesk } from "@/components/seeker-desk";
-import { getCandidates, getDesk, listPairs } from "@/lib/api";
+import { getCandidates, getDesk, getLiveView, listPairs } from "@/lib/api";
 import { formatMinute, formatTime } from "@/lib/format";
 import type { Candidates, Pair } from "@/lib/types";
 
@@ -13,9 +13,11 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Watchlist" };
 
 export default async function WatchlistPage() {
-  const [pairs, desk, feed] = await Promise.all([listPairs(), getDesk(), getCandidates()]);
+  const [pairs, desk, feed, live] = await Promise.all([listPairs(), getDesk(), getCandidates(), getLiveView()]);
   // WATCHLIST_CANDIDATES=seeker: a name-matched pair is a candidate only once the Seeker read it as paying in the same cases.
   const bySeeker = feed?.mode === "seeker";
+  // LIVE_PAIRS=approved: the Live page shows a pair only once it is approved here.
+  const liveNeedsApproval = live?.pairs === "approved";
   const listed = new Set(feed?.pair_ids ?? []);
   const tracked = pairs.filter((pair) => pair.review_status === "APPROVED");
   const pending = pairs.filter((pair) => pair.review_status === "PENDING" && (!bySeeker || listed.has(pair.id)));
@@ -28,7 +30,8 @@ export default async function WatchlistPage() {
       <div className="page-head">
         <h1>Watchlist</h1>
         <p>
-          Pairs a person has approved are tracked: every scan round prices both directions, and only they can count as an arbitrage.{" "}
+          Pairs a person has approved are tracked: every scan round prices both directions, and only they can count as an arbitrage
+          {liveNeedsApproval ? " or appear on the Live page" : ""}.{" "}
           {bySeeker
             ? "Candidates are the pairs the Seeker read as paying in the same cases from both rule texts, and each one waits here until someone compares the two rule texts and approves or rejects it."
             : "Candidates are proposed by matching market names, so each one waits here until someone compares the two rule texts and approves or rejects it."}
@@ -57,7 +60,9 @@ export default async function WatchlistPage() {
             </span>
           </div>
           {tracked.length === 0 ? (
-            <p className="muted">Nothing is tracked yet. Approve a candidate below to start following it.</p>
+            <p className="muted">
+              Nothing is tracked yet. Approve a candidate below to start following it{liveNeedsApproval ? "; it then also appears on the Live page" : ""}.
+            </p>
           ) : (
             <QuotesTable pairs={tracked} action="Review" />
           )}
@@ -73,7 +78,7 @@ export default async function WatchlistPage() {
               approved
             </span>
           </div>
-          <SeekerFeed feed={feed} />
+          <SeekerFeed feed={feed} onLive={!liveNeedsApproval} />
           {pending.length > 0 && <QuotesTable pairs={pending} action="Compare rules and decide" />}
         </section>
       )}
@@ -105,14 +110,15 @@ export default async function WatchlistPage() {
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** Seeker mode: where the Seeker's reading of the live contracts stands, above the candidates it has found so far. */
-function SeekerFeed({ feed }: { feed: Candidates }) {
+/** Seeker mode: where the Seeker's reading of the live contracts stands, above the candidates it has found so far. `onLive`: the Live page shows pairs nobody has approved yet. */
+function SeekerFeed({ feed, onLive }: { feed: Candidates; onLive: boolean }) {
   const { run, held_back: held } = feed;
   const howToFill = (
     <>
       Run <code>make seeker-live</code>: it reads each Kalshi contract with its Polymarket candidates and both rule texts, and a pair appears here as soon as it
       is read as paying in the same cases.
-      {held > 0 && ` ${count(held, "pair")} matched by name ${held === 1 ? "waits" : "wait"} for that, stored and priced in the meantime and shown on the Live page.`}
+      {held > 0 &&
+        ` ${count(held, "pair")} matched by name ${held === 1 ? "waits" : "wait"} for that, stored and priced in the meantime${onLive ? " and shown on the Live page" : ""}.`}
     </>
   );
   if (!run || feed.state === "none") {
