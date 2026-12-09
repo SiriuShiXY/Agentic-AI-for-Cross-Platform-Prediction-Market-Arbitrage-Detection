@@ -165,6 +165,22 @@ The benchmark numbers below were measured on the direct path (the script calling
 
 That is on the past project's 300 hand labels (`backtest/baseline300/`), direct path. A finished Fed run is stored as a Seeker run named `fed-agent`; its one-to-one `same` verdicts read from both rule texts are the pairs the "Ask the Seeker" box can add. `GET /api/seeker-agent` shows the newest run contract by contract. A five-contract sample on 2026-12-04 (`gpt-5.6-luna` in Langflow) took 26 s and 63k tokens, about 12.6k per contract, and paired June "hold" and June "hike 25" correctly; it set aside June "cut 25" and July "hold", which the rules do pair, so the model reading matters as much as on the benchmark.
 
+### Candidates the Seeker reads in
+
+By default the Watchlist's "Candidates awaiting review" holds every pair the worker's name matcher proposes, so it is full a minute after `make live`. With
+
+```bash
+WATCHLIST_CANDIDATES=seeker     # in .env, then `make live` again
+```
+
+the Seeker feeds that list instead (`agents/candidates.py`). The list starts empty. `make seeker-live` reads each open Kalshi Fed contract with its Polymarket candidates and both rule texts, and a name-matched pair appears on the list as soon as the run reads it as paying in exactly the same cases: one pair after another while the run is going, with the page following it. The next run starts the list empty again, and `make seeker-clear` empties it without a run.
+
+Only what the list shows changes. The name-matched pairs stay stored, the worker prices them every round and the Live page shows all of them; no pair, run or decision is deleted. Pairs a person approved or rejected are never held back, and neither are pairs added through the box below or by hand. Nothing here creates a pair either: one the run reads as the same but the name matcher did not pair is counted on the page and not listed.
+
+In this mode the live run does not become the run the box below answers from, unless no other Seeker run is stored or `SEEKER_DESK_SOURCE=fed-live` names it.
+
+`GET /api/candidates` returns the listed pairs and where the run stands; a run that kept nothing for 15 minutes is shown as stopped. The five-contract sample above took about 5 s per contract, so the 50 Kalshi contracts open in December 2026 are an estimated 4 to 5 minutes; `make seeker-live SEEKER_AGENT_ARGS="--limit 10"` reads the first ten.
+
 ### Ask the Seeker
 
 ```bash

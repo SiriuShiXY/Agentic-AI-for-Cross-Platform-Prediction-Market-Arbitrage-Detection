@@ -725,6 +725,16 @@ code {
   border-left-color: var(--info);
 }
 
+/* The Seeker's reading on the Watchlist: how far through its contracts it is. */
+.notice--progress progress {
+  flex: none;
+  width: 140px;
+  height: 6px;
+  margin-left: auto;
+  align-self: center;
+  accent-color: var(--info);
+}
+
 /* =============================================================================================
    Scanner and Watchlist rows
    ============================================================================================= */

@@ -59,6 +59,12 @@ services:
       SEEKER_DESK_SOURCE: ${SEEKER_DESK_SOURCE:-fed-agent}
       # The Seeker's own model step: auto (Langflow's flow seeker-reader when it runs), langflow or off.
       SEEKER_LLM: ${SEEKER_LLM:-auto}
+      # What the Watchlist lists under "Candidates awaiting review". matcher: every pair the name
+      # matcher proposes, from the first minute. seeker: a name-matched pair only once the Seeker's
+      # newest run over the live markets (`make seeker-live`) has read it as paying in the same
+      # cases, so the list starts empty and fills while that run reads; `make seeker-clear` empties
+      # it again. No pair is deleted either way, and the Live page is the same.
+      WATCHLIST_CANDIDATES: ${WATCHLIST_CANDIDATES:-matcher}
       # Optional. A Kalshi API key lets the Live page read Kalshi over its WebSocket (every change)
       # instead of REST once a second. Read-only market data; no order is ever sent. Either put the
       # private key file at secrets/kalshi_private_key.pem (mounted below) or the PEM itself in

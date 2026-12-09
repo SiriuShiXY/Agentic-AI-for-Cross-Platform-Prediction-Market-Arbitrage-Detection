@@ -13,8 +13,11 @@ from fastapi import APIRouter, HTTPException, Query, Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from arbscan.agents import candidates
 from arbscan.api.deps import Db
 from arbscan.api.schemas import (
+    CandidateRun,
+    CandidatesOut,
     DirectionQuote,
     EpisodeOut,
     FunnelOut,
@@ -150,6 +153,39 @@ def list_pairs(session: Db, origin: DataOrigin = DataOrigin.LIVE) -> list[PairOu
             not any(quote.status is EvaluationStatus.PASS for quote in p.quotes),
             p.kalshi_market.close_at,
             p.kalshi_market.external_id,
+        ),
+    )
+
+
+@router.get("/api/candidates", response_model=CandidatesOut)
+def list_candidates(session: Db) -> CandidatesOut:
+    """Which pending pairs the Watchlist lists as candidates, and what feeds that list (WATCHLIST_CANDIDATES)."""
+    now = _now()
+    feed = candidates.feed(session, now)
+    pairs = _pairs_of_origin(session, DataOrigin.LIVE)
+    pending = [pair for pair in pairs if review_status(verdict_for_rule_versions(session, pair, now)) is ReviewStatus.PENDING]
+    shown = [pair for pair in pending if feed.shows(pair.source, pair.kalshi_market.external_id, pair.polymarket_market.external_id)]
+    stored = {(pair.kalshi_market.external_id, pair.polymarket_market.external_id) for pair in pairs}
+    run = feed.run
+    return CandidatesOut(
+        mode=feed.mode,
+        state=feed.state,
+        pair_ids=[pair.id for pair in shown],
+        held_back=len(pending) - len(shown),
+        cleared_at=feed.cleared_at,
+        run=None
+        if run is None
+        else CandidateRun(
+            id=run.id,
+            started_at=run.started_at,
+            finished_at=run.finished_at,
+            model=run.llm_model,
+            contracts=feed.contracts,
+            read=feed.read,
+            failed=feed.failed,
+            problem=feed.problem,
+            found=len(feed.same),
+            unpaired=len(feed.same - stored),
         ),
     )
 

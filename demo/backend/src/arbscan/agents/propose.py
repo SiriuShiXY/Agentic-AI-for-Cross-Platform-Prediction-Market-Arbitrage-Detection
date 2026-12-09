@@ -37,7 +37,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from arbscan.agents import seeker, seeker_folder
+from arbscan.agents import candidates, seeker, seeker_folder
 from arbscan.contracts import MarketStatus, NormalizedMarket
 from arbscan.db.models import AgentRunRow, CandidatePairRow, MarketRow, TopicContractRow
 from arbscan.review import current_status
@@ -75,20 +75,32 @@ def desk_source() -> str:
     return (os.environ.get("SEEKER_DESK_SOURCE") or "").strip() or DEFAULT_SOURCE
 
 
+def _newest_run(session: Session, *, named: str | None = None, other_than: str | None = None) -> AgentRunRow | None:
+    query = select(AgentRunRow).where(AgentRunRow.agent == seeker.AGENT, AgentRunRow.status != "FAILED")
+    if named:
+        query = query.where(AgentRunRow.topic == named)
+    if other_than:
+        query = query.where(AgentRunRow.topic != other_than)
+    return session.scalars(query.order_by(AgentRunRow.started_at.desc()).limit(1)).first()
+
+
 def desk_run(session: Session, source: str | None = None) -> AgentRunRow | None:
     """The run the desk works on: the newest one of its source that did not fail.
 
     With ``source`` named, only that source counts. Without, the configured one is tried first and
     the newest run of any source stands in while it has none (a fresh install has no folder run).
+
+    With ``WATCHLIST_CANDIDATES=seeker`` the run over the live markets feeds the Watchlist's
+    candidates and is started again and again, so there it stands in only when no other run can:
+    starting it does not change what the box answers from. Naming it in ``SEEKER_DESK_SOURCE``
+    points the box at it all the same.
     """
-    for name in (source,) if source else (desk_source(), None):
-        query = select(AgentRunRow).where(AgentRunRow.agent == seeker.AGENT, AgentRunRow.status != "FAILED")
-        if name:
-            query = query.where(AgentRunRow.topic == name)
-        run = session.scalars(query.order_by(AgentRunRow.started_at.desc()).limit(1)).first()
-        if run is not None:
-            return run
-    return None
+    if source:
+        return _newest_run(session, named=source)
+    run = _newest_run(session, named=desk_source())
+    if run is None and candidates.mode() == candidates.SEEKER:
+        run = _newest_run(session, other_than=candidates.RUN_NAME)
+    return run or _newest_run(session)
 
 
 def source_words(report: dict[str, Any] | None) -> str:

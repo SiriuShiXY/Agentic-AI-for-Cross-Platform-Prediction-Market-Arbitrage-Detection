@@ -26,7 +26,7 @@ FED_WINDOW ?= 2026-05-14 to 2026-05-22
 SEEKER_ANSWERS ?= $(CURDIR)/demo/langflow/answers/fed-folder
 
 .DEFAULT_GOAL := help
-.PHONY: help demo sample live backfill verifier executor agent seeker-fed seeker-agent seeker-live collect-kalshi collect-polymarket up down reset build migrate seed evaluate verify urls test logs ps psql
+.PHONY: help demo sample live backfill verifier executor agent seeker-fed seeker-agent seeker-live seeker-clear collect-kalshi collect-polymarket up down reset build migrate seed evaluate verify urls test logs ps psql
 
 help: ## List the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -92,9 +92,12 @@ seeker-agent: .env ## Run the rules-reading Seeker (Langflow agent + check_sets)
 	$(COMPOSE) --progress quiet --profile agent run --rm -T --no-deps api \
 		python -m arbscan.agents.rules_seeker --contracts - --folder "$(FED_FOLDER)" --as-of $(FED_AS_OF) --window "$(FED_WINDOW)" --name fed-agent $(SEEKER_AGENT_ARGS) < "$(FED_FOLDER)/contracts.jsonl"
 
-seeker-live: .env ## Run the same Seeker flow over the open Fed markets the scanner collects now (make live); stored as fed-live. SEEKER_AGENT_ARGS as above
+seeker-live: .env ## Run the same Seeker flow over the open Fed markets the scanner collects now (make live); stored as fed-live. With WATCHLIST_CANDIDATES=seeker its pairs fill the Watchlist's candidates as it reads. SEEKER_AGENT_ARGS as above
 	$(COMPOSE) --progress quiet --profile agent run --rm -T --no-deps api \
 		python -m arbscan.agents.rules_seeker --source live $(SEEKER_AGENT_ARGS)
+
+seeker-clear: .env ## With WATCHLIST_CANDIDATES=seeker: empty the Watchlist's candidates until the next make seeker-live. Keeps every pair, run and decision
+	$(RUN) python -m arbscan.agents.candidates clear
 
 collect-kalshi: ## Record Kalshi's Fed order books into SQLite with the collectors/kalshi/ recorder (REST every second; COLLECT_ARGS="--source ws" for the tick-by-tick websocket, needs a Kalshi key); needs uv
 	cd collectors/kalshi && uv run --python 3.13 --with-requirements requirements.txt python scripts/run_live.py $(COLLECT_ARGS)

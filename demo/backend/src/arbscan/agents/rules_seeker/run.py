@@ -17,7 +17,9 @@ The tool's verdicts are computed and stored by the scanner (``tool``); the verdi
 the one of its last call. The finished run is stored as a Seeker run (``agent_runs``, agent
 SEEKER, under ``--name``) whose recommendations have the shape the "Ask the Seeker" box reads, so
 the box finds its pairs in it when ``SEEKER_DESK_SOURCE`` names it. Nothing is added to the
-watchlist here; a pair is only ever a candidate that a person approves.
+watchlist here; a pair is only ever a candidate that a person approves. With
+``WATCHLIST_CANDIDATES=seeker`` the Watchlist lists a name-matched pair as a candidate only once
+the newest live run has read it as paying in the same cases (``arbscan.agents.candidates``).
 
 Without Langflow (``--dry-run``) the items are built and printed and nothing is stored.
 """
@@ -39,6 +41,7 @@ from uuid import UUID
 import httpx
 
 from arbscan.agents import seeker, seeker_folder
+from arbscan.agents.candidates import LAST_ITEM_AT
 from arbscan.agents.report import AgentStatus
 from arbscan.agents.rules_seeker import items as itemlib
 from arbscan.agents.rules_seeker import prompt, tool
@@ -192,6 +195,7 @@ def record_outcome(run_id: UUID, key: str, answered: dict[str, Any]) -> dict[str
         calls = (run.report.get("agent_calls") or {}).get(key) or []
         outcome = {**final(calls), "job": answered.get("status"), "error": answered.get("error"), "said": answered.get("text"), "usage": answered.get("usage")}
         run.report.setdefault("agent_results", {})[key] = outcome
+        run.report[LAST_ITEM_AT] = datetime.now(timezone.utc).isoformat()  # how a reader tells a run that is going from one that stopped
         flag_modified(run, "report")
         return outcome
 

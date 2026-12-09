@@ -1,7 +1,7 @@
 // Server-side access to the API. Pages are rendered on the server, so the browser never talks to
 // the API directly and no CORS setup is needed. Everything here reads, except postReview.
 
-import type { DailyUpdate, Desk, EvaluationDetail, LivePair, Pair, PairDetail, PairHistory, ReviewDecision } from "./types";
+import type { Candidates, DailyUpdate, Desk, EvaluationDetail, LivePair, Pair, PairDetail, PairHistory, ReviewDecision } from "./types";
 
 const API_BASE = (process.env.API_INTERNAL_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
@@ -34,6 +34,15 @@ export function listPairs(): Promise<Pair[]> {
 
 export function getPair(pairId: string): Promise<PairDetail> {
   return get<PairDetail>(`/api/pairs/${encodeURIComponent(pairId)}`);
+}
+
+/** Which pending pairs the Watchlist lists as candidates. Null when the API cannot be reached or does not have this yet: every pending pair is then listed. */
+export async function getCandidates(): Promise<Candidates | null> {
+  try {
+    return await get<Candidates>("/api/candidates");
+  } catch {
+    return null;
+  }
 }
 
 /** One pair's past: estimated net profit over time in `bins` steps, and its estimated arbitrages. */

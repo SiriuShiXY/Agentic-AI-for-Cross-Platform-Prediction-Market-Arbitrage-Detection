@@ -176,6 +176,32 @@ class PairOut(BaseModel):
     created_at: UtcDatetime
 
 
+class CandidateRun(BaseModel):
+    """The Seeker's newest run over the live markets, as far as it has read."""
+
+    id: UUID
+    started_at: UtcDatetime
+    finished_at: UtcDatetime | None
+    model: str | None
+    contracts: int  # Kalshi contracts it was given
+    read: int  # of which the agent has answered
+    failed: int  # of which the model did not answer
+    problem: str | None  # why, for the first of them
+    found: int  # one-to-one pairs it read, from both rule texts, as paying in exactly the same cases
+    unpaired: int  # of which no stored pair exists, so the list cannot show them
+
+
+class CandidatesOut(BaseModel):
+    """What the Watchlist lists under "Candidates awaiting review" (arbscan.agents.candidates)."""
+
+    mode: str  # matcher: every pending pair. seeker: a name-matched pair only once the Seeker read it as the same
+    state: str  # all | none | cleared | running | stopped | finished
+    pair_ids: list[UUID]  # the pending pairs the list shows
+    held_back: int  # pending name-matched pairs it does not show
+    cleared_at: UtcDatetime | None
+    run: CandidateRun | None
+
+
 class ReviewRecord(BaseModel):
     """One past decision on a pair."""
 

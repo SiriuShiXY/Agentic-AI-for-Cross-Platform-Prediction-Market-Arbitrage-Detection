@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { PairQuotes, QuoteHead } from "@/components/pairs";
 import { SeekerDesk } from "@/components/seeker-desk";
-import { getDesk, listPairs } from "@/lib/api";
-import { formatTime } from "@/lib/format";
-import type { Pair } from "@/lib/types";
+import { getCandidates, getDesk, listPairs } from "@/lib/api";
+import { formatMinute, formatTime } from "@/lib/format";
+import type { Candidates, Pair } from "@/lib/types";
 
 // Rendered per request: the page shows whatever is stored right now.
 export const dynamic = "force-dynamic";
@@ -13,20 +13,25 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Watchlist" };
 
 export default async function WatchlistPage() {
-  const [pairs, desk] = await Promise.all([listPairs(), getDesk()]);
+  const [pairs, desk, feed] = await Promise.all([listPairs(), getDesk(), getCandidates()]);
+  // WATCHLIST_CANDIDATES=seeker: a name-matched pair is a candidate only once the Seeker read it as paying in the same cases.
+  const bySeeker = feed?.mode === "seeker";
+  const listed = new Set(feed?.pair_ids ?? []);
   const tracked = pairs.filter((pair) => pair.review_status === "APPROVED");
-  const pending = pairs.filter((pair) => pair.review_status === "PENDING");
+  const pending = pairs.filter((pair) => pair.review_status === "PENDING" && (!bySeeker || listed.has(pair.id)));
   const rejected = pairs.filter((pair) => pair.review_status === "REJECTED");
   const lastScan = pairs.flatMap((pair) => pair.quotes.map((quote) => quote.as_of)).sort().at(-1);
 
   return (
     <>
-      <AutoRefresh seconds={30} />
+      <AutoRefresh seconds={bySeeker ? 5 : 30} />
       <div className="page-head">
         <h1>Watchlist</h1>
         <p>
-          Pairs a person has approved are tracked: every scan round prices both directions, and only they can count as an arbitrage. Candidates are
-          proposed by matching market names, so each one waits here until someone compares the two rule texts and approves or rejects it.
+          Pairs a person has approved are tracked: every scan round prices both directions, and only they can count as an arbitrage.{" "}
+          {bySeeker
+            ? "Candidates are the pairs the Seeker read as paying in the same cases from both rule texts, and each one waits here until someone compares the two rule texts and approves or rejects it."
+            : "Candidates are proposed by matching market names, so each one waits here until someone compares the two rule texts and approves or rejects it."}
         </p>
         <p className="muted">{lastScan ? `Quotes from the scan round of ${formatTime(lastScan)}; the page refreshes itself.` : "No scan round yet."}</p>
       </div>
@@ -59,7 +64,21 @@ export default async function WatchlistPage() {
         </section>
       )}
 
-      {pending.length > 0 && (
+      {feed && bySeeker && pairs.length > 0 && (
+        <section className="card">
+          <div className="card__head">
+            <h2>Candidates awaiting review</h2>
+            <span className="muted">
+              {pending.length} read as the same by the Seeker, or proposed through the box above · open ones are scanned every round, but not counted until
+              approved
+            </span>
+          </div>
+          <SeekerFeed feed={feed} />
+          {pending.length > 0 && <QuotesTable pairs={pending} action="Compare rules and decide" />}
+        </section>
+      )}
+
+      {!bySeeker && pending.length > 0 && (
         <section className="card">
           <div className="card__head">
             <h2>Candidates awaiting review</h2>
@@ -79,6 +98,81 @@ export default async function WatchlistPage() {
             <QuotesTable pairs={rejected} action="Review again" />
           </details>
         </section>
+      )}
+    </>
+  );
+}
+
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** Seeker mode: where the Seeker's reading of the live contracts stands, above the candidates it has found so far. */
+function SeekerFeed({ feed }: { feed: Candidates }) {
+  const { run, held_back: held } = feed;
+  const howToFill = (
+    <>
+      Run <code>make seeker-live</code>: it reads each Kalshi contract with its Polymarket candidates and both rule texts, and a pair appears here as soon as it
+      is read as paying in the same cases.
+      {held > 0 && ` ${count(held, "pair")} matched by name ${held === 1 ? "waits" : "wait"} for that, stored and priced in the meantime and shown on the Live page.`}
+    </>
+  );
+  if (!run || feed.state === "none") {
+    return <p className="muted">Nothing yet: the Seeker has not read the live contracts. {howToFill}</p>;
+  }
+  if (feed.state === "cleared") {
+    return (
+      <p className="muted">
+        Emptied at {formatMinute(feed.cleared_at)} UTC. {howToFill}
+      </p>
+    );
+  }
+  const started = `${formatMinute(run.started_at)} UTC`;
+  const model = run.model?.startsWith("langflow:") ? ` by the Langflow agent on ${run.model.slice("langflow:".length)}` : "";
+  const notListed = [
+    run.unpaired > 0 && `${count(run.unpaired, "pair")} it read as the same ${run.unpaired === 1 ? "is" : "are"} not stored as a pair, so the list cannot show ${run.unpaired === 1 ? "it" : "them"}.`,
+    held > 0 &&
+      `${count(held, "pair")} matched by name ${held === 1 ? "is" : "are"} not listed: the Seeker has not read ${held === 1 ? "it" : "them"} as the same${feed.state === "running" ? " so far" : ""}.`,
+  ].filter(Boolean);
+  return (
+    <>
+      {feed.state === "running" && (
+        <div className="notice notice--info notice--progress" role="status">
+          <strong>Seeker reading</strong>
+          <span>
+            {run.read} of {count(run.contracts, "Kalshi contract")} read so far{model}, {run.found} read as paying in the same cases as a Polymarket contract.
+            Started {started}; this page follows it.
+          </span>
+          <progress value={run.read} max={Math.max(run.contracts, 1)} aria-label="Contracts read" />
+        </div>
+      )}
+      {feed.state === "stopped" && (
+        <div className="notice notice--warn" role="status">
+          <strong>Seeker stopped</strong>
+          <span>
+            The run of {started} stopped after {run.read} of {count(run.contracts, "Kalshi contract")}. What it read is listed; run <code>make seeker-live</code>{" "}
+            again for the rest.
+          </span>
+        </div>
+      )}
+      {run.failed > 0 && (
+        <div className="notice notice--warn" role="alert">
+          <strong>Not read</strong>
+          <span>
+            The model did not answer for {run.failed} of the {count(run.read, "contract")} asked{run.problem ? ` (${run.problem})` : ""}.
+            {run.failed === run.read && (
+              <>
+                {" "}
+                Check the model&apos;s key in Langflow under Settings, Model Providers, then run <code>make seeker-live</code> again.
+              </>
+            )}
+          </span>
+        </div>
+      )}
+      {(feed.state === "finished" || notListed.length > 0) && (
+        <p className="muted">
+          {feed.state === "finished" &&
+            `The Seeker's run of ${started} read ${run.failed > 0 ? `${run.read - run.failed} of ` : ""}${count(run.contracts, "Kalshi contract")} with the Polymarket candidates and both rule texts${model}: ${run.found} read as paying in the same cases as a Polymarket contract. `}
+          {notListed.join(" ")}
+        </p>
       )}
     </>
   );

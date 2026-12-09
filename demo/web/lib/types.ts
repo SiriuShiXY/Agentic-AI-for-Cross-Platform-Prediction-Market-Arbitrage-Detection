@@ -457,6 +457,33 @@ export interface Desk {
   run_at: string | null;
 }
 
+/** What the Watchlist lists under "Candidates awaiting review", and what feeds that list (GET /api/candidates). */
+export interface Candidates {
+  /** matcher: every pending pair. seeker: a name-matched pair only once the Seeker read it as paying in the same cases. */
+  mode: "matcher" | "seeker";
+  /** all (matcher mode), or where the Seeker's newest run over the live markets stands. */
+  state: "all" | "none" | "cleared" | "running" | "stopped" | "finished";
+  /** The pending pairs the list shows. */
+  pair_ids: string[];
+  /** Pending name-matched pairs it does not show. */
+  held_back: number;
+  cleared_at: string | null;
+  run: {
+    id: string;
+    started_at: string;
+    finished_at: string | null;
+    model: string | null;
+    /** Kalshi contracts the run was given, how many the agent has answered, and how many of those the model did not answer. */
+    contracts: number;
+    read: number;
+    failed: number;
+    problem: string | null;
+    /** One-to-one pairs read, from both rule texts, as paying in exactly the same cases; `unpaired` of them are not stored pairs. */
+    found: number;
+    unpaired: number;
+  } | null;
+}
+
 /** Where a question to the agent stands, and its answer once the run has ended. */
 export interface DeskJob {
   status: "queued" | "in_progress" | "completed" | "failed" | "cancelled" | "timed_out" | "suspended";
