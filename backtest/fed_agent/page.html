@@ -104,7 +104,7 @@ table.sets th { background: var(--soft); }
       <li><b>什么算对：</b><code>same</code> = 返回的这组 Polymarket 市场合起来和 Kalshi 市场的 YES 完全等价；<code>complement</code> = 合起来正好是 Kalshi 市场的 NO；<code>no_match</code> = Agent 看到的候选里确实没有这样的一组。</li>
       <li><b>留给人看的（<code>needs_rules</code>、<code>needs_review</code>）：</b>和 300 条基准的算法一样，按「没有给出匹配」计。被留下的那个匹配如果其实成立，这个答案算不对；确实不成立，算对。</li>
       <li><b>判定只存在这个浏览器里。</b>判了一部分想保险，点「下载判定文件」；换浏览器或清了缓存，用「导入判定文件」读回来。判完点「复制结果摘要」，贴回对话就行。</li>
-      <li id="listnote" hidden><b>手写清单只是参考：</b>它是 12 月 3 日 Claude 读两边规则写的，没有人核对过，不是标准答案。页面上只在折叠块里显示，并标出 Agent 和它不一致的市场，方便你优先看。</li>
+      <li id="listnote" hidden><b>手写清单只是参考：</b>它是 12 月 3 日读两边规则写的，不是标准答案。页面上只在折叠块里显示，并标出 Agent 和它不一致的市场，方便你优先看。</li>
     </ul>
   </div>
   <div class="bar"><div id="tally"></div></div>
@@ -308,7 +308,7 @@ function candidatesBlock(it) {
 }
 var REL = {equivalent: '等价', complement: '相反', subset: '一方成立则另一方成立', group: '几个市场合起来的关系'};
 function listedBlock(it) {
-  var wrap = h('div', {class: 'cand'}, h('p', {class: 'muted', text: '12 月 3 日 Claude 读两边规则写的配对清单里，涉及这个 Kalshi 市场的条目。没有人核对过，只作参考，不是标准答案。'}));
+  var wrap = h('div', {class: 'cand'}, h('p', {class: 'muted', text: '12 月 3 日读两边规则写的配对清单里，涉及这个 Kalshi 市场的条目。只作参考，不是标准答案。'}));
   it.listed.forEach(function (e) {
     wrap.appendChild(h('h4', {text: (REL[e.relation] || e.relation) + ' · ' + (e.rules_match === 'yes' ? '清单认为规则保证' : '清单认为不确定') + ' · ' + e.pair_id
       + (e.among_candidates ? '' : ' · 对应市场不全在候选里')}));
@@ -341,7 +341,7 @@ function card(it) {
   groups.forEach(function (ms) { if (ms.length) root.appendChild(answerBox(it, ms)); });
   MODES.forEach(function (m) { if (!it.answers[m]) root.appendChild(h('p', {class: 'muted', text: NAME[m] + '：这一遍没有跑到这个市场。'})); });
   root.appendChild(lazy('Agent 看到的候选：' + it.candidates.length + ' 个 Polymarket 市场，来自 ' + it.events_shown.length + ' 个事件', function () { return candidatesBlock(it); }));
-  if (it.listed.length) root.appendChild(lazy('手写清单里的条目（参考，没有人核对过）', function () { return listedBlock(it); }));
+  if (it.listed.length) root.appendChild(lazy('手写清单里的条目（参考）', function () { return listedBlock(it); }));
   var judge = h('div', {class: 'judge'});
   groups.forEach(function (ms) {
     if (!ms.length) return;
