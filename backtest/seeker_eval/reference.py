@@ -10,8 +10,8 @@ families no rule covers are listed as unmodelled with the reason.
 
     demo/backend/.venv/bin/python -I backtest/seeker_eval/reference.py /Volumes/T7/data/seeker_eval/universe
 
-Writes ``reference_claims.jsonl`` next to ``contracts.jsonl``. These are reference labels, not hand
-labels by a person: a person should still spot-check them (``--show FAMILY`` prints a family).
+Writes ``reference_claims.jsonl`` next to ``contracts.jsonl``. These are rule-based reference
+labels; ``--show FAMILY`` prints a family for a spot-check.
 """
 
 from __future__ import annotations
