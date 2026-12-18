@@ -13,7 +13,7 @@ review.write() is called by run.py. It writes, into the run's directory,
 There are no labels for these markets. Nothing here says whether an answer is right: a person
 does, on the page. The hand-written pair list (--pairs) appears on the page as a collapsed
 reference and in summary.json as a count of where the agent and the list differ. It is one
-reading of the rules that no person has checked, and it is never used as a label.
+reading of the rules, and it is never used as a label.
 """
 from __future__ import annotations
 
