@@ -247,7 +247,7 @@ per follower and only followers that resolved after June 30, 2026: 12 trades, al
   under `runs/*/responses`. With `OPENAI_API_KEY` set, the same commands ask OpenAI and should be
   re-run before the accuracy figures are quoted as an API result.
 - **The reference claims are not hand labels by a person.** They are rules over the venues'
-  structured fields, written and checked by the assistant; a second, independent set of rules
+  structured fields; a second, independent set of rules
   over tickers and labels agrees with them on all 334 contracts both cover.
 - **Opportunities are what the books allowed at an instant**: no latency, no queue, no price
   impact, every leg filled in full. Fees as published on 2026-12-02 (Polymarket's May trade rows
